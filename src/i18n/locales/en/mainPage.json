@@ -28,7 +28,14 @@
   "stations": {
     "title": "Stations",
     "empty": "No stations match your filters.",
-    "emptyHint": "Try increasing distance, clearing connector, or lowering the minimum kW."
+    "emptyHint": "Try increasing distance, clearing connector, or lowering the minimum kW.",
+    "loading": "Loading nearby stations…",
+    "noneNearby": "No charging stations nearby.",
+    "noneNearbyHint": "Try increasing the search distance, or move the map to another area.",
+    "clearFilters": "Clear filters",
+    "error": "Couldn't load nearby stations.",
+    "errorHint": "Check your connection, then try again.",
+    "retry": "Try again"
   },
   "station": {
     "distanceAway": "{{distance}} km away",

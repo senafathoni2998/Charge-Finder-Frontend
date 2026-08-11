@@ -62,6 +62,12 @@ export default function MainPage() {
   const [carFilterTouched, setCarFilterTouched] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stations, setStations] = useState<Station[]>([]);
+  // Load status for the station list. Without these, an empty `stations` meant
+  // "your filters matched nothing" whether the first request was still in flight,
+  // had failed, or had genuinely returned nothing.
+  const [stationsLoading, setStationsLoading] = useState(true);
+  const [stationsError, setStationsError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const [showDemoHint, setShowDemoHint] = useState(false);
   // Offline UX: whether the shown stations came from the last-known cache, and
   // when that snapshot was saved (drives the OfflineBanner's "saved N min ago").
@@ -108,6 +114,8 @@ export default function MainPage() {
 
     const loadStations = async () => {
       lastFetchRef.current = { lat: center.lat, lng: center.lng };
+      setStationsLoading(true);
+      setStationsError(null);
       const result = await fetchStations({
         signal: controller.signal,
         lat: center.lat,
@@ -122,6 +130,7 @@ export default function MainPage() {
 
       if (result.ok) {
         setStations(result.stations);
+        setStationsLoading(false);
         if (online) {
           // Fresh from the network — persist as the offline "last-known" snapshot
           // (no-ops on an empty list, so a barren area can't clobber good data).
@@ -153,7 +162,10 @@ export default function MainPage() {
       // The request failed (offline / server unreachable). Fall back to the last
       // stations we saved so the map isn't left empty.
       const snapshot = loadNearbyStations();
+      setStationsLoading(false);
       if (snapshot && snapshot.stations.length > 0) {
+        // A usable cache is not an error state — show the data and let the
+        // OfflineBanner explain how old it is.
         setStations(snapshot.stations);
         setUsingCachedData(true);
         setCachedSavedAt(snapshot.savedAt);
@@ -161,6 +173,7 @@ export default function MainPage() {
         setStations([]);
         setUsingCachedData(false);
         setCachedSavedAt(null);
+        setStationsError(result.error ?? "unknown");
       }
     };
 
@@ -175,6 +188,7 @@ export default function MainPage() {
     effectiveCenter.lng,
     radiusKm,
     isOnline,
+    reloadToken,
   ]);
   const activeCar = useMemo(() => {
     if (!isAuthenticated) return null;
@@ -321,6 +335,21 @@ export default function MainPage() {
     });
   };
 
+  // Re-runs the station fetch without re-prompting for geolocation, which
+  // `geo.request()` would do.
+  const handleRetryStations = () => setReloadToken((token) => token + 1);
+
+  // Resets only the filters that can hide every station. Radius is left alone —
+  // it drives what is fetched, not just what is shown.
+  const handleClearFilters = () => {
+    setQ("");
+    setStatus("");
+    setConnectorSet(new Set());
+    setMinKW(0);
+    setUseCarFilter(false);
+    setCarFilterTouched(true);
+  };
+
   const handleLogin = () => {
     const next = encodeURIComponent(
       `${location.pathname}${location.search}${location.hash}`,
@@ -410,6 +439,13 @@ export default function MainPage() {
             }
             effectiveMinKW={effectiveMinKW}
             stations={filtered}
+            stationsState={{
+              totalCount: stations.length,
+              loading: stationsLoading,
+              error: stationsError,
+              onRetry: handleRetryStations,
+              onClearFilters: handleClearFilters,
+            }}
             selectedId={selectedId}
             onFocusStation={handleFocusStation}
           />
@@ -465,6 +501,13 @@ export default function MainPage() {
             }
             effectiveMinKW={effectiveMinKW}
             stations={filtered}
+            stationsState={{
+              totalCount: stations.length,
+              loading: stationsLoading,
+              error: stationsError,
+              onRetry: handleRetryStations,
+              onClearFilters: handleClearFilters,
+            }}
             selectedId={selectedId}
             onFocusStation={handleFocusStation}
           />

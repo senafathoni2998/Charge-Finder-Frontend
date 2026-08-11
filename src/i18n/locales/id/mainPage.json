@@ -28,7 +28,14 @@
   "stations": {
     "title": "Stasiun",
     "empty": "Tidak ada stasiun yang cocok dengan filter Anda.",
-    "emptyHint": "Coba tambah jarak, hapus konektor, atau turunkan kW minimum."
+    "emptyHint": "Coba tambah jarak, hapus konektor, atau turunkan kW minimum.",
+    "loading": "Memuat stasiun terdekat…",
+    "noneNearby": "Tidak ada stasiun pengisian di sekitar.",
+    "noneNearbyHint": "Coba perbesar jarak pencarian, atau geser peta ke area lain.",
+    "clearFilters": "Hapus filter",
+    "error": "Gagal memuat stasiun terdekat.",
+    "errorHint": "Periksa koneksi kamu, lalu coba lagi.",
+    "retry": "Coba lagi"
   },
   "station": {
     "distanceAway": "{{distance}} km dari sini",

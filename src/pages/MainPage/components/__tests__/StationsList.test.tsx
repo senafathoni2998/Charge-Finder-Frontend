@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import StationsList from '../StationsList';
 import type { StationWithDistance } from '../../types';
 
@@ -71,24 +71,85 @@ describe('StationsList', () => {
         expect(screen.getByTestId('station-card-station-2')).toBeInTheDocument();
     });
 
-    it('should render empty state when no stations', () => {
+    // These two previously asserted the filter message for a plain empty list.
+    // That message was shown for every empty case — including while the first
+    // fetch was still in flight and when the network had failed — so a brand new
+    // user's most likely first experience was being told their filters were wrong
+    // when they had not set any.
+    it('should say nothing is nearby when nothing loaded at all', () => {
         const onFocusStation = vi.fn();
         render(
-            <StationsList stations={[]} selectedId={null} onFocusStation={onFocusStation} />
+            <StationsList stations={[]} totalCount={0} selectedId={null} onFocusStation={onFocusStation} />
+        );
+
+        expect(screen.getByText('No charging stations nearby.')).toBeInTheDocument();
+        expect(screen.queryByText('No stations match your filters.')).not.toBeInTheDocument();
+    });
+
+    it('should blame the filters only when stations exist but none match', () => {
+        const onFocusStation = vi.fn();
+        render(
+            <StationsList stations={[]} totalCount={7} selectedId={null} onFocusStation={onFocusStation} />
         );
 
         expect(screen.getByText('No stations match your filters.')).toBeInTheDocument();
-    });
-
-    it('should display suggestion text when no stations', () => {
-        const onFocusStation = vi.fn();
-        render(
-            <StationsList stations={[]} selectedId={null} onFocusStation={onFocusStation} />
-        );
-
         expect(
             screen.getByText('Try increasing distance, clearing connector, or lowering the minimum kW.')
         ).toBeInTheDocument();
+    });
+
+    it('should offer to clear the filters when they are what hid everything', () => {
+        const onClearFilters = vi.fn();
+        render(
+            <StationsList
+                stations={[]}
+                totalCount={7}
+                selectedId={null}
+                onFocusStation={vi.fn()}
+                onClearFilters={onClearFilters}
+            />
+        );
+
+        fireEvent.click(screen.getByText('Clear filters'));
+        expect(onClearFilters).toHaveBeenCalled();
+    });
+
+    it('should show skeletons while loading, not an empty message', () => {
+        render(
+            <StationsList stations={[]} totalCount={0} loading selectedId={null} onFocusStation={vi.fn()} />
+        );
+
+        expect(screen.getByTestId('stations-loading')).toBeInTheDocument();
+        expect(screen.queryByText('No stations match your filters.')).not.toBeInTheDocument();
+        expect(screen.queryByText('No charging stations nearby.')).not.toBeInTheDocument();
+    });
+
+    it('should show an error state with a retry action, not an empty message', () => {
+        const onRetry = vi.fn();
+        render(
+            <StationsList
+                stations={[]}
+                totalCount={0}
+                error="boom"
+                selectedId={null}
+                onFocusStation={vi.fn()}
+                onRetry={onRetry}
+            />
+        );
+
+        expect(screen.getByText("Couldn't load nearby stations.")).toBeInTheDocument();
+        expect(screen.queryByText('No charging stations nearby.')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('Try again'));
+        expect(onRetry).toHaveBeenCalled();
+    });
+
+    it('should hide the count badge while loading rather than showing a misleading 0', () => {
+        render(
+            <StationsList stations={[]} totalCount={0} loading selectedId={null} onFocusStation={vi.fn()} />
+        );
+
+        expect(screen.queryByText('0')).not.toBeInTheDocument();
     });
 
     it('should show correct count for single station', () => {
@@ -100,10 +161,10 @@ describe('StationsList', () => {
         expect(screen.getByText('1')).toBeInTheDocument();
     });
 
-    it('should show zero count when no stations', () => {
+    it('should show zero count when a completed load found nothing', () => {
         const onFocusStation = vi.fn();
         render(
-            <StationsList stations={[]} selectedId={null} onFocusStation={onFocusStation} />
+            <StationsList stations={[]} totalCount={0} selectedId={null} onFocusStation={onFocusStation} />
         );
 
         expect(screen.getByText('0')).toBeInTheDocument();

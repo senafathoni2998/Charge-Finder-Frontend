@@ -99,6 +99,15 @@ export interface FiltersPanelProps {
   stations: StationWithDistance[];
   selectedId: string | null;
   onFocusStation: (station: StationWithDistance) => void;
+  // Load status for the station list, so it can tell loading from empty from
+  // failed rather than showing one message for all three.
+  stationsState?: {
+    totalCount: number;
+    loading: boolean;
+    error: string | null;
+    onRetry: () => void;
+    onClearFilters: () => void;
+  };
 }
 
 // ============================================================================
@@ -392,7 +401,8 @@ export default function FiltersPanel(props: FiltersPanelProps) {
   const { activeCarId, activeCar, cars, onSelectCar } = carState;
 
   // Direct props
-  const { effectiveMinKW, stations, selectedId, onFocusStation } = props;
+  const { effectiveMinKW, stations, selectedId, onFocusStation, stationsState } =
+    props;
 
   const displayRadiusKm = Number.isFinite(radiusKm) ? radiusKm : 0;
 
@@ -550,6 +560,11 @@ export default function FiltersPanel(props: FiltersPanelProps) {
           stations={stations}
           selectedId={selectedId}
           onFocusStation={onFocusStation}
+          totalCount={stationsState?.totalCount}
+          loading={stationsState?.loading}
+          error={stationsState?.error}
+          onRetry={stationsState?.onRetry}
+          onClearFilters={stationsState?.onClearFilters}
         />
       </Stack>
     </Box>
