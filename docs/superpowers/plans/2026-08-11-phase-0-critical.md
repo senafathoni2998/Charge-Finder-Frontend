@@ -39,18 +39,20 @@ Updated 2026-08-11. Backend branch `fix/phase-0-critical` (from `feat/ticket-quo
 | T4 Rate-limit bucket key | ✅ done | `bd35c9d` |
 | T5 Station pricing merge | ✅ done | `0e2ed82` |
 | T9 Clamp `limit` / `radiusKm` | ✅ done | `db21085` |
-| T6 `notes: null` | ⬜ todo | — |
-| T7 Fast/ultra rates in the admin form | ⬜ todo | — |
-| T8 TOCTOU charging-timer leak | ⬜ todo | — |
-| T10 Map centres on the user | ⬜ todo | — |
-| T11 Re-focus a selected station | ⬜ todo | — |
-| T12 Remove demo credentials | ⬜ todo | — |
+| T8 TOCTOU charging-timer leak | ✅ done | `a8484d1` |
+| T10 Map centres on the user | ✅ done | `3ab43ee` (FE) |
+| T12 Remove demo credentials | ✅ done | `ab0c2f2` (FE) |
+| T6 `notes: null` | ✅ done | `ecedc56` (FE) + BE |
+| T7 Fast/ultra rates in the admin form | ✅ done | `04ea161` (FE) |
+| T11 Re-focus a selected station | ⬜ todo | needs a focus token from MainPage |
 | T13 Honest copy | ⬜ todo | — |
 | T14 Loading vs empty | ⬜ todo | — |
 | T15 Config, indexes, hygiene | ⬜ todo | — |
 
-Backend at this point: **52 suites / 746 tests passing**, `tsc` clean (was 49 / 723).
-Frontend untouched so far — still 159 files / 1230 tests.
+Backend: **52 suites / 747 tests passing**, `tsc` clean (was 49 / 723).
+Frontend: **159 files / 1237 tests passing**, `tsc` clean, `vite build` succeeds (was 1230).
+
+Remaining: T11, T13 (honest copy), T14 (loading vs empty), T15 (config/index hygiene).
 
 ---
 
