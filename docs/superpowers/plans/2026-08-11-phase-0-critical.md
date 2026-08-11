@@ -27,6 +27,33 @@ T2 is strictly worse than shipping neither.
 
 ---
 
+## Progress
+
+Updated 2026-08-11. Backend branch `fix/phase-0-critical` (from `feat/ticket-quote-endpoint`).
+
+| Task | Status | Commit |
+|---|---|---|
+| — Preserve the 2026-07-16 quote-engine WIP | ✅ done | `e2ffd66` |
+| T1+T2 Cross-site cookie + WS origin check | ✅ done | `d9277f4` |
+| T3 Ticket state guard on complete/cancel | ✅ done | `d67c5d8` |
+| T4 Rate-limit bucket key | ✅ done | `bd35c9d` |
+| T5 Station pricing merge | ✅ done | `0e2ed82` |
+| T9 Clamp `limit` / `radiusKm` | ✅ done | `db21085` |
+| T6 `notes: null` | ⬜ todo | — |
+| T7 Fast/ultra rates in the admin form | ⬜ todo | — |
+| T8 TOCTOU charging-timer leak | ⬜ todo | — |
+| T10 Map centres on the user | ⬜ todo | — |
+| T11 Re-focus a selected station | ⬜ todo | — |
+| T12 Remove demo credentials | ⬜ todo | — |
+| T13 Honest copy | ⬜ todo | — |
+| T14 Loading vs empty | ⬜ todo | — |
+| T15 Config, indexes, hygiene | ⬜ todo | — |
+
+Backend at this point: **52 suites / 746 tests passing**, `tsc` clean (was 49 / 723).
+Frontend untouched so far — still 159 files / 1230 tests.
+
+---
+
 ## Task order and grouping
 
 | Group | Tasks | Why this order |
