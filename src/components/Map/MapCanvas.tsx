@@ -74,14 +74,25 @@ function readMapView(map: LeafletMap) {
 
 // Fits the map to the station bounds ONCE (on first valid bounds). After that the
 // view is user-controlled, so viewport-driven refetching can't fight auto-fitting.
-type FitBoundsProps = { bounds: StationBounds | null | undefined };
+type FitBoundsProps = {
+  bounds: StationBounds | null | undefined;
+  // Whether `bounds` describes real stations. boundsFromStations falls back to a
+  // FINITE default box (around Jakarta) when given an empty list, so finiteness
+  // alone cannot tell "we have data" from "we have nothing yet".
+  hasStations: boolean;
+};
 
-function FitBounds({ bounds }: FitBoundsProps) {
+function FitBounds({ bounds, hasStations }: FitBoundsProps) {
   const map = useMap();
   const didFitRef = useRef(false);
 
   useEffect(() => {
     if (didFitRef.current) return;
+    // Without this, the very first render — stations still empty — fitted the map
+    // to the fallback box and latched the one-shot ref, so the map never moved to
+    // the user's actual results. Users outside that box saw a permanently empty
+    // map while the sidebar listed the correct stations.
+    if (!hasStations) return;
     if (
       !bounds ||
       !Number.isFinite(bounds.minLat) ||
@@ -98,7 +109,7 @@ function FitBounds({ bounds }: FitBoundsProps) {
       { padding: [40, 40] }
     );
     didFitRef.current = true;
-  }, [map, bounds]);
+  }, [map, bounds, hasStations]);
 
   return null;
 }
@@ -413,7 +424,7 @@ export default function MapCanvas({
           tileSize={TILE_SIZE}
           zoomOffset={TILE_ZOOM_OFFSET}
         />
-        <FitBounds bounds={bounds} />
+        <FitBounds bounds={bounds} hasStations={stations.length > 0} />
         <FocusStation selectedId={selectedId} stations={stations} />
 
         <StationLayer

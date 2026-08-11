@@ -87,4 +87,80 @@ describe('MapCanvas', () => {
     fireEvent.click(interactiveMarker);
     expect(defaultProps.onSelect).toHaveBeenCalledWith('1');
   });
+
+  // boundsFromStations([]) returns a FINITE fallback box around Jakarta rather
+  // than null (utils/distance.ts), so the first render — before stations arrive —
+  // satisfied FitBounds' isFinite guard, fitted the map to Jakarta, and latched
+  // the one-shot ref. Every later render early-returned, so the map never moved
+  // to the user's actual stations. Anyone outside that box got a permanently
+  // empty map while the sidebar listed the right stations.
+  describe('initial fit', () => {
+    const jakartaFallback = {
+      minLat: -6.35,
+      maxLat: -6.0,
+      minLng: 106.6,
+      maxLng: 107.05,
+    };
+
+    it('does not consume the one-shot fit while there are no stations', () => {
+      mockMap.fitBounds.mockClear();
+
+      render(
+        <MapCanvas {...defaultProps} stations={[]} bounds={jakartaFallback} />,
+      );
+
+      expect(mockMap.fitBounds).not.toHaveBeenCalled();
+    });
+
+    it('fits once stations actually arrive', () => {
+      mockMap.fitBounds.mockClear();
+      const stations: any = [
+        { id: '1', name: 'Bandung', lat: -6.9, lng: 107.6, status: 'AVAILABLE' },
+      ];
+      const realBounds = {
+        minLat: -6.95,
+        maxLat: -6.85,
+        minLng: 107.55,
+        maxLng: 107.65,
+      };
+
+      const { rerender } = render(
+        <MapCanvas {...defaultProps} stations={[]} bounds={jakartaFallback} />,
+      );
+      rerender(
+        <MapCanvas {...defaultProps} stations={stations} bounds={realBounds} />,
+      );
+
+      expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
+      expect(mockMap.fitBounds).toHaveBeenCalledWith(
+        [
+          [realBounds.minLat, realBounds.minLng],
+          [realBounds.maxLat, realBounds.maxLng],
+        ],
+        expect.anything(),
+      );
+    });
+
+    it('still fits only once after the first successful fit', () => {
+      mockMap.fitBounds.mockClear();
+      const stations: any = [
+        { id: '1', name: 'Bandung', lat: -6.9, lng: 107.6, status: 'AVAILABLE' },
+      ];
+
+      const { rerender } = render(
+        <MapCanvas {...defaultProps} stations={stations} bounds={jakartaFallback} />,
+      );
+      rerender(
+        <MapCanvas
+          {...defaultProps}
+          stations={stations}
+          bounds={{ minLat: 1, maxLat: 2, minLng: 1, maxLng: 2 }}
+        />,
+      );
+
+      // The view is user-controlled after the first fit, so refetches must not
+      // yank it back.
+      expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
+    });
+  });
 });
