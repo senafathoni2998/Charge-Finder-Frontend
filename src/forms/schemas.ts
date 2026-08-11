@@ -137,6 +137,12 @@ export const carFormSchema = z.object({
 // field arrays. Messages mirror the legacy validateStationForm/parseStationFormData.
 const isFiniteStr = (v: string) => v.trim() !== "" && Number.isFinite(Number(v));
 
+// Blank means "not set" for the optional pricing tiers; anything present must be a
+// real, non-negative number. A negative rate would be silently discarded by the
+// server's pricer, so reject it here where the admin can see why.
+const isBlankOrNonNegative = (v: string) =>
+  v.trim() === "" || (Number.isFinite(Number(v)) && Number(v) >= 0);
+
 const stationConnectorDraftSchema = z.object({
   id: z.string(),
   type: z.enum(["CCS2", "Type2", "CHAdeMO"]),
@@ -187,6 +193,12 @@ export const stationFormSchema = z.object({
       perKwh: z.string(),
       perMinute: z.string(),
       parkingFee: z.string(),
+      // Optional premium tiers. The server's quote falls back FAST -> fast ?? base
+      // and ULTRA_FAST -> ultra ?? fast ?? base, so leaving these blank is a valid
+      // choice meaning "charge the base rate" — but they must be expressible, or an
+      // admin edit cannot preserve rates the station already has.
+      fastPerKwh: z.string(),
+      ultraFastPerKwh: z.string(),
     })
     .refine(
       (p) =>
@@ -195,7 +207,15 @@ export const stationFormSchema = z.object({
         Number.isFinite(Number(p.perKwh)) &&
         Number(p.perKwh) > 0,
       { message: "Pricing currency and per kWh are required.", path: ["perKwh"] },
-    ),
+    )
+    .refine((p) => isBlankOrNonNegative(p.fastPerKwh), {
+      message: "Fast charging rate must be a non-negative number.",
+      path: ["fastPerKwh"],
+    })
+    .refine((p) => isBlankOrNonNegative(p.ultraFastPerKwh), {
+      message: "Ultra-fast charging rate must be a non-negative number.",
+      path: ["ultraFastPerKwh"],
+    }),
   amenities: z.string(),
   photos: z.array(stationPhotoDraftSchema),
   notes: z.string(),

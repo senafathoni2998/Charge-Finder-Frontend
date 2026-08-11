@@ -66,7 +66,14 @@ export const createEmptyStationDefaults = (
   lat: "",
   lng: "",
   connectors: [createDefaultConnector(connectorType)],
-  pricing: { currency: "IDR", perKwh: "", perMinute: "", parkingFee: "" },
+  pricing: {
+    currency: "IDR",
+    perKwh: "",
+    perMinute: "",
+    parkingFee: "",
+    fastPerKwh: "",
+    ultraFastPerKwh: "",
+  },
   amenities: "",
   photos: [createDefaultPhoto()],
   notes: "",
@@ -119,6 +126,11 @@ export const buildStationPayload = (
     ? Number(values.pricing.perMinute)
     : null;
   const parkingFee = values.pricing.parkingFee.trim() || undefined;
+  // null means "field left blank" -> omit the key, so the server keeps whatever
+  // it already has rather than being told the tier is gone.
+  const optionalRate = (raw: string) => (raw.trim() ? Number(raw) : null);
+  const fastPerKwh = optionalRate(values.pricing.fastPerKwh);
+  const ultraFastPerKwh = optionalRate(values.pricing.ultraFastPerKwh);
 
   const amenities = values.amenities
     .split(",")
@@ -141,6 +153,8 @@ export const buildStationPayload = (
       perKwh,
       ...(perMinute && perMinute > 0 ? { perMinute } : {}),
       ...(parkingFee ? { parkingFee } : {}),
+      ...(fastPerKwh !== null ? { fastPerKwh } : {}),
+      ...(ultraFastPerKwh !== null ? { ultraFastPerKwh } : {}),
     },
     amenities,
     photos,

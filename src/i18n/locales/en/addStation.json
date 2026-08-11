@@ -44,7 +44,10 @@
     "photoLabel": "Label",
     "photoGradient": "Gradient",
     "photoGradientPlaceholder": "linear-gradient(135deg, ...)",
-    "notes": "Notes"
+    "notes": "Notes",
+    "fastPerKwh": "Fast charging per kWh (optional)",
+    "ultraFastPerKwh": "Ultra-fast per kWh (optional)",
+    "premiumRateHelp": "Leave blank to bill this speed at the base rate."
   },
   "location": {
     "hint": "Click the map to set coordinates.",

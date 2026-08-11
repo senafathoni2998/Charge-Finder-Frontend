@@ -15,5 +15,7 @@
   "addressRequired": "Alamat wajib diisi.",
   "latLngInvalid": "Lintang dan bujur harus berupa angka yang valid.",
   "connectorEntryInvalid": "Tambahkan setidaknya satu entri konektor yang valid.",
-  "pricingRequired": "Mata uang dan tarif per kWh wajib diisi."
+  "pricingRequired": "Mata uang dan tarif per kWh wajib diisi.",
+  "Fast charging rate must be a non-negative number.": "Tarif pengisian cepat tidak boleh negatif.",
+  "Ultra-fast charging rate must be a non-negative number.": "Tarif pengisian sangat cepat tidak boleh negatif."
 }

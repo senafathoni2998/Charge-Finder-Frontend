@@ -44,7 +44,10 @@
     "photoLabel": "Label",
     "photoGradient": "Gradien",
     "photoGradientPlaceholder": "linear-gradient(135deg, ...)",
-    "notes": "Catatan"
+    "notes": "Catatan",
+    "fastPerKwh": "Pengisian cepat per kWh (opsional)",
+    "ultraFastPerKwh": "Pengisian sangat cepat per kWh (opsional)",
+    "premiumRateHelp": "Kosongkan untuk menagih kecepatan ini dengan tarif dasar."
   },
   "location": {
     "hint": "Klik peta untuk menetapkan koordinat.",

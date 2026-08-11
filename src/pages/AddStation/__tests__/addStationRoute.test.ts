@@ -14,7 +14,14 @@ const values: StationFormValues = {
     connectors: [
         { id: 'c1', type: 'CCS2', powerKW: '50', ports: '2', availablePorts: '1' },
     ],
-    pricing: { currency: 'USD', perKwh: '0.3', perMinute: '', parkingFee: '' },
+    pricing: {
+        currency: 'USD',
+        perKwh: '0.3',
+        perMinute: '',
+        parkingFee: '',
+        fastPerKwh: '',
+        ultraFastPerKwh: '',
+    },
     amenities: '',
     photos: [],
     notes: '',

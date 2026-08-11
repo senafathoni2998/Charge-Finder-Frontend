@@ -11,7 +11,14 @@ const validValues: StationFormValues = {
     connectors: [
         { id: 'c1', type: 'CCS2', powerKW: '50', ports: '2', availablePorts: '1' },
     ],
-    pricing: { currency: 'USD', perKwh: '0.3', perMinute: '', parkingFee: '' },
+    pricing: {
+        currency: 'USD',
+        perKwh: '0.3',
+        perMinute: '',
+        parkingFee: '',
+        fastPerKwh: '',
+        ultraFastPerKwh: '',
+    },
     amenities: 'Cafe, Wi-Fi',
     photos: [{ id: 'p1', label: 'Front', gradient: 'linear-gradient(...)' }],
     notes: 'note',
@@ -126,5 +133,39 @@ describe('buildStationPayload', () => {
     it('still sends notes when the field has content', () => {
         const payload = buildStationPayload({ ...validValues, notes: '  hello  ' });
         expect(payload.notes).toBe('hello');
+    });
+
+    // The form had no inputs for the FAST / ULTRA_FAST rates, so every admin save
+    // submitted a pricing object without them. Combined with the server replacing
+    // the pricing subdocument wholesale, that deleted both rates on every edit and
+    // silently billed premium sessions at the base rate.
+    it('sends the fast and ultra-fast rates when provided', () => {
+        const payload = buildStationPayload({
+            ...validValues,
+            pricing: {
+                ...validValues.pricing,
+                fastPerKwh: '3200',
+                ultraFastPerKwh: '4100',
+            },
+        });
+        expect(payload.pricing.fastPerKwh).toBe(3200);
+        expect(payload.pricing.ultraFastPerKwh).toBe(4100);
+    });
+
+    it('omits the premium tiers when their fields are blank', () => {
+        const payload = buildStationPayload({
+            ...validValues,
+            pricing: { ...validValues.pricing, fastPerKwh: '', ultraFastPerKwh: '  ' },
+        });
+        expect(payload.pricing).not.toHaveProperty('fastPerKwh');
+        expect(payload.pricing).not.toHaveProperty('ultraFastPerKwh');
+    });
+
+    it('rejects a negative premium rate', () => {
+        const result = stationFormSchema.safeParse({
+            ...validValues,
+            pricing: { ...validValues.pricing, fastPerKwh: '-1', ultraFastPerKwh: '' },
+        });
+        expect(result.success).toBe(false);
     });
 });

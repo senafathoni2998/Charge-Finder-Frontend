@@ -440,6 +440,32 @@ export default function StationFormCard({
                   sx={fieldSx}
                 />
               </Stack>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <TextField
+                  label={t("fields.fastPerKwh")}
+                  type="number"
+                  {...textField("pricing.fastPerKwh")}
+                  error={!!errors.pricing?.fastPerKwh}
+                  helperText={
+                    tValidation(t, errors.pricing?.fastPerKwh?.message) ||
+                    t("fields.premiumRateHelp")
+                  }
+                  fullWidth
+                  sx={fieldSx}
+                />
+                <TextField
+                  label={t("fields.ultraFastPerKwh")}
+                  type="number"
+                  {...textField("pricing.ultraFastPerKwh")}
+                  error={!!errors.pricing?.ultraFastPerKwh}
+                  helperText={
+                    tValidation(t, errors.pricing?.ultraFastPerKwh?.message) ||
+                    t("fields.premiumRateHelp")
+                  }
+                  fullWidth
+                  sx={fieldSx}
+                />
+              </Stack>
             </Stack>
 
             <Divider sx={{ borderColor: UI.border2 }} />

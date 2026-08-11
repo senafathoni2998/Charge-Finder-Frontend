@@ -63,6 +63,17 @@ export const buildEditStationDefaults = (
         ? String(station.pricing.perMinute)
         : "",
     parkingFee: station?.pricing?.parkingFee || "",
+    // Loading these back into the form is what makes an edit non-destructive:
+    // previously the form could not represent them, so every save submitted a
+    // pricing object without them.
+    fastPerKwh:
+      station?.pricing?.fastPerKwh != null
+        ? String(station.pricing.fastPerKwh)
+        : "",
+    ultraFastPerKwh:
+      station?.pricing?.ultraFastPerKwh != null
+        ? String(station.pricing.ultraFastPerKwh)
+        : "",
   },
   amenities: station?.amenities?.join(", ") || "",
   photos: buildPhotoDrafts(station),
