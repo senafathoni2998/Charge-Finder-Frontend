@@ -108,7 +108,11 @@ describe('buildStationPayload', () => {
         expect(payload.photos).toEqual([]);
     });
 
-    it('omits empty perMinute/parkingFee and maps blank notes to null', () => {
+    // This previously asserted notes === null for a blank field. express-validator's
+    // .optional() skips only `undefined`, so a null reached .isString() and failed:
+    // every station create/edit with an empty Notes box 422'd, with an error that
+    // named no field. The key is now omitted instead.
+    it('omits empty perMinute/parkingFee and omits a blank notes entirely', () => {
         const payload = buildStationPayload({
             ...validValues,
             notes: '   ',
@@ -116,6 +120,11 @@ describe('buildStationPayload', () => {
         });
         expect(payload.pricing).not.toHaveProperty('perMinute');
         expect(payload.pricing).not.toHaveProperty('parkingFee');
-        expect(payload.notes).toBeNull();
+        expect(payload).not.toHaveProperty('notes');
+    });
+
+    it('still sends notes when the field has content', () => {
+        const payload = buildStationPayload({ ...validValues, notes: '  hello  ' });
+        expect(payload.notes).toBe('hello');
     });
 });

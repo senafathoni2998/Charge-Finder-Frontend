@@ -144,7 +144,10 @@ export const buildStationPayload = (
     },
     amenities,
     photos,
-    notes: values.notes.trim() || null,
+    // Omit the key rather than sending null. express-validator's .optional()
+    // skips only `undefined`, so a null flowed into .isString() and 422'd every
+    // create/edit with an empty Notes box — with an error attributed to no field.
+    ...(values.notes.trim() ? { notes: values.notes.trim() } : {}),
     lastUpdatedISO: new Date().toISOString(),
   };
 };
