@@ -27,7 +27,6 @@ import { tValidation } from "../../../i18n/validation";
 
 type LoginFormCardProps = {
   defaultEmail: string;
-  defaultPassword: string;
   serverError: string | null;
   onDismissError: () => void;
   onSubmit: (values: LoginValues, remember: boolean) => void | Promise<void>;
@@ -39,7 +38,6 @@ type LoginFormCardProps = {
 // page provides the submit handler (API call + navigation) and any server error.
 export default function LoginFormCard({
   defaultEmail,
-  defaultPassword,
   serverError,
   onDismissError,
   onSubmit,
@@ -56,7 +54,8 @@ export default function LoginFormCard({
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: defaultEmail, password: defaultPassword },
+    // A password field is never prefilled — there is no legitimate default.
+    defaultValues: { email: defaultEmail, password: "" },
     mode: "onTouched",
   });
 

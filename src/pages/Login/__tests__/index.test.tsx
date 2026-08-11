@@ -45,7 +45,7 @@ vi.mock('../components/LoginFormCard', () => ({
     }: any) => (
         <div data-testid="login-form-card">
             <input data-testid="email" defaultValue={defaultEmail} readOnly />
-            <input data-testid="password" defaultValue={defaultPassword} readOnly />
+            <input data-testid="password" defaultValue={defaultPassword ?? ''} readOnly />
             {serverError && <div data-testid="error">{serverError}</div>}
             <button onClick={onDismissError}>Dismiss Error</button>
             <button
@@ -98,14 +98,17 @@ describe('ChargeFinderLoginPage', () => {
         expect(screen.getByTestId('login-form-card')).toBeInTheDocument();
     });
 
-    it('should default to the demo email when there is no remembered email', () => {
+    // Previously these asserted a prefilled demo email and password. Shipping
+    // those guaranteed a failed first sign-in for every returning user: the form
+    // arrived already populated with credentials that are not theirs.
+    it('should leave the email empty when there is no remembered email', () => {
         renderPage();
-        expect(screen.getByTestId('email')).toHaveValue('demo@chargefinder.com');
+        expect(screen.getByTestId('email')).toHaveValue('');
     });
 
-    it('should default to the demo password', () => {
+    it('should never prefill a password', () => {
         renderPage();
-        expect(screen.getByTestId('password')).toHaveValue('demo123');
+        expect(screen.getByTestId('password')).toHaveValue('');
     });
 
     it('should use the remembered email when present', () => {
@@ -160,8 +163,8 @@ describe('ChargeFinderLoginPage', () => {
 
         await waitFor(() =>
             expect(loginRequest).toHaveBeenCalledWith({
-                email: 'demo@chargefinder.com',
-                password: 'demo123',
+                email: '',
+                password: undefined,
                 remember: true,
             })
         );

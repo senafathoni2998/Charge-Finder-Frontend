@@ -23,9 +23,9 @@ export default function ChargeFinderLoginPage() {
   const [toast, setToast] = useState<string | null>(() =>
     consumeSessionMessage(),
   );
-  const [defaultEmail] = useState(
-    () => getRememberedLoginEmail() ?? "demo@chargefinder.com",
-  );
+  // Empty, not a demo address. Prefilling credentials that belong to nobody
+  // guaranteed a failed first sign-in for every returning user.
+  const [defaultEmail] = useState(() => getRememberedLoginEmail() ?? "");
 
   const nextPath = useMemo(
     () => safeNextPath(searchParams.get("next")),
@@ -89,7 +89,6 @@ export default function ChargeFinderLoginPage() {
         >
           <LoginFormCard
             defaultEmail={defaultEmail}
-            defaultPassword="demo123"
             serverError={serverError}
             onDismissError={() => setServerError(null)}
             onSubmit={handleLogin}

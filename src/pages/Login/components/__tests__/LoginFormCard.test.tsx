@@ -7,7 +7,6 @@ type Overrides = Partial<React.ComponentProps<typeof LoginFormCard>>;
 function renderCard(overrides: Overrides = {}) {
     const props = {
         defaultEmail: 'test@example.com',
-        defaultPassword: 'password123',
         serverError: null,
         onDismissError: vi.fn(),
         onSubmit: vi.fn(),
@@ -33,9 +32,11 @@ describe('LoginFormCard', () => {
         expect(screen.getByLabelText('Email')).toHaveValue('test@example.com');
     });
 
-    it('should render password input with the default value', () => {
+    // The card no longer accepts a default password: a password field has no
+    // legitimate prefill, and the one it shipped with was a demo credential.
+    it('should render the password input empty', () => {
         renderCard();
-        expect(screen.getByLabelText('Password')).toHaveValue('password123');
+        expect(screen.getByLabelText('Password')).toHaveValue('');
     });
 
     it('should show the server error alert when provided', () => {
@@ -94,6 +95,9 @@ describe('LoginFormCard', () => {
 
     it('should call onSubmit with the validated values + remember flag on a valid submit', async () => {
         const props = renderCard();
+        fireEvent.change(screen.getByLabelText('Password'), {
+            target: { value: 'password123' },
+        });
         fireEvent.click(screen.getByText('Sign in'));
 
         await waitFor(() =>
