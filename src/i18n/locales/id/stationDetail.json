@@ -123,7 +123,8 @@
     "statusComplete": "Sesi selesai. Anda dapat mencabut saat aman.",
     "statusInProgress": "Tetap sambungkan konektor selama kami menyalurkan tiket Anda.",
     "hide": "Sembunyikan",
-    "done": "Selesai"
+    "done": "Selesai",
+    "statusReconnecting": "Koneksi terputus — menyambungkan ulang. Angka di bawah mungkin belum terbaru."
   },
   "startChargingDialog": {
     "title": "Pilih konektor",

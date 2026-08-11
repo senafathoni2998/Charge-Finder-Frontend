@@ -86,6 +86,12 @@ import { useStartChargingSelection } from "./hooks/useStartChargingSelection";
 // ticket, even if the endpoint is slow/unreachable (its own request timeout is 15s).
 const TICKET_STATUS_LOADING_CAP_MS = 5000;
 
+// WebSocket reconnect pacing. Full jitter over an exponentially growing ceiling:
+// a redeploy disconnects every client at the same instant, so a fixed backoff
+// would bring them all back in lockstep.
+const RECONNECT_BASE_DELAY_MS = 1000;
+const RECONNECT_MAX_DELAY_MS = 30_000;
+
 export default function StationDetailPage() {
   const isMdUp = useMediaQuery("(min-width:900px)", {
     noSsr: true,
@@ -138,6 +144,9 @@ export default function StationDetailPage() {
   const [chargingBatteryPercent, setChargingBatteryPercent] = useState<
     number | null
   >(null);
+  // True between an unexpected socket close and the next successful open, so the
+  // UI can stop presenting the last received progress as if it were still live.
+  const [socketReconnecting, setSocketReconnecting] = useState(false);
   const [estimatedCompletionAt, setEstimatedCompletionAt] = useState<
     number | null
   >(null);
@@ -754,7 +763,25 @@ export default function StationDetailPage() {
     const socketUrl = buildChargingSocketUrl(stationId);
     if (!socketUrl) return;
 
-    const socket = new WebSocket(socketUrl);
+    // The socket previously had onerror but NO onclose, so a tab suspension, a
+    // 4G/Wi-Fi handoff or a backend redeploy left it dead while the UI carried on
+    // showing the last progress value as though it were live. The server now
+    // closes with 1012 Service Restart on deploy; retrying is the other half of
+    // that contract.
+    let cancelled = false;
+    let socket: WebSocket | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+
+    // Full jitter: after a redeploy every client is disconnected at the same
+    // instant, so a fixed backoff would reconnect them all in lockstep.
+    const nextDelayMs = () => {
+      const ceiling = Math.min(
+        RECONNECT_MAX_DELAY_MS,
+        RECONNECT_BASE_DELAY_MS * 2 ** attempt
+      );
+      return Math.random() * ceiling;
+    };
 
     // Applies WebSocket payloads to charging state.
     const handleChargingPayload = (payload: Record<string, unknown>) => {
@@ -898,21 +925,50 @@ export default function StationDetailPage() {
       }
     };
 
-    socket.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data) as Record<string, unknown>;
-        handleChargingPayload(payload);
-      } catch {
-        // ignore malformed WebSocket payloads
-      }
+    const connect = () => {
+      if (cancelled) return;
+      const next = new WebSocket(socketUrl);
+      socket = next;
+
+      next.onopen = () => {
+        if (cancelled) return;
+        // The server replies to every connection with an `initial` frame carrying
+        // the current ticket, so a successful reopen also reconciles whatever the
+        // client missed while it was disconnected.
+        attempt = 0;
+        setSocketReconnecting(false);
+      };
+
+      next.onmessage = (event) => {
+        if (cancelled) return;
+        try {
+          const payload = JSON.parse(event.data) as Record<string, unknown>;
+          handleChargingPayload(payload);
+        } catch {
+          // ignore malformed WebSocket payloads
+        }
+      };
+
+      next.onerror = () => {
+        next.close();
+      };
+
+      next.onclose = () => {
+        if (cancelled) return;
+        // Never present stale progress as live.
+        setSocketReconnecting(true);
+        retryTimer = setTimeout(connect, nextDelayMs());
+        attempt += 1;
+      };
     };
 
-    socket.onerror = () => {
-      socket.close();
-    };
+    connect();
 
     return () => {
-      socket.close();
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      setSocketReconnecting(false);
+      socket?.close();
     };
   }, [stationId]);
 
@@ -1081,6 +1137,7 @@ export default function StationDetailPage() {
             cancelled: chargingCancelled,
             progress: chargingProgress,
             displayProgress: displayChargingPercent,
+            reconnecting: socketReconnecting,
             ticket,
             ticketKwh,
             deliveredKwh,

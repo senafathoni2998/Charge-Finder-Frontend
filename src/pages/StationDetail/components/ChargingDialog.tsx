@@ -63,6 +63,9 @@ export interface ChargingProgressData {
   deliveredKwh: number;
   remainingMinutes: number;
   estimatedRemainingMinutes?: number | null;
+  // True while the progress socket is down and retrying. Live-looking numbers
+  // that have stopped updating are worse than an explicit "reconnecting".
+  reconnecting?: boolean;
 }
 
 /**
@@ -302,10 +305,16 @@ export default function ChargingDialog(props: ChargingDialogProps) {
     ? t("chargingDialog.titleComplete")
     : t("chargingDialog.titleInProgress");
 
+  const reconnecting = Boolean(chargingProgress.reconnecting);
+
   const statusMessage = isCancelled
     ? t("chargingDialog.statusStopped")
     : isDone
     ? t("chargingDialog.statusComplete")
+    : reconnecting
+    ? // Say the connection dropped rather than let a frozen percentage read as
+      // live progress.
+      t("chargingDialog.statusReconnecting")
     : t("chargingDialog.statusInProgress");
 
   // ===== STOP CONFIRMATION STATE =====

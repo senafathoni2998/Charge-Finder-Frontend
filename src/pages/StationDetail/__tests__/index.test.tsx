@@ -187,6 +187,7 @@ class MockWebSocket {
     url: string;
     onmessage: ((event: MessageEvent) => void) | null = null;
     onerror: (() => void) | null = null;
+    onclose: (() => void) | null = null;
     close = vi.fn();
 
     constructor(url: string) {
@@ -416,6 +417,52 @@ describe('StationDetailPage', () => {
                 stationId: 'station-1',
             });
         });
+    });
+
+    // The socket had onerror but no onclose, so a tab suspension, a 4G/Wi-Fi
+    // handoff or a backend redeploy left it dead while the UI kept displaying the
+    // last progress value as though it were live. The server now closes with 1012
+    // Service Restart on deploy, which makes a client-side retry the other half of
+    // that contract.
+    it('reopens the charging socket after an unexpected close', async () => {
+        renderPage(createTestStore());
+        await waitFor(() => expect(sockets.length).toBe(1));
+
+        vi.useFakeTimers();
+        try {
+            act(() => {
+                sockets[0].onclose?.();
+            });
+            act(() => {
+                vi.advanceTimersByTime(30_000);
+            });
+            expect(sockets.length).toBeGreaterThan(1);
+            // A reopened socket receives a fresh `initial` frame from the server,
+            // so reconnecting is also how state is reconciled across the gap.
+            expect(sockets[sockets.length - 1].url).toBe(sockets[0].url);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('stops retrying once the page unmounts', async () => {
+        const { unmount } = renderPage(createTestStore());
+        await waitFor(() => expect(sockets.length).toBe(1));
+
+        vi.useFakeTimers();
+        try {
+            act(() => {
+                sockets[0].onclose?.();
+            });
+            unmount();
+            const countAtUnmount = sockets.length;
+            act(() => {
+                vi.advanceTimersByTime(120_000);
+            });
+            expect(sockets.length).toBe(countAtUnmount);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('ignores malformed WebSocket payloads without crashing', async () => {

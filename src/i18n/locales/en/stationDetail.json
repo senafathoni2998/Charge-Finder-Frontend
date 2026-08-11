@@ -123,7 +123,8 @@
     "statusComplete": "Session complete. You can unplug when it is safe.",
     "statusInProgress": "Keep the connector plugged in while we deliver your ticket.",
     "hide": "Hide",
-    "done": "Done"
+    "done": "Done",
+    "statusReconnecting": "Connection lost — reconnecting. The figures below may be out of date."
   },
   "startChargingDialog": {
     "title": "Choose connector",
