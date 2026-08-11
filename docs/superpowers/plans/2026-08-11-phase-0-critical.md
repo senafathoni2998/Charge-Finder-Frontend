@@ -45,14 +45,17 @@ Updated 2026-08-11. Backend branch `fix/phase-0-critical` (from `feat/ticket-quo
 | T6 `notes: null` | ✅ done | `ecedc56` (FE) + BE |
 | T7 Fast/ultra rates in the admin form | ✅ done | `04ea161` (FE) |
 | T11 Re-focus a selected station | ⬜ todo | needs a focus token from MainPage |
-| T13 Honest copy | ⬜ todo | — |
-| T14 Loading vs empty | ⬜ todo | — |
+| T14 Loading vs empty | ✅ done | `4fcafc2` (FE) |
+| T13 Honest copy | ✅ done | `619bb7b` (FE) |
 | T15 Config, indexes, hygiene | ⬜ todo | — |
 
 Backend: **52 suites / 747 tests passing**, `tsc` clean (was 49 / 723).
-Frontend: **159 files / 1237 tests passing**, `tsc` clean, `vite build` succeeds (was 1230).
+Frontend: **159 files / 1242 tests passing**, `tsc` clean, `vite build` succeeds (was 1230).
 
-Remaining: T11, T13 (honest copy), T14 (loading vs empty), T15 (config/index hygiene).
+Remaining: **T11** (re-focus a selected station — needs a focus token threaded from
+MainPage, more invasive than first scoped) and **T15** (config/index hygiene:
+compression, geo projection, ChargingHistory index, Redis limits in compose,
+index.css reset, immutable asset caching, trip-planner wall-clock budget).
 
 ---
 
