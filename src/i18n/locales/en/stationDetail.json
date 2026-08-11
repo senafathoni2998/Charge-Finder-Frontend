@@ -181,12 +181,8 @@
   },
   "constants": {
     "payment": {
-      "cardLabel": "Card - Visa **** 4242",
-      "cardHelper": "Instant approval",
-      "ewalletLabel": "E-Wallet - GoPay",
-      "ewalletHelper": "Balance required",
-      "bankLabel": "Bank transfer - BCA",
-      "bankHelper": "May take 1-3 min"
+      "simulatedLabel": "Simulated payment",
+      "simulatedHelper": "No payment is taken — this session is a demonstration."
     },
     "report": {
       "brokenConnector": "Broken connector",

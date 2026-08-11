@@ -30,7 +30,7 @@
   },
   "terms": "Dengan masuk, Anda menyetujui Ketentuan dan Privasi demo.",
   "toast": {
-    "forgotPassword": "Lupa kata sandi (demo). Sambungkan ke alur reset."
+    "forgotPassword": "Reset kata sandi belum tersedia — sedang kami kerjakan."
   },
   "errors": {
     "backendNotConfigured": "URL backend belum dikonfigurasi.",

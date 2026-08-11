@@ -140,15 +140,17 @@ describe('StationOverviewSection', () => {
         expect(screen.getByText(/Updated.*ago/)).toBeInTheDocument();
     });
 
-    it('should render report issue button', () => {
+    // The Report control is withdrawn until it has somewhere to send a report.
+    // submitReport was `// Canvas-safe demo: just close and reset.` — the note was
+    // discarded and the dialog closed as if it had been filed. A control that
+    // silently drops a fault report is worse than no control, especially when the
+    // report is about a charger that just stranded someone. Phase 3 wires it to a
+    // real check-in endpoint and it comes back.
+    it('should not offer a report control while reports go nowhere', () => {
         render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByRole('button', { name: 'Report issue' })).toBeInTheDocument();
-    });
-
-    it('should call onReportIssue when report button is clicked', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Report issue' }));
-        expect(mockProps.onReportIssue).toHaveBeenCalled();
+        expect(
+            screen.queryByRole('button', { name: 'Report issue' })
+        ).not.toBeInTheDocument();
     });
 
     it('should render notes when present', () => {

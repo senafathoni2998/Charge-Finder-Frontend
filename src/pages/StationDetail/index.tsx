@@ -30,7 +30,6 @@ import { clearAuthStorage, persistCarsToStorage } from "../Profile/profileStorag
 import {
   DEFAULT_NOTIFY_AT_PERCENT,
   getPaymentMethods,
-  getReportIssueTypes,
   TICKET_KWH,
   TOTAL_CHARGE_MINUTES,
 } from "./constants";
@@ -53,7 +52,6 @@ import ChargingDialog, {
   type ChargingDialogState,
   type ChargingProgressData,
 } from "./components/ChargingDialog";
-import ReportDialog from "./components/ReportDialog";
 import ShareDialog from "./components/ShareDialog";
 import { checkSessionStatus } from "../../utils/session";
 import StartChargingDialog from "./components/StartChargingDialog";
@@ -106,7 +104,6 @@ export default function StationDetailPage() {
   const activeCarId = useAppSelector((state) => state.auth.activeCarId);
 
   const paymentMethods = useMemo(() => getPaymentMethods(t), [t]);
-  const reportIssueTypes = useMemo(() => getReportIssueTypes(t), [t]);
   const chargeFinderAccountLabel = t("chargingDialog.chargeFinderAccount");
 
   // Demo selector for canvas. In your app, stationId will come from route params.
@@ -185,18 +182,10 @@ export default function StationDetailPage() {
   const { loading, station, loadError, refreshStation } =
     useStationData(stationId);
 
-  const {
-    reportOpen,
-    setReportOpen,
-    shareOpen,
-    setShareOpen,
-    reportType,
-    setReportType,
-    reportNote,
-    setReportNote,
-    openGoogleMaps,
-    submitReport,
-  } = useReportShare(station);
+  // Report state is intentionally not consumed: the report control is withdrawn
+  // until submitReport has a real endpoint (Phase 3). ReportDialog and its tests
+  // are kept so wiring it back up is a one-line change.
+  const { shareOpen, setShareOpen, openGoogleMaps } = useReportShare(station);
 
   const selectedPayment = useMemo(
     () =>
@@ -996,7 +985,6 @@ export default function StationDetailPage() {
             activeCar={activeCar}
             isCompatible={isCompatible}
             distanceKm={distanceKm}
-            onReportIssue={() => setReportOpen(true)}
           />
           <ConnectorsSection loading={loading} station={station} />
           <AmenitiesSection loading={loading} station={station} />
@@ -1115,17 +1103,6 @@ export default function StationDetailPage() {
         onNotifyAtPercentChange={setNotifyAtPercent}
         onConfirm={handleConfirmStartCharging}
         isSubmitting={chargingRequestLoading}
-      />
-
-      <ReportDialog
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        reportType={reportType}
-        reportNote={reportNote}
-        onReportTypeChange={setReportType}
-        onReportNoteChange={setReportNote}
-        onSubmit={submitReport}
-        issueTypes={reportIssueTypes}
       />
 
       <ShareDialog

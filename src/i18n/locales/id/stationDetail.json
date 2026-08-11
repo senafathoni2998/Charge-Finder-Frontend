@@ -181,12 +181,8 @@
   },
   "constants": {
     "payment": {
-      "cardLabel": "Kartu - Visa **** 4242",
-      "cardHelper": "Persetujuan instan",
-      "ewalletLabel": "Dompet digital - GoPay",
-      "ewalletHelper": "Perlu saldo",
-      "bankLabel": "Transfer bank - BCA",
-      "bankHelper": "Dapat memakan waktu 1-3 mnt"
+      "simulatedLabel": "Pembayaran simulasi",
+      "simulatedHelper": "Tidak ada pembayaran yang ditarik — sesi ini hanya demonstrasi."
     },
     "report": {
       "brokenConnector": "Konektor rusak",

@@ -10,12 +10,9 @@ import {
 // Fake translator that returns the exact English strings so the assertions can
 // keep verifying the display text produced by the getters.
 const EN: Record<string, string> = {
-    'constants.payment.cardLabel': 'Card - Visa **** 4242',
-    'constants.payment.cardHelper': 'Instant approval',
-    'constants.payment.ewalletLabel': 'E-Wallet - GoPay',
-    'constants.payment.ewalletHelper': 'Balance required',
-    'constants.payment.bankLabel': 'Bank transfer - BCA',
-    'constants.payment.bankHelper': 'May take 1-3 min',
+    'constants.payment.simulatedLabel': 'Simulated payment',
+    'constants.payment.simulatedHelper':
+        'No payment is taken — this session is a demonstration.',
     'constants.report.brokenConnector': 'Broken connector',
     'constants.report.occupied': 'Occupied but shown available',
     'constants.report.paymentProblem': 'Payment problem',
@@ -26,24 +23,25 @@ const EN: Record<string, string> = {
 const t = ((key: string) => EN[key] ?? key) as unknown as TFunction;
 
 describe('StationDetail constants', () => {
-    it('defines payment methods in order', () => {
+    // Previously three fabricated methods — a saved Visa ending 4242, GoPay, and a
+    // BCA transfer — none of which existed. No payment gateway is wired up at all,
+    // and the chosen method was never even sent to the server. Offering a card the
+    // user never registered is the kind of detail that reads as a real integration.
+    it('offers a single, honest payment option', () => {
         const paymentMethods = getPaymentMethods(t);
-        expect(paymentMethods).toHaveLength(3);
+        expect(paymentMethods).toHaveLength(1);
         expect(paymentMethods[0]).toMatchObject({
-            id: 'card',
-            label: 'Card - Visa **** 4242',
-            helper: 'Instant approval',
+            id: 'simulated',
+            label: 'Simulated payment',
+            helper: 'No payment is taken — this session is a demonstration.',
         });
-        expect(paymentMethods[1]).toMatchObject({
-            id: 'ewallet',
-            label: 'E-Wallet - GoPay',
-            helper: 'Balance required',
-        });
-        expect(paymentMethods[2]).toMatchObject({
-            id: 'bank',
-            label: 'Bank transfer - BCA',
-            helper: 'May take 1-3 min',
-        });
+    });
+
+    it('names no payment instrument the user has not registered', () => {
+        const labels = getPaymentMethods(t)
+            .flatMap((m) => [m.label, m.helper])
+            .join(' ');
+        expect(labels).not.toMatch(/visa|mastercard|gopay|ovo|dana|bca|\*{4}/i);
     });
 
     it('defines report issue types', () => {

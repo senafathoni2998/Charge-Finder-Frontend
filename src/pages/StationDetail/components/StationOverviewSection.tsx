@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Box, Button, Chip, Skeleton, Stack, Typography, useMediaQuery } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import LaunchIcon from "@mui/icons-material/Launch";
-import ReportProblemIcon from "@mui/icons-material/ReportProblem";
 import { UI } from "../../../theme/theme";
 import { minutesAgo } from "../../../utils/time";
 import { resolveAssetUrl } from "../../../utils/assets";
@@ -20,7 +19,6 @@ type StationOverviewSectionProps = {
   activeCar: UserCar | null;
   isCompatible: boolean | null;
   distanceKm: number | null;
-  onReportIssue: () => void;
 };
 
 // Renders the station overview section with photos and quick status.
@@ -30,7 +28,6 @@ export default function StationOverviewSection({
   activeCar,
   isCompatible,
   distanceKm,
-  onReportIssue,
 }: StationOverviewSectionProps) {
   const { t } = useTranslation("stationDetail");
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
@@ -204,20 +201,6 @@ export default function StationOverviewSection({
               }}
             />
             <Box sx={{ flex: 1 }} />
-            <Button
-              variant="outlined"
-              onClick={onReportIssue}
-              startIcon={<ReportProblemIcon />}
-              sx={{
-                textTransform: "none",
-                borderRadius: 3,
-                borderColor: UI.border,
-                color: UI.text,
-                alignSelf: { xs: "stretch", sm: "auto" },
-              }}
-            >
-              {t("overview.reportIssue")}
-            </Button>
           </Stack>
 
           {station.notes ? (

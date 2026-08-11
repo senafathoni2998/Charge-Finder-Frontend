@@ -208,6 +208,24 @@ describe('ChargingDialog', () => {
         expect(screen.getByText(/min/)).toBeInTheDocument();
     });
 
+    // TOTAL_CHARGE_MINUTES is 0, so the `remainingMinutes` fallback is always 0.
+    // The label was rendered unconditionally, producing a bare
+    // "Estimated time remaining:" with no number after it whenever the server had
+    // not supplied an estimate — which reads as a broken UI, not as "unknown".
+    it('should not render the estimate label when there is no number to show', () => {
+        const props = createMockProps({
+            chargingProgress: {
+                ...createMockProps().chargingProgress,
+                estimatedRemainingMinutes: null,
+                remainingMinutes: 0,
+            },
+        });
+        render(<ChargingDialog {...props} />);
+        expect(
+            screen.queryByText(/Estimated time remaining:/)
+        ).not.toBeInTheDocument();
+    });
+
     it('should handle negative estimated remaining minutes', () => {
         const props = createMockProps({
             chargingProgress: { ...createMockProps().chargingProgress, estimatedRemainingMinutes: -5 },

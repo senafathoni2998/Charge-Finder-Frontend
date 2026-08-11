@@ -96,7 +96,7 @@ function ChargingProgressBar({
   progress: number;
   deliveredKwh: number;
   ticketKwh: number;
-  remainingMinutes: number;
+  remainingMinutes: number | null;
   isDone: boolean;
 }) {
   const { t } = useTranslation("stationDetail");
@@ -137,14 +137,20 @@ function ChargingProgressBar({
           }}
         />
 
-        {/* Time remaining message */}
-        <Typography variant="caption" sx={{ color: UI.text3 }}>
-          {isDone
-            ? t("chargingDialog.complete")
-            : `${t("chargingDialog.estimatedTimeRemaining")} ${
-                remainingMinutes || ""
-              } ${remainingMinutes > 0 ? t("chargingDialog.minShort") : ""} `}
-        </Typography>
+        {/* Time remaining — omitted entirely when there is no number, since a
+            bare "Estimated time remaining:" reads as a bug rather than as
+            "unknown". */}
+        {isDone ? (
+          <Typography variant="caption" sx={{ color: UI.text3 }}>
+            {t("chargingDialog.complete")}
+          </Typography>
+        ) : remainingMinutes != null && remainingMinutes > 0 ? (
+          <Typography variant="caption" sx={{ color: UI.text3 }}>
+            {`${t("chargingDialog.estimatedTimeRemaining")} ${remainingMinutes} ${t(
+              "chargingDialog.minShort"
+            )}`}
+          </Typography>
+        ) : null}
       </Stack>
     </Box>
   );
@@ -279,11 +285,16 @@ export default function ChargingDialog(props: ChargingDialogProps) {
       ? displayProgress
       : chargingProgressValue;
 
-  const effectiveRemainingMinutes =
+  // null means "no usable estimate" so the label can be suppressed rather than
+  // rendered with nothing after it. The `remainingMinutes` fallback is derived
+  // from TOTAL_CHARGE_MINUTES, which is 0, so it is only meaningful when > 0.
+  const effectiveRemainingMinutes: number | null =
     typeof estimatedRemainingMinutes === "number" &&
     Number.isFinite(estimatedRemainingMinutes)
       ? Math.max(0, estimatedRemainingMinutes)
-      : remainingMinutes;
+      : remainingMinutes > 0
+      ? remainingMinutes
+      : null;
 
   const dialogTitle = isCancelled
     ? t("chargingDialog.titleStopped")

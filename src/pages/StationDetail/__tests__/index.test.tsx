@@ -79,11 +79,12 @@ vi.mock('../../Profile/profileStorage', () => ({
     persistCarsToStorage: (...args: any[]) => mockPersistCarsToStorage(...args),
 }));
 
+// The stub no longer renders a Report control, mirroring the real component:
+// the section stopped accepting onReportIssue when the report flow was withdrawn.
 vi.mock('../components/StationOverviewSection', () => ({
-    default: ({ station, onReportIssue }: any) => (
+    default: ({ station }: any) => (
         <div data-testid="station-overview">
             <div>{station?.name ?? 'No station'}</div>
-            <button onClick={onReportIssue}>Report issue</button>
         </div>
     ),
 }));
@@ -328,7 +329,12 @@ describe('StationDetailPage', () => {
         }
     });
 
-    it('opens report dialog when report action is triggered', async () => {
+    // The report flow is withdrawn until submitReport has a real endpoint: it was
+    // `// Canvas-safe demo: just close and reset.`, so the note was discarded and
+    // the dialog closed as though the report had been filed. Neither the trigger
+    // nor the dialog is rendered now. ReportDialog and its own unit tests are kept
+    // so Phase 3 can wire it back to a real check-in endpoint.
+    it('does not render the report flow while reports go nowhere', async () => {
         const store = createTestStore({ isAuthenticated: false });
         renderPage(store);
 
@@ -336,8 +342,8 @@ describe('StationDetailPage', () => {
             expect(screen.getByTestId('station-overview')).toBeInTheDocument();
         });
 
-        fireEvent.click(screen.getByText('Report issue'));
-        expect(screen.getByTestId('report-dialog')).toBeInTheDocument();
+        expect(screen.queryByText('Report issue')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('report-dialog')).not.toBeInTheDocument();
     });
 
     it('opens payment dialog for authenticated users', async () => {

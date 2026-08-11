@@ -129,7 +129,11 @@ describe('ChargeFinderLoginPage', () => {
         renderPage();
         fireEvent.click(screen.getByText('Forgot Password'));
         expect(
-            screen.getByText('Forgot password (demo). Wire to reset flow.')
+            // Was a developer note shown to users: "Forgot password (demo).
+            // Wire to reset flow." Whatever the copy says, it must not leak
+            // implementation status as if it were a message for the person
+            // locked out of their account.
+            screen.getByText("Password reset isn't available yet — we're working on it.")
         ).toBeInTheDocument();
     });
 

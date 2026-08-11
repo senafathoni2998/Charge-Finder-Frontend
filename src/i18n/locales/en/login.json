@@ -30,7 +30,7 @@
   },
   "terms": "By signing in, you agree to the demo Terms and Privacy.",
   "toast": {
-    "forgotPassword": "Forgot password (demo). Wire to reset flow."
+    "forgotPassword": "Password reset isn't available yet — we're working on it."
   },
   "errors": {
     "backendNotConfigured": "Backend URL is not configured.",
