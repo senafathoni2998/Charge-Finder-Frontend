@@ -37,6 +37,27 @@ Recorded so they are not lost:
 
 ---
 
+## Progress
+
+Updated 2026-08-11. Branch `fix/phase-1-resilience` in both repos.
+
+| Task | Status | Commit |
+|---|---|---|
+| 1 Stranded-ticket reconciliation | ✅ done | `9abc057` (BE) |
+| 2 Graceful shutdown | ✅ done | `c1ea38d` (BE) |
+| 4 `/ready` probe | ✅ done | `c1ea38d` (BE, shipped with 2 — shares the draining flag) |
+| 3 Frontend WS reconnect | ✅ done | `97ed954` (FE) |
+| 5 Split Redis clients + fail limiter closed | ⬜ todo | — |
+| 6 Seeders off the boot path | ⬜ todo | — |
+| 7 Real `User.status` | ⬜ todo | — |
+| 8 Cache/payload/index tuning | ⬜ todo | — |
+| 9 Pagination, observability, FE hygiene | ⬜ todo | — |
+
+Backend: **54 suites / 759 tests**, `tsc` clean (phase start: 52 / 747).
+Frontend: **159 files / 1244 tests**, `tsc` clean, `vite build` succeeds (phase start: 1242).
+
+---
+
 ## Task order
 
 | # | Task | Why here |
