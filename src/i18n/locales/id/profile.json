@@ -7,7 +7,9 @@
     "passwordUpdated": "Kata sandi diperbarui.",
     "historyError": "Tidak dapat memuat riwayat pengisian daya.",
     "setActiveError": "Tidak dapat memperbarui mobil aktif.",
-    "deleteError": "Tidak dapat menghapus mobil."
+    "deleteError": "Tidak dapat menghapus mobil.",
+    "reservationsError": "Gagal memuat reservasi kamu.",
+    "reservationCancelError": "Gagal membatalkan reservasi itu."
   },
   "overview": {
     "defaultName": "Pengemudi",
@@ -88,5 +90,21 @@
     },
     "requirements": "Gunakan 8+ karakter, huruf, dan angka.",
     "update": "Perbarui kata sandi"
+  },
+  "reservations": {
+    "title": "Reservasi",
+    "upcoming": "MENDATANG",
+    "past": "LAMPAU",
+    "empty": "Kamu belum punya reservasi.",
+    "cancel": "Batalkan",
+    "cancelling": "Membatalkan…",
+    "unknownStation": "Stasiun tidak diketahui",
+    "unknownTime": "Waktu belum ditentukan",
+    "notGuaranteed": "Reservasi mencatat rencanamu, bukan menahan port-nya — pengendara lain masih mungkin sedang mengisi saat kamu tiba.",
+    "status": {
+      "active": "Direservasi",
+      "cancelled": "Dibatalkan",
+      "expired": "Lewat"
+    }
   }
 }

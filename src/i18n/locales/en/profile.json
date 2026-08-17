@@ -7,7 +7,9 @@
     "passwordUpdated": "Password updated.",
     "historyError": "Could not load charging history.",
     "setActiveError": "Could not update active car.",
-    "deleteError": "Could not delete car."
+    "deleteError": "Could not delete car.",
+    "reservationsError": "Couldn't load your reservations.",
+    "reservationCancelError": "Couldn't cancel that reservation."
   },
   "overview": {
     "defaultName": "Driver",
@@ -88,5 +90,21 @@
     },
     "requirements": "Use 8+ characters, letters, and numbers.",
     "update": "Update password"
+  },
+  "reservations": {
+    "title": "Reservations",
+    "upcoming": "UPCOMING",
+    "past": "PAST",
+    "empty": "You have no reservations yet.",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling…",
+    "unknownStation": "Unknown station",
+    "unknownTime": "Time not set",
+    "notGuaranteed": "A reservation reserves your plan, not the port itself — another driver can still be plugged in when you arrive.",
+    "status": {
+      "active": "Reserved",
+      "cancelled": "Cancelled",
+      "expired": "Passed"
+    }
   }
 }

@@ -82,5 +82,12 @@
   },
   "auth": {
     "signupFailed": "Gagal mendaftar."
+  },
+  "reservations": {
+    "loadFailed": "Gagal memuat reservasi kamu.",
+    "createFailed": "Gagal membuat reservasi itu.",
+    "cancelFailed": "Gagal membatalkan reservasi itu.",
+    "availabilityFailed": "Gagal memeriksa ketersediaan untuk rentang waktu itu.",
+    "idMissing": "Reservasi tidak ditentukan."
   }
 }

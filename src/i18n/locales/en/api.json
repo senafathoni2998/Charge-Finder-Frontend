@@ -82,5 +82,12 @@
   },
   "auth": {
     "signupFailed": "Failed to sign up."
+  },
+  "reservations": {
+    "loadFailed": "Couldn't load your reservations.",
+    "createFailed": "Couldn't create that reservation.",
+    "cancelFailed": "Couldn't cancel that reservation.",
+    "availabilityFailed": "Couldn't check availability for that window.",
+    "idMissing": "Reservation not specified."
   }
 }

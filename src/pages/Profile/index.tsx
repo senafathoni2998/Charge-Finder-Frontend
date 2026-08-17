@@ -26,11 +26,17 @@ import {
 import { deleteVehicleRequest, setActiveVehicleRequest } from "./vehicleRequests";
 import { fetchVehicleById } from "../../api/vehicles";
 import { fetchChargingHistory } from "../../api/chargingHistory";
+import {
+  cancelReservation,
+  fetchMyReservations,
+  type Reservation,
+} from "../../api/reservations";
 import { resolveAssetUrl } from "../../utils/assets";
 import ProfileOverviewCard from "./components/ProfileOverviewCard";
 import CarsCard from "./components/CarsCard";
 import EditProfileDialog from "./components/EditProfileDialog";
 import ChangePasswordDialog from "./components/ChangePasswordDialog";
+import ReservationsCard from "./components/ReservationsCard";
 import ChargingHistoryCard, {
   type ChargingHistoryItem,
 } from "./components/ChargingHistoryCard";
@@ -219,6 +225,12 @@ export default function ProfilePage() {
   const [historyItems, setHistoryItems] = useState<ChargingHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [reservationsLoading, setReservationsLoading] = useState(false);
+  const [reservationsError, setReservationsError] = useState<string | null>(null);
+  const [cancellingReservationId, setCancellingReservationId] = useState<
+    string | null
+  >(null);
   const carsRef = useRef(cars);
   const chargingVehicleId = useMemo(
     () => cars.find(isVehicleCharging)?.id ?? null,
@@ -228,6 +240,38 @@ export default function ProfilePage() {
   useEffect(() => {
     carsRef.current = cars;
   }, [cars]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setReservations([]);
+      setReservationsError(null);
+      setReservationsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setReservationsLoading(true);
+    setReservationsError(null);
+
+    const loadReservations = async () => {
+      const result = await fetchMyReservations(controller.signal);
+      if (!active) return;
+      setReservationsLoading(false);
+      if (!result.ok) {
+        setReservationsError(result.error || t("toast.reservationsError"));
+        setReservations([]);
+        return;
+      }
+      setReservations(result.reservations);
+    };
+
+    loadReservations();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [isAuthenticated, t]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -440,6 +484,28 @@ export default function ProfilePage() {
     persistCarsToStorage(cars, carId);
   };
 
+  const handleCancelReservation = async (reservation: Reservation) => {
+    if (!reservation.id) return;
+    setCancellingReservationId(reservation.id);
+    const result = await cancelReservation(reservation.id);
+    setCancellingReservationId(null);
+
+    if (!result.ok) {
+      setReservationsError(result.error || t("toast.reservationCancelError"));
+      return;
+    }
+
+    // Replace from the server's payload rather than patching the status locally:
+    // the server derives effectiveStatus (ACTIVE-but-elapsed reads as EXPIRED),
+    // and guessing it here is how the two drift apart. The row visibly flips to
+    // "Cancelled", so no separate success toast is needed.
+    setReservations((previous) =>
+      previous.map((entry) =>
+        entry.id === reservation.id ? result.reservation ?? entry : entry,
+      ),
+    );
+  };
+
   const handleEditCar = (carId: string) => {
     navigate(`/profile/cars/${carId}/edit`);
   };
@@ -498,6 +564,14 @@ export default function ProfilePage() {
             onSetActive={handleSetActive}
             onRemove={handleRemoveCar}
             onEdit={handleEditCar}
+          />
+
+          <ReservationsCard
+            reservations={reservations}
+            loading={reservationsLoading}
+            error={reservationsError}
+            cancellingId={cancellingReservationId}
+            onCancel={handleCancelReservation}
           />
 
           <ChargingHistoryCard
