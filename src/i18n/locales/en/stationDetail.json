@@ -41,7 +41,8 @@
     "checkingStatus": "Checking status…",
     "perKwh": "Per kWh",
     "perMinute": "Per minute",
-    "parking": "Parking"
+    "parking": "Parking",
+    "quoting": "Pricing…"
   },
   "coordinates": {
     "title": "Coordinates",

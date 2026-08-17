@@ -41,7 +41,8 @@
     "checkingStatus": "Memeriksa status…",
     "perKwh": "Per kWh",
     "perMinute": "Per menit",
-    "parking": "Parkir"
+    "parking": "Parkir",
+    "quoting": "Menghitung harga…"
   },
   "coordinates": {
     "title": "Koordinat",

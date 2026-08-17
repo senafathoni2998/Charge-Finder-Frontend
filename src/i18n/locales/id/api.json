@@ -48,7 +48,8 @@
   },
   "tickets": {
     "requestFailed": "Tidak dapat meminta tiket.",
-    "loadActiveFailed": "Tidak dapat memuat tiket aktif."
+    "loadActiveFailed": "Tidak dapat memuat tiket aktif.",
+    "quoteFailed": "Gagal mendapatkan harga untuk tiket ini."
   },
   "users": {
     "loadFailed": "Tidak dapat memuat pengguna.",

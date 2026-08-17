@@ -44,9 +44,11 @@ vi.mock('../../../api/charging', () => ({
 
 const mockRequestChargingTicket = vi.fn();
 const mockFetchActiveTicketForStation = vi.fn();
+const mockFetchTicketQuote = vi.fn();
 vi.mock('../../../api/tickets', () => ({
     requestChargingTicket: (...args: any[]) => mockRequestChargingTicket(...args),
     fetchActiveTicketForStation: (...args: any[]) => mockFetchActiveTicketForStation(...args),
+    fetchTicketQuote: (...args: any[]) => mockFetchTicketQuote(...args),
 }));
 
 vi.mock('../../../hooks/geolocation-hook', () => ({
@@ -259,6 +261,18 @@ describe('StationDetailPage', () => {
         mockFetchStations.mockResolvedValue({ ok: true, stations: [mockStation] });
         mockFetchStationById.mockResolvedValue({ ok: true, station: mockStation });
         mockFetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+        mockFetchTicketQuote.mockResolvedValue({
+            ok: true,
+            quote: {
+                amountIdr: 6000,
+                currency: 'IDR',
+                exponent: 0,
+                pricePerKwhIdr: 300,
+                ticketKwh: 20,
+                chargingSpeed: 'NORMAL',
+                tier: 'base',
+            },
+        });
         mockRequestChargingTicket.mockResolvedValue({ ok: true, ticket: null });
         mockStartChargingSession.mockResolvedValue({ ok: true, ticket: null });
         mockCancelChargingSession.mockResolvedValue({ ok: true, ticket: null });

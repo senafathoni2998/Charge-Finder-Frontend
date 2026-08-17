@@ -33,7 +33,8 @@ import {
   TICKET_KWH,
   TOTAL_CHARGE_MINUTES,
 } from "./constants";
-import { getTicketPriceLabel } from "./utils";
+import { useTicketQuote } from "./hooks/useTicketQuote";
+import { formatCurrency } from "../../utils/distance";
 import type { ChargingStatus, Station, Ticket } from "./types";
 import type { ChargingSpeed, ConnectorType } from "../../models/model";
 import StationOverviewSection from "./components/StationOverviewSection";
@@ -294,25 +295,18 @@ export default function StationDetailPage() {
     return defaultTicketKwh;
   }, [parsedTicketKwh, defaultTicketKwh]);
 
-  const ticketPricePerKwh = useMemo(() => {
-    if (!station) return null;
-    const base = Number.isFinite(station.pricing?.perKwh)
-      ? station.pricing.perKwh
-      : null;
-    const fast = Number.isFinite(station.pricing?.fastPerKwh)
-      ? station.pricing.fastPerKwh
-      : null;
-    const ultra = Number.isFinite(station.pricing?.ultraFastPerKwh)
-      ? station.pricing.ultraFastPerKwh
-      : null;
-    if (chargingSpeed === "FAST") {
-      return fast ?? base;
-    }
-    if (chargingSpeed === "ULTRA_FAST") {
-      return ultra ?? fast ?? base;
-    }
-    return base;
-  }, [chargingSpeed, station]);
+  // Priced by the server, not here. This used to duplicate the pricer's per-speed
+  // fallback chain (FAST -> fast ?? base, ULTRA_FAST -> ultra ?? fast ?? base) in
+  // the browser, so the figure the user agreed to and the figure the server would
+  // charge were two independent computations, free to disagree.
+  const { quote: ticketQuote, loading: ticketQuoteLoading } = useTicketQuote({
+    stationId: stationId ?? null,
+    ticketKwh,
+    chargingSpeed,
+    enabled: Boolean(station),
+  });
+
+  const ticketPricePerKwh = ticketQuote?.pricePerKwhIdr ?? null;
 
   useEffect(() => {
     if (ticketKwhTouched) return;
@@ -320,11 +314,11 @@ export default function StationDetailPage() {
     setTicketKwhInput(String(defaultTicketKwh));
   }, [defaultTicketKwh, ticketKwhTouched]);
 
-  const ticketPriceLabel = getTicketPriceLabel(
-    station,
-    ticketKwh,
-    ticketPricePerKwh
-  );
+  const ticketPriceLabel = ticketQuote
+    ? formatCurrency("IDR", ticketQuote.amountIdr)
+    : ticketQuoteLoading
+    ? t("pricing.quoting")
+    : "—";
   const ticketPriceLabelRef = useRef(ticketPriceLabel);
   useEffect(() => {
     ticketPriceLabelRef.current = ticketPriceLabel;

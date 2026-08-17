@@ -48,7 +48,8 @@
   },
   "tickets": {
     "requestFailed": "Could not request ticket.",
-    "loadActiveFailed": "Could not load active ticket."
+    "loadActiveFailed": "Could not load active ticket.",
+    "quoteFailed": "Couldn't get a price for this ticket."
   },
   "users": {
     "loadFailed": "Could not load users.",
