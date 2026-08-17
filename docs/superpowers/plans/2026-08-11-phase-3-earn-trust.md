@@ -55,14 +55,19 @@ Updated 2026-08-11. Branch `feat/phase-3-trust` in both repos.
 | Task | Status | Commit |
 |---|---|---|
 | 1 `StationCheckIn` + trust score (backend) | ✅ done | `19c8f45` (BE) |
-| 2 Wire the report/check-in UI back on | ⬜ todo | — |
+| 2 Wire the report/check-in UI back on | ✅ done | `4d1d2f8` + `6f7be4f` (FE) |
 | 3 Session receipt | ⬜ todo | — |
 | 4 Denormalize the review star distribution | ⬜ todo | — |
 | 5 Marker contrast + non-colour status channel | ⬜ todo | — |
 | 6 Geolocation error banner *(from Phase 2)* | ⬜ todo | — |
 
 Backend: **58 suites / 812 tests**, `tsc` clean (phase start: 56 / 783).
-Frontend: 166 files / 1310 tests, `tsc` clean — untouched so far this phase.
+Frontend: **170 files / 1319 tests**, `tsc` clean, `vite build` succeeds (phase start: 1310).
+
+**Deviation from the plan in Task 2, deliberate:** the plan said to reuse the existing
+five-item report taxonomy. Every option in it was a complaint, and a trust score fed only by
+complaints is systematically biased — the most common real interaction is "it worked". The
+dialog became a check-in with WORKING first, rather than a grievance form.
 
 ---
 
