@@ -47,14 +47,39 @@ Updated 2026-08-11. Branch `fix/phase-1-resilience` in both repos.
 | 2 Graceful shutdown | ✅ done | `c1ea38d` (BE) |
 | 4 `/ready` probe | ✅ done | `c1ea38d` (BE, shipped with 2 — shares the draining flag) |
 | 3 Frontend WS reconnect | ✅ done | `97ed954` (FE) |
-| 5 Split Redis clients + fail limiter closed | ⬜ todo | — |
-| 6 Seeders off the boot path | ⬜ todo | — |
-| 7 Real `User.status` | ⬜ todo | — |
-| 8 Cache/payload/index tuning | ⬜ todo | — |
-| 9 Pagination, observability, FE hygiene | ⬜ todo | — |
+| 5 Split Redis clients + fail limiter closed | ✅ done | `252e166` (BE) |
+| 6 Seeders off the boot path | ✅ done | `5861559` (BE) |
+| 7 Real `User.status` | ✅ done | `99e8c26` (BE) |
+| 8 Cache/payload/index tuning | ✅ done | `f186e04` (BE) |
+| 9 Pagination, observability, FE hygiene | ✅ done | `80f4853` (BE) + `547780d` (FE) |
 
-Backend: **54 suites / 759 tests**, `tsc` clean (phase start: 52 / 747).
+**Phase 1 complete.**
+
+Backend: **56 suites / 783 tests**, `tsc` clean (phase start: 52 / 747).
 Frontend: **159 files / 1244 tests**, `tsc` clean, `vite build` succeeds (phase start: 1242).
+
+### Still carried forward
+
+- **T11** — re-focus an already-selected station (`MapCanvas.tsx:112-131`). Needs a monotonic
+  focus token threaded from `MainPage`. LOW severity, deferred again rather than dropped.
+- **Admin user list has no paging UI.** The API is now bounded and returns `total`, but the
+  frontend still requests one page and shows it as if it were everything. Add "showing N of M"
+  plus paging controls before the user count passes 100.
+
+### Deployment prerequisites accumulated across Phases 0–1
+
+1. **TLS in front of the backend** — `SameSite=None` is inert without it, so `d9277f4` does
+   not take effect until this is done.
+2. **`trust proxy` = the real proxy hop count** (`app.ts`, currently `1`). Too high and `req.ip`
+   becomes spoofable again.
+3. **`CORS_ORIGINS`** must list the real production origin; localhost is no longer trusted in
+   production.
+4. **`VITE_MAPTILER_KEY`** in Vercel — the dev-only public-OSM fallback is live today.
+5. **`REDIS_PASSWORD`** is now required by `docker-compose.prod.yml`.
+6. **`METRICS_TOKEN`** — without it `/metrics` 404s in production.
+7. **`RUN_MIGRATIONS=true` for the first deploy only**, then off.
+8. **Check for duplicate stations before deploying** — the new unique `{name, address}` index
+   cannot build over existing duplicates.
 
 ---
 
