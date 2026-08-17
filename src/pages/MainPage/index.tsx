@@ -29,6 +29,7 @@ import {
 } from "./mainPageStorage";
 import { buildMapsUrl, isDemoStation } from "./utils";
 import { DRAWER_WIDTH } from "./constants";
+import { useMainPageSearchState } from "./useSearchState";
 import FiltersPanel, {
   type FiltersPanelActions,
   type FiltersPanelAuthState,
@@ -42,7 +43,6 @@ import MapPanel, {
 } from "./components/MapPanel";
 
 const CHARGING_STATION_REFRESH_MS = 60000;
-const STATION_RADIUS_KM = 20;
 
 export default function MainPage() {
   // Filters are local state (canvas-safe). In your real app, sync them to URL query.
@@ -51,16 +51,27 @@ export default function MainPage() {
   const dispatch = useAppDispatch();
   const { t } = useTranslation("mainPage");
 
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState<FilterStatus>("");
-  const [connectorSet, setConnectorSet] = useState<Set<ConnectorType>>(
-    new Set(),
-  );
-  const [minKW, setMinKW] = useState(0);
-  const [radiusKm, setRadiusKm] = useState(STATION_RADIUS_KM);
+  // Filters, the query and the selected station live in the URL. They used to be
+  // component state, so navigating to a station and back threw all of it away —
+  // and comparing options against each other is the core loop of this product.
+  // It also makes a search linkable and shareable.
+  const {
+    q,
+    status,
+    connectorSet,
+    minKW,
+    radiusKm,
+    selectedId,
+    setQ,
+    setStatus,
+    setConnectorSet,
+    setMinKW,
+    setRadiusKm,
+    setSelectedId,
+    clearFilters,
+  } = useMainPageSearchState();
   const [useCarFilter, setUseCarFilter] = useState(false);
   const [carFilterTouched, setCarFilterTouched] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stations, setStations] = useState<Station[]>([]);
   // Load status for the station list. Without these, an empty `stations` meant
   // "your filters matched nothing" whether the first request was still in flight,
@@ -342,10 +353,7 @@ export default function MainPage() {
   // Resets only the filters that can hide every station. Radius is left alone —
   // it drives what is fetched, not just what is shown.
   const handleClearFilters = () => {
-    setQ("");
-    setStatus("");
-    setConnectorSet(new Set());
-    setMinKW(0);
+    clearFilters();
     setUseCarFilter(false);
     setCarFilterTouched(true);
   };
