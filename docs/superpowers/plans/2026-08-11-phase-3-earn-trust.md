@@ -48,6 +48,24 @@ Also still carried from Phase 0/1:
 
 ---
 
+## Progress
+
+Updated 2026-08-11. Branch `feat/phase-3-trust` in both repos.
+
+| Task | Status | Commit |
+|---|---|---|
+| 1 `StationCheckIn` + trust score (backend) | ✅ done | `19c8f45` (BE) |
+| 2 Wire the report/check-in UI back on | ⬜ todo | — |
+| 3 Session receipt | ⬜ todo | — |
+| 4 Denormalize the review star distribution | ⬜ todo | — |
+| 5 Marker contrast + non-colour status channel | ⬜ todo | — |
+| 6 Geolocation error banner *(from Phase 2)* | ⬜ todo | — |
+
+Backend: **58 suites / 812 tests**, `tsc` clean (phase start: 56 / 783).
+Frontend: 166 files / 1310 tests, `tsc` clean — untouched so far this phase.
+
+---
+
 ## Task order
 
 | # | Task | Why here |

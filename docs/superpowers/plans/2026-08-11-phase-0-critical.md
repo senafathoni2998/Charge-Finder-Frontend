@@ -47,7 +47,7 @@ Updated 2026-08-11. Backend branch `fix/phase-0-critical` (from `feat/ticket-quo
 | T11 Re-focus a selected station | ⬜ todo | needs a focus token from MainPage |
 | T14 Loading vs empty | ✅ done | `4fcafc2` (FE) |
 | T13 Honest copy | ✅ done | `619bb7b` (FE) |
-| T15 Config, indexes, hygiene | ⬜ todo | — |
+| T15 Config, indexes, hygiene | ✅ done | folded into Phase 1 — backend in `f186e04`, frontend in `547780d` |
 
 Backend: **52 suites / 747 tests passing**, `tsc` clean (was 49 / 723).
 Frontend: **159 files / 1242 tests passing**, `tsc` clean, `vite build` succeeds (was 1230).
