@@ -12,6 +12,7 @@ import {
 import ElectricBoltIcon from "@mui/icons-material/ElectricBolt";
 import LaunchIcon from "@mui/icons-material/Launch";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { minutesAgo } from "../../../utils/time";
@@ -33,6 +34,8 @@ type ActionsCardProps = {
   onChargingAction: () => void;
   /** Omitted when reservations are unavailable — e.g. a signed-out visitor. */
   onReserve?: () => void;
+  /** Omitted for signed-out visitors — a check-in is attributed to an account. */
+  onCheckIn?: () => void;
   onOpenMaps: () => void;
   chargingError?: string | null;
   chargingLoading?: boolean;
@@ -52,6 +55,7 @@ export default function ActionsCard({
   chargingActionLabel,
   onChargingAction,
   onReserve,
+  onCheckIn,
   onOpenMaps,
   chargingError,
   chargingLoading = false,
@@ -127,6 +131,22 @@ export default function ActionsCard({
               }}
             >
               {t("actionsCard.reserve")}
+            </Button>
+          ) : null}
+
+          {onCheckIn ? (
+            <Button
+              variant="outlined"
+              onClick={onCheckIn}
+              startIcon={<RateReviewIcon />}
+              sx={{
+                textTransform: "none",
+                borderRadius: 3,
+                borderColor: UI.border,
+                color: UI.text,
+              }}
+            >
+              {t("actionsCard.checkIn")}
             </Button>
           ) : null}
 

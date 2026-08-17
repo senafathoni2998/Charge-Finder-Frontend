@@ -89,5 +89,8 @@
     "cancelFailed": "Gagal membatalkan reservasi itu.",
     "availabilityFailed": "Gagal memeriksa ketersediaan untuk rentang waktu itu.",
     "idMissing": "Reservasi tidak ditentukan."
+  },
+  "checkIns": {
+    "createFailed": "Gagal mengirim laporan itu."
   }
 }

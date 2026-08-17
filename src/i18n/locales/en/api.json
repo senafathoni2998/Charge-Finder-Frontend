@@ -89,5 +89,8 @@
     "cancelFailed": "Couldn't cancel that reservation.",
     "availabilityFailed": "Couldn't check availability for that window.",
     "idMissing": "Reservation not specified."
+  },
+  "checkIns": {
+    "createFailed": "Couldn't file that report."
   }
 }

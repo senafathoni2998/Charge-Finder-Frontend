@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { buildMapsUrl, getSharePayload } from "../utils";
-import { getReportIssueTypes } from "../constants";
 import type { Station } from "../types";
 
-/** Report-issue + share/open-in-maps UI state and handlers for a station. */
+/**
+ * Share / open-in-maps state for a station.
+ *
+ * The report half is gone: it used to hold a type + note and a submitReport that
+ * discarded both. Fault reporting is now a real check-in (components/CheckInDialog
+ * + api/checkIns) that reaches an endpoint and moves the station's trust score.
+ */
 export function useReportShare(station: Station | null) {
-  const { t } = useTranslation("stationDetail");
-  const [reportOpen, setReportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [reportType, setReportType] = useState(() => getReportIssueTypes(t)[0]);
-  const [reportNote, setReportNote] = useState("");
 
   const openGoogleMaps = () => {
     if (!station || typeof window === "undefined") return;
@@ -37,23 +37,10 @@ export function useReportShare(station: Station | null) {
     }
   };
 
-  const submitReport = () => {
-    // Canvas-safe demo: just close and reset.
-    setReportOpen(false);
-    setReportNote("");
-  };
-
   return {
-    reportOpen,
-    setReportOpen,
     shareOpen,
     setShareOpen,
-    reportType,
-    setReportType,
-    reportNote,
-    setReportNote,
     openGoogleMaps,
     share,
-    submitReport,
   };
 }

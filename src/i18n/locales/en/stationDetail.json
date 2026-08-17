@@ -34,7 +34,8 @@
     "minutesAgoShort": "{{minutes}}m",
     "busyMessage": "All ports are currently in use. You can still navigate here and queue.",
     "offlineMessage": "This station is currently offline. Use “Open in Google Maps” for alternatives.",
-    "reserve": "Reserve a slot"
+    "reserve": "Reserve a slot",
+    "checkIn": "Report what you found"
   },
   "pricing": {
     "title": "Pricing",
@@ -218,5 +219,23 @@
       "duration-too-long": "A reservation can be at most 4 hours."
     },
     "confirmed": "Reserved. You can see it on your profile."
+  },
+  "checkInDialog": {
+    "title": "How was it?",
+    "intro": "Your report helps the next driver know what's really there.",
+    "outcome": {
+      "working": "It worked fine",
+      "occupied": "All ports were busy",
+      "broken": "The charger is broken",
+      "inaccessible": "I couldn't get to it"
+    },
+    "connector": "Connector (optional)",
+    "anyConnector": "Not specific",
+    "note": "Anything else? (optional)",
+    "locationRequired": "Turn on location to report — we check you were actually at the station.",
+    "submit": "Send report",
+    "submitting": "Sending…",
+    "cancel": "Cancel",
+    "thanks": "Thanks — that helps the next driver."
   }
 }

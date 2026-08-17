@@ -81,8 +81,7 @@ vi.mock('../../Profile/profileStorage', () => ({
     persistCarsToStorage: (...args: any[]) => mockPersistCarsToStorage(...args),
 }));
 
-// The stub no longer renders a Report control, mirroring the real component:
-// the section stopped accepting onReportIssue when the report flow was withdrawn.
+// Mirrors the real component's props.
 vi.mock('../components/StationOverviewSection', () => ({
     default: ({ station }: any) => (
         <div data-testid="station-overview">
@@ -100,10 +99,13 @@ vi.mock('../components/AmenitiesSection', () => ({
 }));
 
 vi.mock('../components/ActionsCard', () => ({
-    default: ({ onChargingAction, onOpenMaps }: any) => (
+    default: ({ onChargingAction, onOpenMaps, onCheckIn }: any) => (
         <div data-testid="actions-card">
             <button onClick={onChargingAction}>Charging action</button>
             <button onClick={onOpenMaps}>Open maps</button>
+            {onCheckIn ? (
+                <button onClick={onCheckIn}>Report what you found</button>
+            ) : null}
         </div>
     ),
 }));
@@ -144,15 +146,6 @@ vi.mock('../components/StartChargingDialog', () => ({
         open ? (
             <div data-testid="start-charging-dialog">
                 <button onClick={onClose}>Close start charging</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../components/ReportDialog', () => ({
-    default: ({ open, onClose }: any) =>
-        open ? (
-            <div data-testid="report-dialog">
-                <button onClick={onClose}>Close report</button>
             </div>
         ) : null,
 }));
@@ -344,21 +337,33 @@ describe('StationDetailPage', () => {
         }
     });
 
-    // The report flow is withdrawn until submitReport has a real endpoint: it was
-    // `// Canvas-safe demo: just close and reset.`, so the note was discarded and
-    // the dialog closed as though the report had been filed. Neither the trigger
-    // nor the dialog is rendered now. ReportDialog and its own unit tests are kept
-    // so Phase 3 can wire it back to a real check-in endpoint.
-    it('does not render the report flow while reports go nowhere', async () => {
-        const store = createTestStore({ isAuthenticated: false });
-        renderPage(store);
+    // Phase 0 withdrew the report control because submitReport discarded the
+    // note. It is back as a check-in that reaches a real endpoint, so the stub
+    // now asserts the trigger EXISTS rather than that it is absent.
+    it('offers a way to report what the driver found', async () => {
+        renderPage(createTestStore());
 
         await waitFor(() => {
             expect(screen.getByTestId('station-overview')).toBeInTheDocument();
         });
 
-        expect(screen.queryByText('Report issue')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('report-dialog')).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'Report what you found' })
+        ).toBeInTheDocument();
+    });
+
+    // A check-in is attributed to an account — both for the per-user cooldown and
+    // so a single person cannot flood a station's score anonymously.
+    it('does not offer the check-in to a signed-out visitor', async () => {
+        renderPage(createTestStore({ isAuthenticated: false }));
+
+        await waitFor(() => {
+            expect(screen.getByTestId('station-overview')).toBeInTheDocument();
+        });
+
+        expect(
+            screen.queryByRole('button', { name: 'Report what you found' })
+        ).not.toBeInTheDocument();
     });
 
     it('opens payment dialog for authenticated users', async () => {

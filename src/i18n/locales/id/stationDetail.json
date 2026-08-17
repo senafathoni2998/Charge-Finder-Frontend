@@ -34,7 +34,8 @@
     "minutesAgoShort": "{{minutes}}m",
     "busyMessage": "Semua port sedang digunakan. Anda tetap dapat menuju ke sini dan mengantre.",
     "offlineMessage": "Stasiun ini sedang nonaktif. Gunakan “Buka di Google Maps” untuk alternatif.",
-    "reserve": "Reservasi slot"
+    "reserve": "Reservasi slot",
+    "checkIn": "Laporkan kondisinya"
   },
   "pricing": {
     "title": "Tarif",
@@ -218,5 +219,23 @@
       "duration-too-long": "Reservasi maksimal 4 jam."
     },
     "confirmed": "Tereservasi. Bisa kamu lihat di profil."
+  },
+  "checkInDialog": {
+    "title": "Bagaimana kondisinya?",
+    "intro": "Laporanmu membantu pengendara berikutnya tahu kondisi sebenarnya.",
+    "outcome": {
+      "working": "Berfungsi baik",
+      "occupied": "Semua port terpakai",
+      "broken": "Charger-nya rusak",
+      "inaccessible": "Tidak bisa diakses"
+    },
+    "connector": "Konektor (opsional)",
+    "anyConnector": "Tidak spesifik",
+    "note": "Ada lagi? (opsional)",
+    "locationRequired": "Aktifkan lokasi untuk melapor — kami memeriksa kamu memang berada di stasiun.",
+    "submit": "Kirim laporan",
+    "submitting": "Mengirim…",
+    "cancel": "Batal",
+    "thanks": "Terima kasih — itu membantu pengendara berikutnya."
   }
 }

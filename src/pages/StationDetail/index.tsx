@@ -35,6 +35,8 @@ import {
 } from "./constants";
 import { useTicketQuote } from "./hooks/useTicketQuote";
 import ReserveDialog from "./components/ReserveDialog";
+import CheckInDialog from "./components/CheckInDialog";
+import { createStationCheckIn, type CheckInOutcome } from "../../api/checkIns";
 import { createReservation } from "../../api/reservations";
 import { formatCurrency } from "../../utils/distance";
 import type { ChargingStatus, Station, Ticket } from "./types";
@@ -154,6 +156,10 @@ export default function StationDetailPage() {
   const [reserveSubmitting, setReserveSubmitting] = useState(false);
   const [reserveError, setReserveError] = useState<string | null>(null);
   const [reserveConfirmed, setReserveConfirmed] = useState(false);
+  const [checkInOpen, setCheckInOpen] = useState(false);
+  const [checkInSubmitting, setCheckInSubmitting] = useState(false);
+  const [checkInError, setCheckInError] = useState<string | null>(null);
+  const [checkInThanks, setCheckInThanks] = useState(false);
   const [estimatedCompletionAt, setEstimatedCompletionAt] = useState<
     number | null
   >(null);
@@ -620,6 +626,41 @@ export default function StationDetailPage() {
     if (!station) return [] as ConnectorType[];
     return [...new Set(station.connectors.map((connector) => connector.type))];
   }, [station]);
+
+  const handleSubmitCheckIn = async (args: {
+    outcome: CheckInOutcome;
+    connectorType: ConnectorType | null;
+    note: string;
+  }) => {
+    // geo.loc, never userCenter: the latter falls back to a Jakarta default, and
+    // sending that as "where I am" would pass the server's proximity gate for any
+    // Jakarta station without the reporter having been near one.
+    if (!stationId || !geo.loc) return;
+
+    setCheckInSubmitting(true);
+    setCheckInError(null);
+
+    const result = await createStationCheckIn({
+      stationId,
+      outcome: args.outcome,
+      connectorType: args.connectorType,
+      note: args.note,
+      lat: geo.loc.lat,
+      lng: geo.loc.lng,
+    });
+    setCheckInSubmitting(false);
+
+    if (!result.ok) {
+      setCheckInError(result.error ?? null);
+      return;
+    }
+
+    setCheckInOpen(false);
+    setCheckInThanks(true);
+    // The station's trust aggregate just changed; pull the fresh copy rather than
+    // patching it locally from the response.
+    void refreshStation();
+  };
 
   const handleOpenReserve = () => {
     setReserveError(null);
@@ -1096,6 +1137,14 @@ export default function StationDetailPage() {
             chargingActionLabel={chargingActionLabel}
             onChargingAction={handleChargingAction}
             onReserve={isAuthenticated ? handleOpenReserve : undefined}
+            onCheckIn={
+              isAuthenticated
+                ? () => {
+                    setCheckInError(null);
+                    setCheckInOpen(true);
+                  }
+                : undefined
+            }
             onOpenMaps={openGoogleMaps}
             chargingError={chargingRequestError}
             chargingLoading={chargingRequestLoading}
@@ -1206,6 +1255,32 @@ export default function StationDetailPage() {
         onClose={() => setShareOpen(false)}
         station={station}
       />
+
+      <CheckInDialog
+        open={checkInOpen}
+        connectorTypes={stationConnectorTypes}
+        userLocation={geo.loc}
+        onClose={() => setCheckInOpen(false)}
+        onSubmit={handleSubmitCheckIn}
+        isSubmitting={checkInSubmitting}
+        submitError={checkInError}
+      />
+
+      <Snackbar
+        open={checkInThanks}
+        autoHideDuration={5000}
+        onClose={() => setCheckInThanks(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          onClose={() => setCheckInThanks(false)}
+          severity="success"
+          variant="filled"
+          sx={{ borderRadius: 3 }}
+        >
+          {t("checkInDialog.thanks")}
+        </Alert>
+      </Snackbar>
 
       <ReserveDialog
         open={reserveOpen}
