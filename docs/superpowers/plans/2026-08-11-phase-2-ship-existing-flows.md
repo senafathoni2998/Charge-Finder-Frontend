@@ -51,6 +51,32 @@ Three ways out, in ascending cost:
 
 ---
 
+## Progress
+
+Updated 2026-08-11. Branch `feat/phase-2-flows` in both repos.
+
+**Decisions taken** (2026-08-11):
+- **Reservations = Option A, advisory.** A reservation is a plan, not a guarantee; the UI must
+  say so plainly. No backend capacity change.
+- **Quote = full freeze onto the ticket.**
+
+| Task | Status | Commit |
+|---|---|---|
+| 1 Freeze the quote | ✅ done | BE + `36d8b3c` (FE) |
+| 2 Currency / status localisation | ✅ done | `2e2ff83` (FE) |
+| 3 Surface the geolocation error | ⬜ todo | — |
+| 4 Filters into `useSearchParams` | ⬜ todo | — |
+| 5 Keyboard + landmark a11y | ⬜ todo | — |
+| 6 Forward geocoding proxy | ⬜ todo | — |
+| 7 Reservation UI (advisory) | ⬜ todo | — |
+| 8 Mobile layout | ⬜ todo | — |
+| 9 Bundle + virtualization | ⬜ todo | — |
+
+Backend: **56 suites / 783 tests**, `tsc` clean.
+Frontend: **160 files / 1245 tests**, `tsc` clean, `vite build` succeeds.
+
+---
+
 ## Task order
 
 | # | Task | Depends on |
