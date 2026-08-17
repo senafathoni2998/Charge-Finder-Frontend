@@ -68,12 +68,15 @@ Updated 2026-08-11. Branch `feat/phase-2-flows` in both repos.
 | 4 Filters into `useSearchParams` | ✅ done | `fae99dd` (FE) |
 | 5 Keyboard + landmark a11y | ✅ done | `d4f4b2b` (FE) |
 | 6 Forward geocoding proxy | ⬜ todo | — |
-| 7 Reservation UI (advisory) | 🟡 partial | `19b7b57` (FE) — profile surface + API client done; **Reserve action on StationDetail still to do** |
+| 7 Reservation UI (advisory) | ✅ done | `19b7b57` + `17e360d` (FE) |
 | 8 Mobile layout | ⬜ todo | — |
 | 9 Bundle + virtualization | ⬜ todo | — |
 
 Backend: **56 suites / 783 tests**, `tsc` clean.
-Frontend: **164 files / 1287 tests**, `tsc` clean, `vite build` succeeds.
+Frontend: **166 files / 1310 tests**, `tsc` clean, `vite build` succeeds.
+
+Remaining: Task 3 (geolocation error banner), 6 (geocoding proxy), 8 (mobile layout),
+9 (bundle + virtualization).
 
 **Found and fixed while here:** two large form suites (`StationFormCard`, `TripForm`)
 intermittently exceeded vitest's 5s default under full parallel load — a different file each
