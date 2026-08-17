@@ -33,7 +33,8 @@
     "chargingStatus": "Status pengisian",
     "minutesAgoShort": "{{minutes}}m",
     "busyMessage": "Semua port sedang digunakan. Anda tetap dapat menuju ke sini dan mengantre.",
-    "offlineMessage": "Stasiun ini sedang nonaktif. Gunakan “Buka di Google Maps” untuk alternatif."
+    "offlineMessage": "Stasiun ini sedang nonaktif. Gunakan “Buka di Google Maps” untuk alternatif.",
+    "reserve": "Reservasi slot"
   },
   "pricing": {
     "title": "Tarif",
@@ -194,5 +195,28 @@
       "stationOffline": "Stasiun nonaktif",
       "other": "Lainnya"
     }
+  },
+  "reserveDialog": {
+    "title": "Reservasi slot",
+    "notGuaranteed": "Ini mencatat rencanamu, bukan menahan port-nya. Pengendara lain masih mungkin sedang mengisi saat kamu tiba.",
+    "connector": "KONEKTOR",
+    "startTime": "Mulai",
+    "duration": "Durasi",
+    "durationOption": "{{minutes}} menit",
+    "vehicle": "Kendaraan",
+    "checking": "Memeriksa ketersediaan…",
+    "available": "{{available}} dari {{ports}} slot kosong untuk rentang ini.",
+    "full": "Tidak ada slot kosong untuk rentang ini. Coba waktu lain.",
+    "reserve": "Reservasi",
+    "reserving": "Mereservasi…",
+    "cancel": "Batal",
+    "errors": {
+      "start-invalid": "Pilih waktu mulai.",
+      "start-in-past": "Waktu mulai itu sudah lewat.",
+      "start-too-far": "Kamu bisa memesan sampai 7 hari ke depan.",
+      "duration-too-short": "Reservasi minimal 15 menit.",
+      "duration-too-long": "Reservasi maksimal 4 jam."
+    },
+    "confirmed": "Tereservasi. Bisa kamu lihat di profil."
   }
 }

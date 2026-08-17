@@ -34,6 +34,8 @@ import {
   TOTAL_CHARGE_MINUTES,
 } from "./constants";
 import { useTicketQuote } from "./hooks/useTicketQuote";
+import ReserveDialog from "./components/ReserveDialog";
+import { createReservation } from "../../api/reservations";
 import { formatCurrency } from "../../utils/distance";
 import type { ChargingStatus, Station, Ticket } from "./types";
 import type { ChargingSpeed, ConnectorType } from "../../models/model";
@@ -148,6 +150,10 @@ export default function StationDetailPage() {
   // True between an unexpected socket close and the next successful open, so the
   // UI can stop presenting the last received progress as if it were still live.
   const [socketReconnecting, setSocketReconnecting] = useState(false);
+  const [reserveOpen, setReserveOpen] = useState(false);
+  const [reserveSubmitting, setReserveSubmitting] = useState(false);
+  const [reserveError, setReserveError] = useState<string | null>(null);
+  const [reserveConfirmed, setReserveConfirmed] = useState(false);
   const [estimatedCompletionAt, setEstimatedCompletionAt] = useState<
     number | null
   >(null);
@@ -607,6 +613,44 @@ export default function StationDetailPage() {
     setChargingRequestLoading(false);
   };
 
+  // Every connector the STATION has, not just the ones the active car fits.
+  // Reserving is planning ahead — the user may be booking for a different vehicle,
+  // or may not have added one yet.
+  const stationConnectorTypes = useMemo(() => {
+    if (!station) return [] as ConnectorType[];
+    return [...new Set(station.connectors.map((connector) => connector.type))];
+  }, [station]);
+
+  const handleOpenReserve = () => {
+    setReserveError(null);
+    setReserveOpen(true);
+  };
+
+  const handleConfirmReserve = async (args: {
+    connectorType: ConnectorType;
+    startTime: string;
+    endTime: string;
+    vehicleId: string | null;
+  }) => {
+    if (!stationId) return;
+    setReserveSubmitting(true);
+    setReserveError(null);
+
+    const result = await createReservation({ stationId, ...args });
+    setReserveSubmitting(false);
+
+    if (!result.ok) {
+      // Kept open with the reason shown: the common rejection is "no capacity for
+      // that window", and closing would leave the user to guess whether it worked
+      // and force them to rebuild the whole booking.
+      setReserveError(result.error ?? null);
+      return;
+    }
+
+    setReserveOpen(false);
+    setReserveConfirmed(true);
+  };
+
   const handleChargingAction = () => {
     // This click is a user gesture, so request notification permission here too —
     // it covers sessions adopted on reload/reconnect (not just fresh starts), where
@@ -1051,6 +1095,7 @@ export default function StationDetailPage() {
             canCharge={canCharge}
             chargingActionLabel={chargingActionLabel}
             onChargingAction={handleChargingAction}
+            onReserve={isAuthenticated ? handleOpenReserve : undefined}
             onOpenMaps={openGoogleMaps}
             chargingError={chargingRequestError}
             chargingLoading={chargingRequestLoading}
@@ -1161,6 +1206,33 @@ export default function StationDetailPage() {
         onClose={() => setShareOpen(false)}
         station={station}
       />
+
+      <ReserveDialog
+        open={reserveOpen}
+        stationId={stationId ?? ""}
+        connectorTypes={stationConnectorTypes}
+        vehicles={cars}
+        onClose={() => setReserveOpen(false)}
+        onConfirm={handleConfirmReserve}
+        isSubmitting={reserveSubmitting}
+        submitError={reserveError}
+      />
+
+      <Snackbar
+        open={reserveConfirmed}
+        autoHideDuration={5000}
+        onClose={() => setReserveConfirmed(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          onClose={() => setReserveConfirmed(false)}
+          severity="success"
+          variant="filled"
+          sx={{ borderRadius: 3 }}
+        >
+          {t("reserveDialog.confirmed")}
+        </Alert>
+      </Snackbar>
 
       <Snackbar
         open={!!sessionMessage}

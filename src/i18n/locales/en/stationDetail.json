@@ -33,7 +33,8 @@
     "chargingStatus": "Charging status",
     "minutesAgoShort": "{{minutes}}m",
     "busyMessage": "All ports are currently in use. You can still navigate here and queue.",
-    "offlineMessage": "This station is currently offline. Use “Open in Google Maps” for alternatives."
+    "offlineMessage": "This station is currently offline. Use “Open in Google Maps” for alternatives.",
+    "reserve": "Reserve a slot"
   },
   "pricing": {
     "title": "Pricing",
@@ -194,5 +195,28 @@
       "stationOffline": "Station offline",
       "other": "Other"
     }
+  },
+  "reserveDialog": {
+    "title": "Reserve a slot",
+    "notGuaranteed": "This books your plan, not the port. Another driver may still be plugged in when you arrive.",
+    "connector": "CONNECTOR",
+    "startTime": "Starts",
+    "duration": "Duration",
+    "durationOption": "{{minutes}} minutes",
+    "vehicle": "Vehicle",
+    "checking": "Checking availability…",
+    "available": "{{available}} of {{ports}} slots free for this window.",
+    "full": "No slots free for this window. Try another time.",
+    "reserve": "Reserve",
+    "reserving": "Reserving…",
+    "cancel": "Cancel",
+    "errors": {
+      "start-invalid": "Pick a start time.",
+      "start-in-past": "That start time has already passed.",
+      "start-too-far": "You can book up to 7 days ahead.",
+      "duration-too-short": "A reservation must be at least 15 minutes.",
+      "duration-too-long": "A reservation can be at most 4 hours."
+    },
+    "confirmed": "Reserved. You can see it on your profile."
   }
 }
