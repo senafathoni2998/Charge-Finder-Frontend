@@ -46,6 +46,15 @@ export type Station = {
   // default 0 for stations with no reviews yet).
   ratingAverage?: number;
   ratingCount?: number;
+  /**
+   * Crowdsourced "does this actually work" score, 0-100.
+   *
+   * NULLABLE on purpose, and null is not 0: "nobody has reported yet" and
+   * "everyone says it's broken" are opposite facts. The server withholds the
+   * score below its confidence threshold rather than inventing one.
+   */
+  trustScore?: number | null;
+  trustSampleCount?: number;
 };
 
 // Live connector availability for a station (from the uncached availability

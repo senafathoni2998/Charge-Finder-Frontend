@@ -30,5 +30,11 @@
   "geolocation": {
     "unsupported": "Geolokasi tidak didukung di lingkungan ini.",
     "failed": "Gagal mendapatkan lokasi."
+  },
+  "trust": {
+    "score": "{{score}}% berfungsi",
+    "explain": "Berdasarkan {{count}} laporan pengendara terkini. Laporan yang lebih baru berbobot lebih besar.",
+    "tooFew": "{{count}} laporan",
+    "tooFewExplain": "Laporannya belum cukup untuk menampilkan skor."
   }
 }

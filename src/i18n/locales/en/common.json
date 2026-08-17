@@ -30,5 +30,11 @@
   "geolocation": {
     "unsupported": "Geolocation is not supported in this environment.",
     "failed": "Failed to get location."
+  },
+  "trust": {
+    "score": "{{score}}% works",
+    "explain": "Based on {{count}} recent driver reports. Newer reports count for more.",
+    "tooFew": "{{count}} report",
+    "tooFewExplain": "Not enough reports yet to show a score."
   }
 }

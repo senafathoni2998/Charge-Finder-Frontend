@@ -12,7 +12,7 @@ import ConnectorChip from "./ConnectorChip";
 import StatusChip from "./StatusChip";
 import { minutesAgo } from "../../../utils/time";
 import { resolveAssetUrl } from "../../../utils/assets";
-import { StarRating } from "../../../components";
+import { StarRating, TrustBadge } from "../../../components";
 import type { Connector } from "../../../models/model";
 import type { StationWithDistance } from "../types";
 
@@ -148,6 +148,10 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
             {s.ratingCount ? (
               <StarRating value={s.ratingAverage} count={s.ratingCount} size="small" />
             ) : null}
+            {/* Distinct from the star rating on purpose. Stars are an opinion of
+                the place; this is whether the charger physically works, which is
+                the question the map is actually being asked. */}
+            <TrustBadge score={s.trustScore} sampleCount={s.trustSampleCount} />
           </Stack>
 
           <Stack
