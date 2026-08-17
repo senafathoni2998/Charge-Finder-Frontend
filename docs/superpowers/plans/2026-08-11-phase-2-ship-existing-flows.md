@@ -65,15 +65,20 @@ Updated 2026-08-11. Branch `feat/phase-2-flows` in both repos.
 | 1 Freeze the quote | ✅ done | BE + `36d8b3c` (FE) |
 | 2 Currency / status localisation | ✅ done | `2e2ff83` (FE) |
 | 3 Surface the geolocation error | ⬜ todo | — |
-| 4 Filters into `useSearchParams` | ⬜ todo | — |
-| 5 Keyboard + landmark a11y | ⬜ todo | — |
+| 4 Filters into `useSearchParams` | ✅ done | `fae99dd` (FE) |
+| 5 Keyboard + landmark a11y | ✅ done | `d4f4b2b` (FE) |
 | 6 Forward geocoding proxy | ⬜ todo | — |
 | 7 Reservation UI (advisory) | ⬜ todo | — |
 | 8 Mobile layout | ⬜ todo | — |
 | 9 Bundle + virtualization | ⬜ todo | — |
 
 Backend: **56 suites / 783 tests**, `tsc` clean.
-Frontend: **160 files / 1245 tests**, `tsc` clean, `vite build` succeeds.
+Frontend: **162 files / 1267 tests**, `tsc` clean, `vite build` succeeds.
+
+**Found and fixed while here:** two large form suites (`StationFormCard`, `TripForm`)
+intermittently exceeded vitest's 5s default under full parallel load — a different file each
+run. Confirmed pre-existing by stashing all changes and reproducing. `testTimeout` raised to
+20s; making those components lighter belongs to Task 9.
 
 ---
 
