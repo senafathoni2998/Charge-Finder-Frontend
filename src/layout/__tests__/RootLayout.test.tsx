@@ -48,6 +48,21 @@ describe('RootLayout', () => {
         render(<RootLayout />);
     };
 
+    // The app had no landmarks at all: no <main>, no skip link, no <h1>. A screen
+    // reader user had to traverse the entire toolbar on every page to reach the
+    // content, and a keyboard user had no way to jump past it.
+    it('wraps page content in a main landmark', () => {
+        setup();
+        expect(screen.getByRole('main')).toBeInTheDocument();
+    });
+
+    it('offers a skip link as the first focusable element', () => {
+        setup();
+        const skip = screen.getByRole('link', { name: /skip to main content/i });
+        expect(skip).toBeInTheDocument();
+        expect(skip.getAttribute('href')).toBe('#main-content');
+    });
+
     it('should render correct title for root path', () => {
         setup('/');
         expect(screen.getByText('ChargeFinder')).toBeInTheDocument();

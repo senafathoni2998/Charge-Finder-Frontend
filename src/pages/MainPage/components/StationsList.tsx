@@ -113,14 +113,22 @@ export default function StationsList({
           </StatePanel>
         ) : (
           <>
-            {stations.map((station) => (
-              <StationCard
-                key={station.id}
-                s={station}
-                selectedId={selectedId}
-                focusStation={onFocusStation}
-              />
-            ))}
+            {stations.length ? (
+              // Real list semantics: a screen reader announces "list, 12 items"
+              // and lets the user jump between them. A pile of sibling divs gives
+              // no sense of how many results there are or where you are in them.
+              <Stack component="ul" spacing={1.2} sx={{ listStyle: "none", m: 0, p: 0 }}>
+                {stations.map((station) => (
+                  <Box component="li" key={station.id}>
+                    <StationCard
+                      s={station}
+                      selectedId={selectedId}
+                      focusStation={onFocusStation}
+                    />
+                  </Box>
+                ))}
+              </Stack>
+            ) : null}
             {!stations.length ? (
               <StatePanel>
                 <Typography sx={{ fontWeight: 900, color: UI.text }}>

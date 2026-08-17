@@ -212,6 +212,19 @@ describe('ChargingDialog', () => {
     // The label was rendered unconditionally, producing a bare
     // "Estimated time remaining:" with no number after it whenever the server had
     // not supplied an estimate — which reads as a broken UI, not as "unknown".
+    // A charging session is a long-running process the user is waiting on, and
+    // its only feedback was a visual bar. There was no aria-live anywhere in the
+    // app, so a screen-reader user got no indication it was progressing at all.
+    it('announces charging progress through a live region', () => {
+        render(<ChargingDialog {...createMockProps()} />);
+
+        const live = screen.getByRole('status');
+        expect(live).toBeInTheDocument();
+        // Polite, not assertive: progress updates every few seconds and must not
+        // interrupt whatever the user is reading.
+        expect(live).toHaveAttribute('aria-live', 'polite');
+    });
+
     it('should not render the estimate label when there is no number to show', () => {
         const props = createMockProps({
             chargingProgress: {

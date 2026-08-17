@@ -35,7 +35,8 @@
     "clearFilters": "Hapus filter",
     "error": "Gagal memuat stasiun terdekat.",
     "errorHint": "Periksa koneksi kamu, lalu coba lagi.",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "openStation": "Buka {{name}}"
   },
   "station": {
     "distanceAway": "{{distance}} km dari sini",

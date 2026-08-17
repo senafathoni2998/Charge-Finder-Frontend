@@ -35,7 +35,8 @@
     "clearFilters": "Clear filters",
     "error": "Couldn't load nearby stations.",
     "errorHint": "Check your connection, then try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "openStation": "Open {{name}}"
   },
   "station": {
     "distanceAway": "{{distance}} km away",

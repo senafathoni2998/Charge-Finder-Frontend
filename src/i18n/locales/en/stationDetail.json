@@ -125,7 +125,8 @@
     "statusInProgress": "Keep the connector plugged in while we deliver your ticket.",
     "hide": "Hide",
     "done": "Done",
-    "statusReconnecting": "Connection lost — reconnecting. The figures below may be out of date."
+    "statusReconnecting": "Connection lost — reconnecting. The figures below may be out of date.",
+    "progressAnnouncement": "Charging {{percent}} percent complete."
   },
   "startChargingDialog": {
     "title": "Choose connector",

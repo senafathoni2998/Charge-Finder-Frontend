@@ -20,6 +20,17 @@ const mockStation: StationWithDistance = {
     lastUpdatedISO: new Date().toISOString(),
 };
 
+const renderCard = (
+    overrides: { selectedId?: string | null; focusStation?: any } = {}
+) =>
+    render(
+        <StationCard
+            s={mockStation}
+            selectedId={overrides.selectedId ?? null}
+            focusStation={overrides.focusStation ?? vi.fn()}
+        />
+    );
+
 describe('StationCard', () => {
     it('should render station name', () => {
         const focusStation = vi.fn();
@@ -60,12 +71,48 @@ describe('StationCard', () => {
         expect(screen.getByText('Charging')).toBeInTheDocument();
     });
 
+    // The station list is the ONLY non-map path to a station — map markers live
+    // on a <canvas> and are unreachable by assistive tech — and it was a plain
+    // Card with an onClick. Keyboard and screen-reader users had no way to open a
+    // station at all.
+    it('exposes each station as a real button', () => {
+        renderCard();
+        expect(
+            screen.getByRole('button', { name: /Test Station/i })
+        ).toBeInTheDocument();
+    });
+
+    // Deliberately asserts the element's NATURE rather than firing keyDown:
+    // browsers synthesize a click from Enter/Space on a native button, and jsdom
+    // does not. Asserting the keystroke would be testing the environment; asserting
+    // that this is a focusable native button is what actually guarantees the
+    // behaviour in a real browser.
+    it('is a focusable native button, so Enter and Space work', () => {
+        renderCard();
+
+        const card = screen.getByRole('button', { name: /Test Station/i });
+        expect(card.tagName).toBe('BUTTON');
+        expect(card).not.toHaveAttribute('disabled');
+        expect(card).not.toHaveAttribute('tabindex', '-1');
+
+        card.focus();
+        expect(card).toHaveFocus();
+    });
+
+    it('marks the selected station for assistive tech, not just visually', () => {
+        renderCard({ selectedId: 'station-1' });
+        expect(
+            screen.getByRole('button', { name: /Test Station/i })
+        ).toHaveAttribute('aria-current', 'true');
+    });
+
     it('should call focusStation when clicked', () => {
         const focusStation = vi.fn();
         render(<StationCard s={mockStation} selectedId={null} focusStation={focusStation} />);
 
-        const card = screen.getByText('Test Station').closest('.MuiCard-root');
-        fireEvent.click(card!);
+        // The handler moved from the Card root onto the CardActionArea, which is
+        // what makes it a real, focusable button.
+        fireEvent.click(screen.getByRole('button', { name: /Test Station/i }));
 
         expect(focusStation).toHaveBeenCalledWith(mockStation);
     });

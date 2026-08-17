@@ -43,6 +43,31 @@ vi.mock('../StationCard', () => ({
 }));
 
 describe('StationsList', () => {
+    // A screen reader announces "list, 12 items" only if it is actually a list.
+    // A pile of sibling divs gives no sense of how many results there are or
+    // where you are in them.
+    it('renders the results as a list with one item per station', () => {
+        render(
+            <StationsList stations={mockStations} selectedId={null} onFocusStation={vi.fn()} />
+        );
+
+        expect(screen.getByRole('list')).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('does not render an empty list element when there is nothing to list', () => {
+        render(
+            <StationsList
+                stations={[]}
+                totalCount={0}
+                selectedId={null}
+                onFocusStation={vi.fn()}
+            />
+        );
+
+        expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    });
+
     it('should render the Stations header', () => {
         const onFocusStation = vi.fn();
         render(

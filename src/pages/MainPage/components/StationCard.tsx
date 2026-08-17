@@ -1,4 +1,11 @@
-import { Box, Card, CardContent, Stack, Typography } from "@mui/material";
+import {
+  Box,
+  Card,
+  CardActionArea,
+  CardContent,
+  Stack,
+  Typography,
+} from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import ConnectorChip from "./ConnectorChip";
@@ -31,9 +38,7 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
   return (
     <Card
       variant="outlined"
-      onClick={() => focusStation(s)}
       sx={{
-        cursor: "pointer",
         borderRadius: 3,
         borderColor: selectedId === s.id ? "rgba(124,92,255,0.35)" : UI.border2,
         backgroundColor:
@@ -49,6 +54,17 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
         },
       }}
     >
+      {/* CardActionArea, not an onClick on the Card. The list is the only
+          non-map route to a station — markers live on a <canvas> and are
+          invisible to assistive tech — so a div with a click handler left
+          keyboard and screen-reader users with no way in at all. This gives a
+          real button role, tab focus, Enter/Space activation and a focus ring. */}
+      <CardActionArea
+        onClick={() => focusStation(s)}
+        aria-label={t("stations.openStation", { name: s.name })}
+        aria-current={selectedId === s.id ? "true" : undefined}
+        sx={{ borderRadius: 3 }}
+      >
       <CardContent sx={{ p: 2 }}>
         <Stack spacing={1.25}>
           <Stack
@@ -148,6 +164,7 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
           </Stack>
         </Stack>
       </CardContent>
+      </CardActionArea>
     </Card>
   );
 };

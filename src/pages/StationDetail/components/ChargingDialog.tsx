@@ -125,7 +125,31 @@ function ChargingProgressBar({
           )}
         </Stack>
 
-        {/* Progress bar */}
+        {/* Progress bar.
+            The only feedback for a long-running session used to be this bar, and
+            there was no aria-live anywhere in the app — a screen-reader user got
+            no indication the session was progressing at all. `polite` because
+            progress ticks every few seconds and must not interrupt whatever the
+            user is reading. */}
+        <Box
+          role="status"
+          aria-live="polite"
+          sx={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            overflow: "hidden",
+            clip: "rect(0 0 0 0)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {isDone
+            ? t("chargingDialog.complete")
+            : t("chargingDialog.progressAnnouncement", {
+                percent: Math.round(progress),
+              })}
+        </Box>
+
         <LinearProgress
           variant="determinate"
           value={progress}

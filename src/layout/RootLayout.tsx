@@ -62,6 +62,32 @@ export default function RootLayout() {
 
   return (
     <Box sx={{ minHeight: "100dvh", backgroundColor: UI.bg }}>
+      {/* First focusable element on every page. Without it a keyboard or screen
+          reader user had to traverse the whole toolbar before reaching content,
+          on every single navigation. Visually hidden until focused. */}
+      <Box
+        component="a"
+        href="#main-content"
+        sx={{
+          position: "absolute",
+          left: 8,
+          top: -64,
+          zIndex: (theme) => theme.zIndex.tooltip + 1,
+          px: 2,
+          py: 1,
+          borderRadius: 2,
+          backgroundColor: UI.surface,
+          color: UI.text,
+          border: `1px solid ${UI.border}`,
+          textDecoration: "none",
+          fontWeight: 700,
+          transition: "top 120ms ease",
+          "&:focus": { top: 8 },
+        }}
+      >
+        {t("skipToContent")}
+      </Box>
+
       <Backdrop
         open={isRouteLoading}
         sx={{
@@ -215,7 +241,11 @@ export default function RootLayout() {
         </Toolbar>
       </AppBar>
 
-      <Outlet />
+      {/* The app had no landmarks at all before this, so there was no way to jump
+          past the chrome to the page itself. */}
+      <Box component="main" id="main-content" tabIndex={-1}>
+        <Outlet />
+      </Box>
     </Box>
   );
 }

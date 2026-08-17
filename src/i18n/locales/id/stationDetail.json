@@ -125,7 +125,8 @@
     "statusInProgress": "Tetap sambungkan konektor selama kami menyalurkan tiket Anda.",
     "hide": "Sembunyikan",
     "done": "Selesai",
-    "statusReconnecting": "Koneksi terputus — menyambungkan ulang. Angka di bawah mungkin belum terbaru."
+    "statusReconnecting": "Koneksi terputus — menyambungkan ulang. Angka di bawah mungkin belum terbaru.",
+    "progressAnnouncement": "Pengisian {{percent}} persen selesai."
   },
   "startChargingDialog": {
     "title": "Pilih konektor",
