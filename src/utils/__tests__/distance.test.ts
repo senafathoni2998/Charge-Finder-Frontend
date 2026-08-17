@@ -1,26 +1,53 @@
-import { describe, it, expect } from 'vitest';
-import { 
-    statusLabel, 
-    formatCurrency, 
-    haversineKm, 
-    boundsFromStations, 
-    filterStations 
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import i18n from '../../i18n';
+import {
+    statusLabel,
+    formatCurrency,
+    haversineKm,
+    boundsFromStations,
+    filterStations
 } from '../distance';
+
+// Intl separates a currency symbol from its digits with a NON-BREAKING space
+// (U+00A0), which is correct and deliberate — it stops "Rp" wrapping away from
+// its number. Comparisons normalise it so the assertions stay readable.
+const norm = (value: string) => value.replace(/\u00a0/g, ' ');
+
+const withLanguage = async (lng: string, run: () => void) => {
+    const previous = i18n.language;
+    await i18n.changeLanguage(lng);
+    try {
+        run();
+    } finally {
+        await i18n.changeLanguage(previous);
+    }
+};
 
 describe('distance utils', () => {
 
+    // These used to assert hardcoded English. common.json has carried the
+    // Indonesian strings all along, and StationFormCard already used them — the
+    // station detail page was the one place still shipping English regardless of
+    // the user's language.
     describe('statusLabel', () => {
-        it('should return "Available" for AVAILABLE status', () => {
-            expect(statusLabel('AVAILABLE')).toBe('Available');
+        it('translates each status for the active locale', async () => {
+            await withLanguage('en', () => {
+                expect(statusLabel('AVAILABLE')).toBe('Available');
+                expect(statusLabel('BUSY')).toBe('Busy');
+                expect(statusLabel('OFFLINE' as any)).toBe('Offline');
+            });
+
+            await withLanguage('id', () => {
+                expect(statusLabel('AVAILABLE')).toBe('Tersedia');
+                expect(statusLabel('BUSY')).toBe('Sibuk');
+                expect(statusLabel('OFFLINE' as any)).toBe('Nonaktif');
+            });
         });
 
-        it('should return "Busy" for BUSY status', () => {
-            expect(statusLabel('BUSY')).toBe('Busy');
-        });
-
-        it('should return "Offline" for other statuses', () => {
-            expect(statusLabel('OFFLINE' as any)).toBe('Offline');
-            expect(statusLabel(undefined as any)).toBe('Offline');
+        it('falls back to offline for an unknown status', async () => {
+            await withLanguage('en', () => {
+                expect(statusLabel(undefined as any)).toBe('Offline');
+            });
         });
     });
 
@@ -30,12 +57,40 @@ describe('distance utils', () => {
              expect(formatCurrency('USD', undefined)).toBe('—');
         });
 
-        it('should format zero correctly', () => {
-            expect(formatCurrency('USD', 0)).toBe('USD 0');
+        it('should format zero correctly', async () => {
+            await withLanguage('en', () => {
+                expect(formatCurrency('USD', 0)).toBe('$0.00');
+            });
         });
 
-        it('should format numbers with currency', () => {
-            expect(formatCurrency('USD', 1234.56)).toBe('USD 1,234.56');
+        // The whole app prices in IDR, and every amount rendered as "IDR 2,700"
+        // instead of "Rp 2.700" — wrong symbol, wrong separator — for the primary
+        // market, because the formatter was pinned to en-US.
+        it('formats rupiah the way Indonesians write it', async () => {
+            await withLanguage('id', () => {
+                expect(norm(formatCurrency('IDR', 2700))).toBe('Rp 2.700');
+                expect(norm(formatCurrency('IDR', 76950))).toBe('Rp 76.950');
+            });
+        });
+
+        it('drops the fractional part for a zero-decimal currency', async () => {
+            await withLanguage('id', () => {
+                // Rp 2.700 is 2,700 whole rupiah — there are no sen in practice,
+                // and "Rp 2.700,00" reads as a mistake.
+                expect(formatCurrency('IDR', 2700)).not.toContain(',00');
+            });
+        });
+
+        it('still formats a decimal currency with its decimals', async () => {
+            await withLanguage('en', () => {
+                expect(formatCurrency('USD', 1234.56)).toBe('$1,234.56');
+            });
+        });
+
+        it('survives an unknown currency code instead of throwing', async () => {
+            await withLanguage('en', () => {
+                expect(formatCurrency('NOTACODE', 10)).toContain('10');
+            });
         });
     });
 

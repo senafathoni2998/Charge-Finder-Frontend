@@ -1,19 +1,45 @@
+import i18n from "../i18n";
 import { Availability, Connector, Station } from "../models/model";
 import {
   StationFilters,
   StationWithDistance,
 } from "../pages/MainPage/types";
 
+// common.json has carried the Indonesian station-status strings all along, and
+// StationFormCard already used them — the station detail page was the one place
+// still shipping hardcoded English whatever language the user had chosen.
 export function statusLabel(status: Availability) {
-  if (status === "AVAILABLE") return "Available";
-  if (status === "BUSY") return "Busy";
-  return "Offline";
+  if (status === "AVAILABLE") return i18n.t("status.available", { ns: "common" });
+  if (status === "BUSY") return i18n.t("status.busy", { ns: "common" });
+  return i18n.t("status.offline", { ns: "common" });
 }
+
+// Currencies with no minor unit in practice. Rp 2.700 is 2,700 whole rupiah;
+// rendering "Rp 2.700,00" reads as a mistake to an Indonesian, and the server's
+// pricer already rounds to whole rupiah exactly once.
+const ZERO_DECIMAL_CURRENCIES = new Set(["IDR", "JPY", "KRW", "VND"]);
 
 export function formatCurrency(currency: string, value?: number) {
   if (!value && value !== 0) return "—";
-  // Keep formatting simple & stable across runtimes.
-  return `${currency} ${value.toLocaleString("en-US")}`;
+
+  const code = currency?.trim().toUpperCase();
+
+  // Was pinned to en-US, so every amount in the app rendered as "IDR 2,700"
+  // instead of "Rp 2.700" — wrong symbol and wrong separators for the primary
+  // market. Intl gets both right once it is given the active locale.
+  try {
+    return new Intl.NumberFormat(i18n.language || "id", {
+      style: "currency",
+      currency: code,
+      ...(ZERO_DECIMAL_CURRENCIES.has(code)
+        ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+        : {}),
+    }).format(value);
+  } catch {
+    // Intl throws on a malformed currency code. A bad code in one station's
+    // pricing must not blank out the whole page.
+    return `${currency} ${value.toLocaleString(i18n.language || "id")}`;
+  }
 }
 
 export function haversineKm(
