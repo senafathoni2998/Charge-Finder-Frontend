@@ -1,110 +1,88 @@
 {
-  "page": {
-    "title": "Profil",
-    "subtitle": "Kelola akun dan preferensi pengisian daya Anda"
-  },
   "toast": {
-    "passwordUpdated": "Kata sandi diperbarui.",
-    "historyError": "Tidak dapat memuat riwayat pengisian daya.",
-    "setActiveError": "Tidak dapat memperbarui mobil aktif.",
-    "deleteError": "Tidak dapat menghapus mobil.",
-    "reservationsError": "Gagal memuat reservasi kamu.",
-    "reservationCancelError": "Gagal membatalkan reservasi itu."
+    "passwordUpdated": "Kata sandi diperbarui."
   },
   "overview": {
-    "defaultName": "Pengemudi",
-    "active": "Aktif",
-    "name": "Nama",
-    "email": "Email",
-    "plan": "Paket",
-    "planValue": "Pengemudi • Gratis",
-    "region": "Wilayah",
-    "editProfile": "Ubah profil",
-    "changePassword": "Ubah kata sandi",
-    "signOut": "Keluar"
+    "defaultName": "Pengemudi"
   },
   "cars": {
     "defaultName": "EV Saya",
     "title": "Mobil Anda",
-    "subtitle": "Pilih mobil aktif untuk mempersonalisasi filter",
-    "addNew": "Tambah mobil baru",
-    "battery": "Baterai {{percent}}%",
+    "subtitle": "Peta menampilkan stasiun yang cocok dengan mobil yang dipakai.",
+    "inUse": "Dipakai",
+    "use": "Pakai mobil ini",
     "charging": "Mengisi daya",
-    "active": "Aktif",
-    "actionsAria": "Tindakan mobil",
-    "noConnectors": "Tidak ada konektor yang dipilih",
-    "minPower": "Daya minimum yang diutamakan: {{power}} kW",
-    "batteryCapacity": "Kapasitas baterai: {{capacity}} kWh",
-    "emptyTitle": "Belum ada mobil ditambahkan",
-    "emptySubtitle": "Tambahkan EV pertama Anda untuk mempersonalisasi stasiun yang kompatibel",
-    "menu": {
-      "use": "Gunakan mobil ini",
-      "remove": "Hapus"
+    "battery": "Baterai {{percent}}%",
+    "capacity": "{{capacity}} kWh",
+    "minPower": "minimal {{power}} kW",
+    "noConnectors": "Konektor belum dipilih",
+    "options": "Pilihan untuk {{name}}",
+    "add": "Tambah mobil",
+    "limit": "Paling banyak {{max}} mobil per akun.",
+    "empty": "Tambahkan mobil Anda untuk melihat stasiun yang cocok.",
+    "remove": "Hapus",
+    "removeBusy": "Tidak bisa dihapus saat mengisi daya",
+    "removeTitle": "Hapus {{name}}?",
+    "removeMessage": "Mobil ini dihapus dari akun Anda."
+  },
+  "reservations": {
+    "title": "Reservasi",
+    "cancel": "Batalkan reservasi",
+    "cancelTitle": "Batalkan reservasi ini?",
+    "keep": "Kembali",
+    "unknownStation": "Stasiun tidak diketahui",
+    "unknownTime": "Waktu belum ditentukan",
+    "notGuaranteed": "Reservasi mencatat rencana Anda, tidak menahan port. Pengemudi lain mungkin masih mengisi daya saat Anda tiba.",
+    "empty": "Belum ada reservasi. Untuk merencanakan pengisian, buka stasiun lalu pilih Reservasi.",
+    "showPast": "Lihat {{count}} sebelumnya",
+    "hidePast": "Sembunyikan yang sebelumnya",
+    "status": {
+      "active": "Direservasi",
+      "cancelled": "Dibatalkan",
+      "expired": "Lewat"
     }
   },
   "history": {
     "title": "Riwayat pengisian daya",
-    "subtitle": "Sesi dari 3 hari terakhir",
+    "subtitle": "3 hari terakhir",
+    "empty": "Tidak ada pengisian daya dalam 3 hari terakhir.",
+    "session": "Sesi pengisian daya",
     "unknownTime": "Waktu tidak diketahui",
-    "errorTitle": "Tidak dapat memuat riwayat",
-    "emptyTitle": "Tidak ada sesi pengisian daya terbaru",
-    "emptySubtitle": "Pengisian daya 3 hari terakhir Anda akan muncul di sini",
-    "sessionFallback": "Sesi pengisian daya",
-    "progress": "Progres {{percent}}%",
     "battery": "Baterai {{percent}}%",
-    "vehicle": "Kendaraan: {{name}}",
-    "connector": "Konektor: {{type}}",
+    "batteryChange": "Baterai dari {{from}}% ke {{to}}%",
     "outcome": {
-      "ended": "Berakhir",
       "completed": "Selesai",
-      "cancelled": "Dibatalkan"
+      "cancelled": "Dihentikan"
     }
+  },
+  "account": {
+    "title": "Akun",
+    "edit": "Ubah profil",
+    "password": "Ubah kata sandi",
+    "signOut": "Keluar"
   },
   "editDialog": {
     "title": "Ubah profil",
     "fullName": "Nama lengkap",
-    "nameHelper": "Ditampilkan di profil Anda.",
     "email": "Email",
-    "photoLabel": "Foto profil (opsional)",
-    "changePhoto": "Ubah foto",
-    "uploadPhoto": "Unggah foto",
-    "photoHint": "JPG atau PNG disarankan.",
-    "remove": "Hapus",
     "region": "Wilayah",
     "regionPlaceholder": "Contoh: Jakarta, ID",
-    "regionHelper": "Digunakan untuk rekomendasi lokal.",
-    "save": "Simpan perubahan"
+    "regionHelper": "Hanya ditampilkan di profil Anda.",
+    "save": "Simpan perubahan",
+    "saving": "Menyimpan…"
   },
   "passwordDialog": {
     "title": "Ubah kata sandi",
     "current": "Kata sandi saat ini",
     "new": "Kata sandi baru",
     "confirm": "Konfirmasi kata sandi baru",
-    "showPassword": "Tampilkan kata sandi",
-    "hidePassword": "Sembunyikan kata sandi",
     "strength": "Kekuatan: {{label}}",
     "strengthLabels": {
       "weak": "Lemah",
       "ok": "Cukup",
       "strong": "Kuat"
     },
-    "requirements": "Gunakan 8+ karakter, huruf, dan angka.",
-    "update": "Perbarui kata sandi"
-  },
-  "reservations": {
-    "title": "Reservasi",
-    "upcoming": "MENDATANG",
-    "past": "LAMPAU",
-    "empty": "Kamu belum punya reservasi.",
-    "cancel": "Batalkan",
-    "cancelling": "Membatalkan…",
-    "unknownStation": "Stasiun tidak diketahui",
-    "unknownTime": "Waktu belum ditentukan",
-    "notGuaranteed": "Reservasi mencatat rencanamu, bukan menahan port-nya — pengendara lain masih mungkin sedang mengisi saat kamu tiba.",
-    "status": {
-      "active": "Direservasi",
-      "cancelled": "Dibatalkan",
-      "expired": "Lewat"
-    }
+    "update": "Perbarui kata sandi",
+    "saving": "Menyimpan…"
   }
 }

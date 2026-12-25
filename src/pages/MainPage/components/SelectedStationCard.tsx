@@ -3,14 +3,17 @@ import {
   Button,
   Card,
   CardContent,
+  IconButton,
   Stack,
   Typography,
 } from "@mui/material";
-import LaunchIcon from "@mui/icons-material/Launch";
+import CloseIcon from "@mui/icons-material/Close";
+import DirectionsIcon from "@mui/icons-material/Directions";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
-import { minutesAgo } from "../../../utils/time";
 import ConnectorChip from "./ConnectorChip";
+import StationFacts from "./StationFacts";
+import StationFootnote from "./StationFootnote";
 import StatusChip from "./StatusChip";
 import type { StationWithDistance } from "../types";
 
@@ -18,8 +21,7 @@ type SelectedStationCardProps = {
   station: StationWithDistance;
   onViewDetails: () => void;
   onOpenMaps: () => void;
-  isMdUp: boolean;
-  drawerOpen: boolean;
+  onClose: () => void;
 };
 
 // Renders the selected station summary over the map.
@@ -27,19 +29,13 @@ export default function SelectedStationCard({
   station,
   onViewDetails,
   onOpenMaps,
-  isMdUp,
-  drawerOpen,
+  onClose,
 }: SelectedStationCardProps) {
   const { t } = useTranslation("mainPage");
   return (
     <Card
       elevation={0}
       sx={{
-        zIndex: !isMdUp && drawerOpen ? 1100 : 9999,
-        position: "absolute",
-        left: 14,
-        bottom: 14,
-        width: "min(420px, calc(100% - 28px))",
         borderRadius: 4,
         border: `1px solid ${UI.border}`,
         backgroundColor: UI.surface2,
@@ -47,24 +43,16 @@ export default function SelectedStationCard({
         boxShadow: UI.shadow,
       }}
     >
-      <CardContent sx={{ p: 2.25 }}>
+      <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
         <Stack spacing={1.25}>
-          <Stack
-            direction="row"
-            sx={{ justifyContent: "space-between", alignItems: "flex-start" }}
-            spacing={1}
-          >
-            <Box>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+            <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography
-                sx={{
-                  fontWeight: 950,
-                  lineHeight: 1.1,
-                  color: UI.text,
-                }}
+                sx={{ fontWeight: 950, lineHeight: 1.2, color: UI.text }}
               >
                 {station.name}
               </Typography>
-              <Typography variant="body2" sx={{ color: UI.text2 }}>
+              <Typography variant="body2" noWrap sx={{ color: UI.text2 }}>
                 {station.address}
               </Typography>
             </Box>
@@ -72,9 +60,26 @@ export default function SelectedStationCard({
               status={station.status}
               isChargingHere={station.isChargingHere}
             />
+            <IconButton
+              size="small"
+              onClick={onClose}
+              aria-label={t("common:actions.close")}
+              sx={{ mt: -0.25, mr: -0.75, color: UI.text2 }}
+            >
+              <CloseIcon fontSize="small" />
+            </IconButton>
           </Stack>
 
-          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ alignItems: "center", flexWrap: "wrap" }}
+          >
+            <StationFacts station={station} />
+          </Stack>
+
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
             {station.connectors.map((connector, idx) => (
               <ConnectorChip
                 key={idx}
@@ -84,14 +89,7 @@ export default function SelectedStationCard({
             ))}
           </Stack>
 
-          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Typography variant="body2" sx={{ color: UI.text2 }}>
-              {t("station.distanceAway", { distance: station.distanceKm.toFixed(1) })}
-            </Typography>
-            <Typography variant="caption" sx={{ color: UI.text3 }}>
-              {t("station.updatedAgo", { minutes: minutesAgo(station.lastUpdatedISO) })}
-            </Typography>
-          </Stack>
+          <StationFootnote station={station} />
 
           <Stack direction="row" spacing={1}>
             <Button
@@ -111,8 +109,10 @@ export default function SelectedStationCard({
             <Button
               variant="outlined"
               onClick={onOpenMaps}
+              startIcon={<DirectionsIcon />}
               sx={{
-                minWidth: 48,
+                flexShrink: 0,
+                textTransform: "none",
                 borderRadius: 3,
                 borderColor: UI.border,
                 backgroundColor: "rgba(10,10,16,0.02)",
@@ -120,7 +120,7 @@ export default function SelectedStationCard({
               }}
               aria-label={t("station.openInMaps")}
             >
-              <LaunchIcon fontSize="small" />
+              Google Maps
             </Button>
           </Stack>
         </Stack>

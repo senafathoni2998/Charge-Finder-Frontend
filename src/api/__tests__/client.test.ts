@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import i18n from "../../i18n";
 import { apiRequest } from "../client";
 
 describe("apiRequest", () => {
@@ -104,6 +105,22 @@ describe("apiRequest", () => {
       "https://example.com/x",
       expect.not.objectContaining({ credentials: "include" })
     );
+  });
+
+  it("answers in the person's language", async () => {
+    await i18n.changeLanguage("id");
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ message: "Station not found." }), { status: 404 }),
+    );
+    expect(await apiRequest("/x")).toMatchObject({
+      ok: false,
+      error: "Stasiun tidak ditemukan.",
+    });
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await apiRequest("/x")).toMatchObject({
+      ok: false,
+      error: "Tidak ada koneksi. Periksa internet Anda, lalu coba lagi.",
+    });
   });
 
   it("normalizes network errors with the thrown message", async () => {

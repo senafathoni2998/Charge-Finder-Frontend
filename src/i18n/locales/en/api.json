@@ -3,7 +3,8 @@
     "backendNotConfigured": "Backend URL is not configured.",
     "requestFailed": "Request failed, please try again.",
     "timedOut": "Request timed out.",
-    "cancelled": "Request was cancelled."
+    "cancelled": "Request was cancelled.",
+    "offline": "No connection. Check your internet, then try again."
   },
   "stations": {
     "loadFailed": "Could not load stations.",
@@ -44,7 +45,8 @@
   "geocode": {
     "invalidCoordinates": "Invalid coordinates.",
     "resolveFailed": "Could not resolve address.",
-    "noAddress": "No address found."
+    "noAddress": "No address found.",
+    "searchFailed": "The search did not work. Try again, or pick the place on the map."
   },
   "tickets": {
     "requestFailed": "Could not request ticket.",
@@ -61,14 +63,12 @@
   },
   "vehicles": {
     "missing": "Vehicle is missing.",
-    "loadFailed": "Could not load vehicle.",
-    "notFound": "Vehicle not found."
+    "loadFailed": "Could not load vehicle."
   },
   "session": {
     "userMissing": "User session is missing."
   },
   "profile": {
-    "photoMustBeImage": "Profile photo must be an image file.",
     "updateFailed": "Could not update profile.",
     "passwordUpdateFailed": "Failed to update password."
   },

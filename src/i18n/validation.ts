@@ -18,16 +18,18 @@ const MESSAGE_TO_SLUG: Record<string, string> = {
   "Please enter your password.": "passwordRequired",
   "Passwords do not match.": "passwordsNoMatch",
   "Name is required.": "nameRequired",
+  "A region can be changed, but not removed.": "regionStays",
   "Enter your current password.": "currentPasswordRequired",
   "New password must be different.": "newPasswordDifferent",
   "Name must be 2-50 characters.": "nameLength",
-  "Region is required.": "regionRequired",
   "Select at least one connector type.": "connectorRequired",
   "Station name is required.": "stationNameRequired",
   "Address is required.": "addressRequired",
-  "Latitude and longitude must be valid numbers.": "latLngInvalid",
-  "Add at least one valid connector entry.": "connectorEntryInvalid",
-  "Pricing currency and per kWh are required.": "pricingRequired",
+  "Choose where the station is.": "placeRequired",
+  "Enter a number above 0.": "aboveZero",
+  "Enter 0 up to the number of ports.": "freePorts",
+  "Enter a price above 0.": "priceRequired",
+  "Enter a price, or leave it empty.": "priceOptional",
 };
 
 /**

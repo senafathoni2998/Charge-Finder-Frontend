@@ -1,14 +1,17 @@
 import { Box, Skeleton, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import type { UserCar } from "../../../features/auth/authSlice";
 import { UI } from "../../../theme/theme";
 import type { Station } from "../types";
 import ConnectorRow from "./ConnectorRow";
-import SectionCard from "./SectionCard";
-import { useStationAvailability } from "../hooks/useStationAvailability";
+import { SectionCard } from "../../../components";
 
 type ConnectorsSectionProps = {
-  loading: boolean;
+  /** Null while the station is loading. */
   station: Station | null;
+  /** The numbers are being kept up to date. */
+  live: boolean;
+  cars: UserCar[];
 };
 
 // A small pulsing "Live" pill shown once availability polling is active.
@@ -38,6 +41,7 @@ function LiveIndicator() {
             "0%, 100%": { opacity: 1 },
             "50%": { opacity: 0.3 },
           },
+          "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       />
       <Typography variant="caption" sx={{ color: UI.text2, fontWeight: 800 }}>
@@ -47,37 +51,43 @@ function LiveIndicator() {
   );
 }
 
-// Shows live connector availability for the selected station. Availability is
-// polled from the uncached endpoint (useStationAvailability) and overlaid on the
-// station's connectors; before the first poll it falls back to the loaded station.
+/** What there is to plug in to, and how much of it is free. */
 export default function ConnectorsSection({
-  loading,
   station,
+  live,
+  cars,
 }: ConnectorsSectionProps) {
   const { t } = useTranslation("stationDetail");
-  const availability = useStationAvailability(station?.id);
-  const connectors = availability.connectors ?? station?.connectors ?? [];
+  const offline = station?.status === "OFFLINE";
 
   return (
     <SectionCard
       title={t("connectors.title")}
-      subtitle={t("connectors.subtitle")}
-      right={
-        !loading && station && availability.live ? <LiveIndicator /> : undefined
-      }
+      right={station && live && !offline ? <LiveIndicator /> : undefined}
     >
-      {loading || !station ? (
-        <Stack spacing={1.2}>
-          <Skeleton variant="rounded" height={72} />
-          <Skeleton variant="rounded" height={72} />
-        </Stack>
-      ) : (
-        <Stack spacing={1.2}>
-          {connectors.map((connector) => (
-            <ConnectorRow key={connector.type} c={connector} />
-          ))}
-        </Stack>
-      )}
+      <Stack spacing={1.2}>
+        {!station ? (
+          <>
+            <Skeleton variant="rounded" height={72} />
+            <Skeleton variant="rounded" height={72} />
+          </>
+        ) : station.connectors.length ? (
+          station.connectors.map((connector) => (
+            <ConnectorRow
+              key={`${connector.type}-${connector.powerKW}`}
+              c={connector}
+              offline={offline}
+              fits={cars.some((car) =>
+                car.connectorTypes.includes(connector.type),
+              )}
+            />
+          ))
+        ) : (
+          <Typography variant="body2" sx={{ color: UI.text2 }}>
+            {t("connectors.none")}
+          </Typography>
+        )}
+      </Stack>
     </SectionCard>
   );
 }

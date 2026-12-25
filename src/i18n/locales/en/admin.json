@@ -1,45 +1,28 @@
 {
   "header": {
     "title": "Admin Control Center",
-    "subtitle": "Manage stations, users, and operational health in one place.",
-    "roleChip": "Role: Admin",
-    "addStation": "Add station",
-    "inviteUser": "Invite user"
-  },
-  "snapshot": {
-    "title": "Operational snapshot",
-    "subtitle": "Review key signals and keep the network healthy.",
-    "chips": {
-      "synced": "Stations synced",
-      "security": "Security checks passed",
-      "lastSync": "Last sync 5m ago"
-    }
+    "subtitle": "Manage stations and users in one place."
   },
   "stats": {
-    "stations": {
-      "label": "Stations",
-      "caption": "{{count}} online"
-    },
-    "offlineAlerts": {
-      "label": "Offline alerts",
-      "caption": "Need review"
-    },
-    "users": {
-      "label": "Users",
-      "caption": "{{count}} active"
-    },
-    "admins": {
-      "label": "Admins",
-      "caption": "Privileged access"
-    }
+    "title": "Overview",
+    "stations": "Stations",
+    "available": "{{count}} available",
+    "offline": "Offline stations",
+    "users": "Users",
+    "suspended": "{{count}} suspended",
+    "admins": "Admins"
   },
+  "showMore": "Show more ({{left}} left)",
+  "actionsFor": "Actions for {{name}}",
   "stationCard": {
-    "title": "Station management",
-    "subtitle": "Review availability, edit details, and resolve issues.",
+    "title": "Stations",
+    "add": "Add station",
+    "search": "Search stations",
+    "searchPlaceholder": "Name, address or ID",
     "filters": "Filters",
     "filtersActive": "Filters ({{count}})",
-    "newStation": "New station",
-    "searchPlaceholder": "Search stations, IDs, or cities"
+    "noMatch": "No stations match.",
+    "empty": "No stations yet."
   },
   "filters": {
     "title": "Filters",
@@ -49,50 +32,48 @@
     "connectors": "Connectors",
     "minimumPower": "Minimum power"
   },
-  "stationList": {
-    "loading": "Loading stations",
-    "empty": "No stations found.",
-    "emptyFiltered": "No stations match the current filters."
-  },
   "stationItem": {
-    "ports": "{{available}}/{{total}} ports",
-    "updated": "Updated {{minutes}}m ago",
-    "actionsAria": "Station actions"
+    "ports": "{{free}} of {{total}} ports free",
+    "updated": "Updated {{when}}"
+  },
+  "deleteStation": {
+    "title": "Delete {{name}}?",
+    "message": "The station disappears from the map for everyone. This cannot be undone."
   },
   "userCard": {
-    "title": "User management",
-    "subtitle": "Manage roles, access, and account health.",
-    "addUser": "Add user",
-    "searchPlaceholder": "Search users or emails"
-  },
-  "userList": {
-    "loading": "Loading users...",
-    "empty": "No users found."
+    "title": "Users",
+    "add": "Add user",
+    "search": "Search users",
+    "searchPlaceholder": "Name or email",
+    "cutOff": "Only {{listed}} of the {{total}} users are listed and searched here.",
+    "noMatch": "No users match."
   },
   "userItem": {
-    "lastActive": "Last active: {{value}}",
-    "actionsAria": "User actions"
+    "you": "You",
+    "admin": "Admin",
+    "suspended": "Suspended"
   },
   "users": {
-    "actions": {
-      "suspend": "Suspend",
-      "activate": "Activate",
-      "approve": "Approve"
-    },
-    "justNow": "Just now",
-    "minutesAgo": "{{minutes}}m ago",
-    "notAvailable": "N/A",
     "defaultName": "User"
   },
-  "confirm": {
-    "deleteStation": "Delete station {{name}}? This cannot be undone.",
-    "deleteUser": "Delete user {{name}}? This cannot be undone."
+  "suspend": {
+    "title": "Suspend {{name}}?",
+    "message": "The account stops working right away, until you activate it again.",
+    "action": "Suspend"
+  },
+  "activate": {
+    "title": "Activate {{name}}?",
+    "message": "The account works again.",
+    "action": "Activate"
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "message": "The cars and charging history of this account are deleted as well. This cannot be undone.",
+    "action": "Delete"
   },
   "errors": {
-    "loadStations": "Could not load stations.",
     "deleteStation": "Could not delete station.",
-    "loadUsers": "Could not load users.",
-    "updateUser": "Could not update user.",
-    "deleteUser": "Could not delete user."
-  }
+    "changeUser": "Could not change user."
+  },
+  "saved": "{{name}} was saved."
 }

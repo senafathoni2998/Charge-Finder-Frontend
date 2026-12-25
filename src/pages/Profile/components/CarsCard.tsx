@@ -1,328 +1,224 @@
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import {
+  Alert,
   Box,
   Button,
-  Card,
-  CardContent,
-  Chip,
-  IconButton,
-  ListItemIcon,
-  Menu,
-  MenuItem,
+  Skeleton,
+  Snackbar,
   Stack,
   Typography,
 } from "@mui/material";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
-import EditIcon from "@mui/icons-material/Edit";
+import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
+import EditIcon from "@mui/icons-material/Edit";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../../theme/theme";
+import { ConfirmDialog, RowMenu, SectionCard, Tag } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
+import { useCars } from "../../../hooks/useCars";
+import { ROW_SX, UI } from "../../../theme/theme";
+import { isCarCharging, MAX_CARS } from "../../../utils/cars";
 
-type CarsCardProps = {
-  cars: UserCar[];
-  activeCarId: string | null;
-  onAddCar: () => void;
-  onSetActive: (carId: string) => void;
-  onRemove: (carId: string) => void;
-  onEdit: (carId: string) => void;
-};
+const LOW_BATTERY_PERCENT = 20;
 
-// Renders the car list card with active car selection controls.
-export default function CarsCard({
-  cars,
-  activeCarId,
-  onAddCar,
-  onSetActive,
-  onRemove,
-  onEdit,
-}: CarsCardProps) {
+/** The driver's cars: which one is in use, and adding, editing or removing one. */
+export default function CarsCard() {
   const { t } = useTranslation("profile");
-  const hasCars = cars.length > 0;
-  const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
-  const [menuCarId, setMenuCarId] = useState<string | null>(null);
-  const menuOpen = Boolean(menuAnchor);
-  const menuCar = cars.find((car) => car.id === menuCarId) ?? null;
-  const isMenuCarActive = menuCar ? menuCar.id === activeCarId : false;
+  const navigate = useNavigate();
+  const { cars, activeCar, loading, setActive, remove } = useCars();
+  // The car that the question is about. Stays while the question closes.
+  const [chosen, setChosen] = useState<UserCar | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleOpenMenu = (event: MouseEvent<HTMLElement>, carId: string) => {
-    setMenuAnchor(event.currentTarget);
-    setMenuCarId(carId);
-  };
-
-  const handleCloseMenu = () => {
-    setMenuAnchor(null);
-    setMenuCarId(null);
-  };
-
-  const handleMenuAction = (action: () => void) => {
-    action();
-    handleCloseMenu();
-  };
+  const details = (car: UserCar) =>
+    [
+      car.connectorTypes.join(", ") || t("cars.noConnectors"),
+      car.batteryCapacity && t("cars.capacity", { capacity: car.batteryCapacity }),
+      car.minKW && t("cars.minPower", { power: car.minKW }),
+    ]
+      .filter(Boolean)
+      .join(", ");
 
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        borderRadius: { xs: 3.5, sm: 4, md: 5 },
-        borderColor: UI.border2,
-        background: UI.surface,
-        boxShadow: "0 20px 60px rgba(10,10,16,0.08)",
-        overflow: "hidden",
-        transition: "box-shadow 0.2s ease",
-        "&:hover": {
-          boxShadow: "0 24px 70px rgba(10,10,16,0.12)",
-        },
-      }}
+    <SectionCard
+      title={t("cars.title")}
+      subtitle={cars.length ? t("cars.subtitle") : undefined}
     >
-      <Box sx={{ height: { xs: 5, sm: 6, md: 8 }, background: UI.brandGradStrong }} />
-      <CardContent sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
-        <Stack spacing={{ xs: 1.5, sm: 2, md: 2.5 }}>
-          <Box>
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              sx={{ alignItems: { sm: "center" } }}
-              spacing={{ xs: 1, sm: 2 }}
-            >
-              <Box sx={{ flex: 1 }}>
-                <Typography sx={{ fontWeight: 900, color: UI.text, fontSize: { xs: 16, sm: 17, md: 18 } }}>
-                  {t("cars.title")}
-                </Typography>
-                <Typography sx={{ color: UI.text2, fontSize: { xs: 12, sm: 13, md: 14 } }}>
-                  {t("cars.subtitle")}
-                </Typography>
-              </Box>
-              <Button
-                variant="contained"
-                onClick={onAddCar}
+      {loading ? (
+        <Skeleton variant="rounded" height={104} sx={{ borderRadius: 3 }} />
+      ) : null}
+
+      {cars.length ? (
+        <Stack component="ul" spacing={1} sx={{ m: 0, p: 0 }}>
+          {cars.map((car) => {
+            const inUse = car.id === activeCar?.id;
+            const percent = car.batteryPercent;
+            return (
+              <Box
+                component="li"
+                key={car.id}
                 sx={{
-                  textTransform: "none",
-                  borderRadius: 3,
-                  background: UI.brandGradStrong,
-                  color: "white",
-                  px: { xs: 1, sm: 1.5, md: 2 },
-                  py: { xs: 0.75, sm: 1 },
-                  fontSize: { xs: 13, sm: 14 },
+                  ...ROW_SX,
+                  listStyle: "none",
+                  ...(inUse && {
+                    borderColor: "rgba(124,92,255,0.4)",
+                    backgroundColor: "rgba(124,92,255,0.06)",
+                  }),
                 }}
               >
-                {t("cars.addNew")}
-              </Button>
-            </Stack>
-          </Box>
-
-          {hasCars ? (
-            <Stack spacing={{ xs: 1, sm: 1.5, md: 1.5 }}>
-              {cars.map((car) => {
-                const isActive = car.id === activeCarId;
-                const isCharging =
-                  typeof car.chargingStatus === "string" &&
-                  car.chargingStatus.trim().toUpperCase() === "CHARGING";
-                const hasBatteryPercent = Number.isFinite(car.batteryPercent);
-                const hasBatteryCapacity = Number.isFinite(car.batteryCapacity);
-                return (
-                  <Box
-                    key={car.id}
-                    sx={{
-                      p: { xs: 1, sm: 1.25, md: 1.5 },
-                      borderRadius: { xs: 2.5, sm: 3, md: 4 },
-                      border: `1.5px solid ${isActive ? "rgba(124,92,255,0.4)" : UI.border2}`,
-                      backgroundColor: isActive
-                        ? "rgba(124,92,255,0.08)"
-                        : "rgba(10,10,16,0.01)",
-                      transition: "all 0.2s ease",
-                      "&:hover": {
-                        backgroundColor: isActive
-                          ? "rgba(124,92,255,0.1)"
-                          : "rgba(10,10,16,0.02)",
-                      },
-                    }}
-                  >
-                    <Stack spacing={{ xs: 0.75, sm: 1, md: 1.25 }}>
-                      <Stack
-                        direction="row"
-                        sx={{ alignItems: "center" }}
-                        spacing={{ xs: 0.5, sm: 0.75, md: 1 }}
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "flex-start" }}
+                >
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack
+                      direction="row"
+                      useFlexGap
+                      spacing={1}
+                      sx={{ alignItems: "center", flexWrap: "wrap" }}
+                    >
+                      <Typography
+                        sx={{
+                          fontWeight: 800,
+                          color: UI.text,
+                          overflowWrap: "anywhere",
+                        }}
                       >
-                        <Typography
-                          sx={{
-                            fontWeight: 900,
-                            color: UI.text,
-                            fontSize: { xs: 14, sm: 15, md: 16 },
-                          }}
-                        >
-                          {car.name}
-                        </Typography>
-                        {hasBatteryPercent ? (
-                          <Chip
-                            size="small"
-                            label={t("cars.battery", { percent: car.batteryPercent })}
-                            sx={{
-                              borderRadius: 999,
-                              backgroundColor: "rgba(0,200,83,0.12)",
-                              border: "1px solid rgba(0,200,83,0.35)",
-                              color: UI.text,
-                              fontWeight: 700,
-                              height: { xs: 20, sm: 22, md: 26 },
-                              fontSize: { xs: 11, sm: 12 },
-                            }}
-                          />
-                        ) : null}
-                        {isCharging ? (
-                          <Chip
-                            size="small"
-                            label={t("cars.charging")}
-                            sx={{
-                              borderRadius: 999,
-                              backgroundColor: "rgba(0,200,83,0.12)",
-                              border: "1px solid rgba(0,200,83,0.35)",
-                              color: UI.text,
-                              fontWeight: 800,
-                              height: { xs: 20, sm: 22, md: 26 },
-                              fontSize: { xs: 11, sm: 12 },
-                            }}
-                          />
-                        ) : null}
-                        <Box sx={{ flex: 1 }} />
-                        {isActive ? (
-                          <Chip
-                            size="small"
-                            label={t("cars.active")}
-                            sx={{
-                              borderRadius: 999,
-                              backgroundColor: "rgba(0,229,255,0.12)",
-                              border: "1px solid rgba(0,229,255,0.3)",
-                              color: UI.text,
-                              fontWeight: 800,
-                              height: { xs: 20, sm: 22, md: 26 },
-                              fontSize: { xs: 11, sm: 12 },
-                            }}
-                          />
-                        ) : null}
-                        <IconButton
-                          size="small"
-                          onClick={(event) => handleOpenMenu(event, car.id)}
-                          sx={{
-                            borderRadius: 2.5,
-                            border: `1px solid ${UI.border2}`,
-                            color: UI.text,
-                          }}
-                          aria-label={t("cars.actionsAria")}
-                        >
-                          <MoreVertIcon fontSize="small" />
-                        </IconButton>
-                      </Stack>
-
-                      <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap" }}>
-                        {car.connectorTypes?.map((c) => (
-                          <Chip
-                            key={c}
-                            size="small"
-                            label={c}
-                            sx={{
-                              borderRadius: 999,
-                              backgroundColor: "rgba(124,92,255,0.12)",
-                              borderColor: "rgba(124,92,255,0.35)",
-                              color: UI.text,
-                              fontWeight: 700,
-                              height: { xs: 20, sm: 22, md: 26 },
-                              fontSize: { xs: 11, sm: 12 },
-                            }}
-                          />
-                        ))}
-                        {!car.connectorTypes?.length ? (
-                          <Typography variant="caption" sx={{ color: UI.text3, fontSize: { xs: 11, sm: 12 } }}>
-                            {t("cars.noConnectors")}
-                          </Typography>
-                        ) : null}
-                      </Stack>
-
-                      <Stack spacing={0}>
-                        <Typography variant="caption" sx={{ color: UI.text2, fontSize: { xs: 10, sm: 11, md: 12 } }}>
-                          {t("cars.minPower", { power: car.minKW || 0 })}
-                        </Typography>
-                        {hasBatteryCapacity ? (
-                          <Typography variant="caption" sx={{ color: UI.text2, fontSize: { xs: 10, sm: 11, md: 12 } }}>
-                            {t("cars.batteryCapacity", { capacity: car.batteryCapacity })}
-                          </Typography>
-                        ) : null}
-                      </Stack>
+                        {car.name}
+                      </Typography>
+                      {inUse ? (
+                        <Tag tone="brand" label={t("cars.inUse")} />
+                      ) : null}
+                      {isCarCharging(car) ? (
+                        <Tag tone="good" label={t("cars.charging")} />
+                      ) : null}
                     </Stack>
+                    <Typography
+                      variant="body2"
+                      sx={{ color: UI.text2, mt: 0.5 }}
+                    >
+                      {details(car)}
+                    </Typography>
                   </Box>
-                );
-              })}
-            </Stack>
-          ) : (
-            <Box
-              sx={{
-                p: { xs: 1.5, sm: 2 },
-                borderRadius: { xs: 2.5, sm: 3, md: 4 },
-                border: `1.5px dashed ${UI.border}`,
-                backgroundColor: "rgba(10,10,16,0.02)",
-              }}
-            >
-              <Typography sx={{ fontWeight: 900, color: UI.text, fontSize: { xs: 15, sm: 16 } }}>
-                {t("cars.emptyTitle")}
-              </Typography>
-              <Typography sx={{ color: UI.text2, mt: 0.5, fontSize: { xs: 13, sm: 14 } }}>
-                {t("cars.emptySubtitle")}
-              </Typography>
-            </Box>
-          )}
-        </Stack>
-      </CardContent>
+                  <RowMenu
+                    label={t("cars.options", { name: car.name })}
+                    actions={[
+                      {
+                        label: t("actions.edit", { ns: "common" }),
+                        icon: <EditIcon fontSize="small" />,
+                        onClick: () => navigate(`/profile/cars/${car.id}/edit`),
+                      },
+                      {
+                        label: isCarCharging(car)
+                          ? t("cars.removeBusy")
+                          : t("cars.remove"),
+                        icon: <DeleteOutlineIcon fontSize="small" />,
+                        danger: true,
+                        disabled: isCarCharging(car),
+                        onClick: () => {
+                          setChosen(car);
+                          setRemoving(true);
+                        },
+                      },
+                    ]}
+                  />
+                </Stack>
 
-      <Menu
-        anchorEl={menuAnchor}
-        open={menuOpen}
-        onClose={handleCloseMenu}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{
-          paper: {
-            sx: {
-              borderRadius: 3,
-              border: `1px solid ${UI.border}`,
-              boxShadow: "0 16px 40px rgba(10,10,16,0.14)",
-            },
-          },
-        }}
+                {percent != null ? (
+                  <Stack
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ alignItems: "center", mt: 1 }}
+                  >
+                    <Typography
+                      variant="body2"
+                      sx={{ color: UI.text, fontWeight: 700 }}
+                    >
+                      {t("cars.battery", { percent })}
+                    </Typography>
+                    <Box
+                      aria-hidden
+                      sx={{
+                        flex: 1,
+                        height: 8,
+                        borderRadius: 999,
+                        backgroundColor: "rgba(10,10,16,0.06)",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          width: `${percent}%`,
+                          height: "100%",
+                          borderRadius: 999,
+                          backgroundColor:
+                            percent <= LOW_BATTERY_PERCENT
+                              ? "#d32f2f"
+                              : "#2e7d32",
+                        }}
+                      />
+                    </Box>
+                  </Stack>
+                ) : null}
+
+                {inUse ? null : (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => void setActive(car.id).then(setError)}
+                    sx={{ mt: 1.25, minHeight: 36 }}
+                  >
+                    {t("cars.use")}
+                  </Button>
+                )}
+              </Box>
+            );
+          })}
+        </Stack>
+      ) : null}
+
+      {!loading && !cars.length ? (
+        <Typography variant="body2" sx={{ color: UI.text2 }}>
+          {t("cars.empty")}
+        </Typography>
+      ) : null}
+
+      {cars.length >= MAX_CARS ? (
+        <Typography variant="body2" sx={{ color: UI.text3 }}>
+          {t("cars.limit", { max: MAX_CARS })}
+        </Typography>
+      ) : loading ? null : (
+        <Button
+          variant={cars.length ? "outlined" : "contained"}
+          startIcon={<AddIcon />}
+          onClick={() => navigate("/profile/cars/new")}
+          sx={{ alignSelf: { sm: "flex-start" } }}
+        >
+          {t("cars.add")}
+        </Button>
+      )}
+
+      <ConfirmDialog
+        open={removing}
+        title={t("cars.removeTitle", { name: chosen?.name })}
+        message={t("cars.removeMessage")}
+        confirmLabel={t("cars.remove")}
+        onConfirm={() => (chosen ? remove(chosen.id) : null)}
+        onClose={() => setRemoving(false)}
+      />
+
+      <Snackbar
+        open={!!error}
+        autoHideDuration={6000}
+        onClose={() => setError(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <MenuItem
-          disabled={!menuCar || isMenuCarActive}
-          onClick={() =>
-            menuCar ? handleMenuAction(() => onSetActive(menuCar.id)) : handleCloseMenu()
-          }
-        >
-          <ListItemIcon>
-            <CheckCircleOutlineIcon fontSize="small" />
-          </ListItemIcon>
-          {t("cars.menu.use")}
-        </MenuItem>
-        <MenuItem
-          disabled={!menuCar}
-          onClick={() =>
-            menuCar ? handleMenuAction(() => onEdit(menuCar.id)) : handleCloseMenu()
-          }
-        >
-          <ListItemIcon>
-            <EditIcon fontSize="small" />
-          </ListItemIcon>
-          {t("actions.edit", { ns: "common" })}
-        </MenuItem>
-        <MenuItem
-          disabled={!menuCar}
-          onClick={() =>
-            menuCar ? handleMenuAction(() => onRemove(menuCar.id)) : handleCloseMenu()
-          }
-          sx={{ color: "rgba(244,67,54,0.95)" }}
-        >
-          <ListItemIcon sx={{ color: "rgba(244,67,54,0.95)" }}>
-            <DeleteOutlineIcon fontSize="small" />
-          </ListItemIcon>
-          {t("cars.menu.remove")}
-        </MenuItem>
-      </Menu>
-    </Card>
+        <Alert severity="error" variant="filled" onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      </Snackbar>
+    </SectionCard>
   );
 }

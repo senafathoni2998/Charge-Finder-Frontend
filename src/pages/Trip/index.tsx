@@ -1,278 +1,208 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Box, Card, CardContent, Stack, Typography } from "@mui/material";
+import { useEffect, useRef, useState } from "react";
+import { Box, Stack } from "@mui/material";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../theme/theme";
-import { useAppSelector } from "../../app/hooks";
-import { useGeoLocation } from "../../hooks/geolocation-hook";
 import { reverseGeocode } from "../../api/geocode";
-import { normalizeStop, type PlanInput, type SavedTrip } from "../../api/trips";
-import type { ConnectorType } from "../../models/model";
-import { useTripPlanner } from "./hooks/useTripPlanner";
-import TripForm, { type PickMode, type TripFormState } from "./components/TripForm";
-import TripMap, { type MapStop } from "./components/TripMap";
-import TripPlanResult from "./components/TripPlanResult";
+import type { SavedTrip, TripPoint } from "../../api/trips";
+import { SectionCard } from "../../components";
+import { useGeoLocation } from "../../hooks/geolocation-hook";
+import { useCars } from "../../hooks/useCars";
+import { UI } from "../../theme/theme";
+import { bringIntoView } from "../../utils/scroll";
 import SavedTripsList from "./components/SavedTripsList";
+import TripForm, { type TripEnd } from "./components/TripForm";
+import TripMap from "./components/TripMap";
+import TripPlanResult from "./components/TripPlanResult";
+import { useTripPlanner } from "./hooks/useTripPlanner";
+import {
+  EMPTY_FORM,
+  fillIn,
+  formOfTrip,
+  readForm,
+  type TripFormState,
+} from "./tripForm";
 
-const EMPTY_FORM: TripFormState = {
-  origin: null,
-  destination: null,
-  vehicleId: "",
-  rangeKm: "",
-  startBatteryPercent: "",
-  bufferPercent: "",
-  chargeToPercent: "",
-  minPowerKW: "",
-  maxDetourKm: "",
-  efficiencyKwhPer100Km: "",
-  connectorTypes: [],
-};
-
-const asNumber = (raw: string): number | undefined => {
-  const trimmed = raw.trim();
-  if (trimmed === "") return undefined;
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? n : undefined;
-};
-
-// Wraps a section in the standard card used across the app.
-function TripCard({ children }: { children: ReactNode }) {
-  return (
-    <Card
-      variant="outlined"
-      sx={{
-        borderRadius: 4,
-        borderColor: UI.border2,
-        backgroundColor: UI.surface,
-        boxShadow: "0 10px 22px rgba(10,10,16,0.06)",
-      }}
-    >
-      <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>{children}</CardContent>
-    </Card>
-  );
-}
+// Stops below the app bar when scrolled to.
+const SCROLL_TARGET = { scrollMarginTop: 80 };
 
 export default function TripPlannerPage() {
   const { t } = useTranslation("trip");
-  const cars = useAppSelector((state) => state.auth.cars);
+  const { cars, activeCar } = useCars();
   const geo = useGeoLocation();
+  const planner = useTripPlanner();
+  const { plan } = planner;
 
-  const {
-    plan,
-    planning,
-    planError,
-    savedTrips,
-    savedLoading,
-    saving,
-    saveError,
-    saved,
-    runPlan,
-    save,
-    remove,
-  } = useTripPlanner();
+  const [form, setForm] = useState(EMPTY_FORM);
+  // Mistakes are pointed out once the person has tried to plan the trip.
+  const [tried, setTried] = useState(false);
+  const [placing, setPlacing] = useState<TripEnd | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const tripRef = useRef<HTMLDivElement>(null);
 
-  const [form, setForm] = useState<TripFormState>(EMPTY_FORM);
-  const [pickMode, setPickMode] = useState<PickMode>("origin");
-  const [formError, setFormError] = useState<string | null>(null);
+  const car =
+    form.vehicleId === null
+      ? activeCar
+      : (cars.find((option) => option.id === form.vehicleId) ?? null);
+  const filled = fillIn(form, car);
+  const read = readForm(filled, car);
+  const errors = tried && "errors" in read ? read.errors : {};
+  // Without being asked, the map takes whichever end is still missing.
+  const nextEnd: TripEnd | null =
+    placing ??
+    (form.origin ? (form.destination ? null : "destination") : "origin");
 
-  const patch = (p: Partial<TripFormState>) => setForm((f) => ({ ...f, ...p }));
-
-  // Best-effort reverse geocode → attach a human label, but only if the point is
-  // still the one we resolved (the user may have moved it in the meantime).
-  const labelPoint = async (key: "origin" | "destination", lat: number, lng: number) => {
-    const res = await reverseGeocode(lat, lng);
-    if (!res.ok || !res.address) return;
-    setForm((f) => {
-      const point = f[key];
-      if (point && point.lat === lat && point.lng === lng) {
-        return { ...f, [key]: { ...point, label: res.address ?? undefined } };
-      }
-      return f;
-    });
-  };
-
-  const handleMapClick = (lat: number, lng: number) => {
-    const point = { lat, lng };
-    if (pickMode === "origin") {
-      patch({ origin: point });
-      setPickMode("destination"); // convenience: origin then destination
-    } else {
-      patch({ destination: point });
-    }
-    void labelPoint(pickMode, lat, lng);
-  };
-
-  // Geolocation → origin. Only apply when a request the user initiated resolves.
-  const geoPendingRef = useRef(false);
-  const onUseMyLocation = () => {
-    setFormError(null);
-    geoPendingRef.current = true;
-    geo.request();
-  };
   useEffect(() => {
-    if (geoPendingRef.current && geo.loc) {
-      geoPendingRef.current = false;
-      const { lat, lng } = geo.loc;
-      patch({ origin: { lat, lng } });
-      void labelPoint("origin", lat, lng);
-    }
-  }, [geo.loc]);
-  useEffect(() => {
-    if (geo.error) setFormError(geo.error);
-  }, [geo.error]);
+    if (plan) bringIntoView(tripRef.current);
+  }, [plan]);
 
-  const buildInput = (): PlanInput | null => {
-    if (!form.origin || !form.destination) {
-      setFormError(t("errors.pointsRequired"));
-      return null;
-    }
-    if (!form.vehicleId && asNumber(form.rangeKm) === undefined) {
-      setFormError(t("errors.rangeRequired"));
-      return null;
-    }
-    setFormError(null);
-    const input: PlanInput = { origin: form.origin, destination: form.destination };
-    if (form.vehicleId) input.vehicleId = form.vehicleId;
-    input.rangeKm = asNumber(form.rangeKm);
-    input.startBatteryPercent = asNumber(form.startBatteryPercent);
-    input.bufferPercent = asNumber(form.bufferPercent);
-    input.chargeToPercent = asNumber(form.chargeToPercent);
-    input.minPowerKW = asNumber(form.minPowerKW);
-    input.maxDetourKm = asNumber(form.maxDetourKm);
-    input.efficiencyKwhPer100Km = asNumber(form.efficiencyKwhPer100Km);
-    if (form.connectorTypes.length > 0) input.connectorTypes = form.connectorTypes;
-    return input;
+  const change = (patch: Partial<TripFormState>) => {
+    setForm((current) => ({ ...current, ...patch }));
+    planner.clear();
+  };
+
+  const setEnd = async (end: TripEnd, point: TripPoint | null) => {
+    if (end === "origin") geo.cancel();
+    change({ [end]: point });
+    if (!point || point.label) return;
+    const { address } = await reverseGeocode(point.lat, point.lng);
+    if (!address) return;
+    setForm((current) =>
+      // Unless it was moved in the meantime.
+      current[end] === point
+        ? { ...current, [end]: { ...point, label: address } }
+        : current,
+    );
+  };
+
+  const handlePickOnMap = (end: TripEnd) => {
+    if (placing === end) return setPlacing(null);
+    setPlacing(end);
+    bringIntoView(tripRef.current);
+  };
+
+  const handlePick = (lat: number, lng: number) => {
+    if (!nextEnd) return;
+    void setEnd(nextEnd, { lat, lng });
+    setPlacing(null);
+    // Back to where they came from.
+    if (placing) bringIntoView(formRef.current);
+  };
+
+  const handleUseMyLocation = async () => {
+    const found = await geo.request();
+    if (found) void setEnd("origin", found);
+  };
+
+  /** Marks what is missing, and goes there: on a phone it can be off the screen. */
+  const showMistakes = () => {
+    flushSync(() => setTried(true));
+    formRef.current
+      ?.querySelector<HTMLInputElement>("[aria-invalid=true]")
+      ?.focus();
   };
 
   const handlePlan = () => {
-    const input = buildInput();
-    if (input) void runPlan(input);
+    if ("errors" in read) return showMistakes();
+    setTried(false);
+    void planner.runPlan(read.input);
   };
 
-  const handleSave = (name: string) => {
-    const input = buildInput();
-    if (input) void save({ ...input, name });
+  const handleOpen = (trip: SavedTrip) => {
+    const next = formOfTrip(trip, cars);
+    const itsCar = cars.find((option) => option.id === next.vehicleId) ?? null;
+    const saved = readForm(fillIn(next, itsCar), itsCar);
+    geo.cancel();
+    setForm(next);
+    setPlacing(null);
+    planner.clear();
+    if ("errors" in saved) return showMistakes();
+    setTried(false);
+    void planner.runPlan(saved.input);
   };
-
-  const handleLoad = (trip: SavedTrip) => {
-    setForm({
-      origin: trip.origin,
-      destination: trip.destination,
-      vehicleId: trip.vehicle ?? "",
-      rangeKm:
-        typeof trip.fullRangeKm === "number"
-          ? String(Math.round(trip.fullRangeKm))
-          : "",
-      startBatteryPercent:
-        trip.startBatteryPercent != null ? String(trip.startBatteryPercent) : "",
-      bufferPercent: trip.bufferPercent != null ? String(trip.bufferPercent) : "",
-      chargeToPercent:
-        trip.chargeToPercent != null ? String(trip.chargeToPercent) : "",
-      minPowerKW: trip.minPowerKW != null ? String(trip.minPowerKW) : "",
-      maxDetourKm: trip.maxDetourKm != null ? String(trip.maxDetourKm) : "",
-      efficiencyKwhPer100Km: "",
-      connectorTypes: (trip.allowedConnectorTypes ?? []).filter((c): c is ConnectorType =>
-        c === "CCS2" || c === "Type2" || c === "CHAdeMO"
-      ),
-    });
-    setFormError(null);
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
-  const mapStops: MapStop[] = useMemo(() => {
-    if (!plan || !Array.isArray(plan.stops)) return [];
-    return plan.stops
-      .map(normalizeStop)
-      .filter((s) => s.lat != null && s.lng != null)
-      .map((s) => ({
-        lat: s.lat as number,
-        lng: s.lng as number,
-        label: s.name ?? t("result.unnamedStation"),
-      }));
-  }, [plan, t]);
 
   return (
-    <Box sx={{ minHeight: "calc(100dvh - 64px)", backgroundColor: UI.bg }}>
+    <Box
+      sx={{
+        backgroundColor: UI.bg,
+        px: { xs: 2, md: 3 },
+        py: { xs: 2, md: 3 },
+      }}
+    >
+      {/* One column on a phone: what to plan, the trip, then the saved ones. On a
+          wide screen the trip sits beside the rest. */}
       <Box
         sx={{
-          maxWidth: 1120,
+          maxWidth: { xs: 720, md: 1200 },
           mx: "auto",
-          px: { xs: 2, md: 3 },
-          py: { xs: 2.5, md: 3.5 },
+          display: "grid",
+          gap: 2,
+          alignItems: "start",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            md: "minmax(0, 1fr) minmax(0, 1.4fr)",
+          },
+          gridTemplateRows: { md: "auto 1fr" },
         }}
       >
-        <Stack spacing={2.5}>
-          <Box>
-            <Typography sx={{ fontWeight: 950, fontSize: 26, color: UI.text }}>
-              {t("header.title")}
-            </Typography>
-            <Typography sx={{ color: UI.text2 }}>{t("header.subtitle")}</Typography>
-          </Box>
-
+        <Box ref={formRef} sx={SCROLL_TARGET}>
+          <TripForm
+            form={filled}
+            errors={errors}
+            onChange={change}
+            onPlaceChange={(end, point) => void setEnd(end, point)}
+            cars={cars}
+            car={car}
+            placing={placing}
+            onPickOnMap={handlePickOnMap}
+            onUseMyLocation={() => void handleUseMyLocation()}
+            locating={geo.loading}
+            locationProblem={geo.error}
+            onPlan={handlePlan}
+            planning={planner.planning}
+            problem={planner.planError}
+          />
+        </Box>
+        <Stack
+          ref={tripRef}
+          spacing={2}
+          sx={{
+            ...SCROLL_TARGET,
+            gridColumn: { md: 2 },
+            gridRow: { md: "1 / span 2" },
+          }}
+        >
           <TripMap
             origin={form.origin}
             destination={form.destination}
-            stops={mapStops}
-            onMapClick={handleMapClick}
+            stops={
+              plan?.feasible
+                ? plan.stops.map(({ station }) => ({
+                    lat: station.lat,
+                    lng: station.lng,
+                    label: station.name ?? t("result.station"),
+                  }))
+                : null
+            }
+            placing={nextEnd}
+            onPick={handlePick}
           />
-
-          <Box
-            sx={{
-              display: "grid",
-              gap: 2.5,
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              alignItems: "start",
-            }}
-          >
-            <TripCard>
-              <TripForm
-                value={form}
-                onChange={patch}
-                cars={cars}
-                pickMode={pickMode}
-                onPickModeChange={setPickMode}
-                onUseMyLocation={onUseMyLocation}
-                locating={geo.loading}
-                onPlan={handlePlan}
-                planning={planning}
-                error={formError ?? planError}
-              />
-            </TripCard>
-
-            <Stack spacing={2.5}>
-              <TripCard>
-                {plan ? (
-                  <TripPlanResult
-                    plan={plan}
-                    onSave={handleSave}
-                    saving={saving}
-                    saveError={saveError}
-                    saved={saved}
-                  />
-                ) : (
-                  <Typography variant="body2" sx={{ color: UI.text2 }}>
-                    {t("result.placeholder")}
-                  </Typography>
-                )}
-              </TripCard>
-
-              <TripCard>
-                <Stack spacing={1.5}>
-                  <Typography sx={{ fontWeight: 800, color: UI.text }}>
-                    {t("saved.title")}
-                  </Typography>
-                  <SavedTripsList
-                    trips={savedTrips}
-                    loading={savedLoading}
-                    onLoad={handleLoad}
-                    onDelete={remove}
-                  />
-                </Stack>
-              </TripCard>
-            </Stack>
-          </Box>
+          {plan ? (
+            <TripPlanResult
+              plan={plan}
+              onSave={(name) => void planner.save(name)}
+              saveState={planner.saveState}
+            />
+          ) : null}
         </Stack>
+        <SectionCard title={t("saved.title")}>
+          <SavedTripsList
+            trips={planner.savedTrips}
+            error={planner.savedError}
+            onRetry={() => void planner.reloadSaved()}
+            onOpen={handleOpen}
+            onDelete={planner.remove}
+          />
+        </SectionCard>
       </Box>
     </Box>
   );

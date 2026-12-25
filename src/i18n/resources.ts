@@ -9,6 +9,7 @@ import enCommon from "./locales/en/common.json";
 import enNav from "./locales/en/nav.json";
 import enValidation from "./locales/en/validation.json";
 import enApi from "./locales/en/api.json";
+import enServer from "./locales/en/server.json";
 import enMainPage from "./locales/en/mainPage.json";
 import enLogin from "./locales/en/login.json";
 import enSignup from "./locales/en/signup.json";
@@ -29,6 +30,7 @@ import idCommon from "./locales/id/common.json";
 import idNav from "./locales/id/nav.json";
 import idValidation from "./locales/id/validation.json";
 import idApi from "./locales/id/api.json";
+import idServer from "./locales/id/server.json";
 import idMainPage from "./locales/id/mainPage.json";
 import idLogin from "./locales/id/login.json";
 import idSignup from "./locales/id/signup.json";
@@ -75,6 +77,9 @@ export const resources = {
     nav: enNav,
     validation: enValidation,
     api: enApi,
+    // What the server says, by its own words. English only needs an entry for the
+    // messages that talk about its fields.
+    server: enServer,
     mainPage: enMainPage,
     login: enLogin,
     signup: enSignup,
@@ -96,6 +101,7 @@ export const resources = {
     nav: idNav,
     validation: idValidation,
     api: idApi,
+    server: idServer,
     mainPage: idMainPage,
     login: idLogin,
     signup: idSignup,

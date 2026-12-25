@@ -1,12 +1,14 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import TripPlanResult from "../TripPlanResult";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TripPlan } from "../../../../api/trips";
+import TripPlanResult from "../TripPlanResult";
 
-const feasiblePlan: TripPlan = {
+const plan: TripPlan = {
   feasible: true,
-  origin: { lat: 1, lng: 2 },
-  destination: { lat: 3, lng: 4 },
+  origin: { lat: -6.2, lng: 106.8, label: "Jakarta, Indonesia" },
+  destination: { lat: -6.9, lng: 107.6, label: "Kota Bandung, Jawa Barat, Indonesia" },
   params: {
     fullRangeKm: 300,
     startBatteryPercent: 90,
@@ -18,71 +20,96 @@ const feasiblePlan: TripPlan = {
     efficiencyKwhPer100Km: 18,
   },
   directDistanceKm: 120,
-  totalDistanceKm: 130,
+  totalDistanceKm: 130.4,
   totalStops: 1,
   reserveKm: 30,
   usableStartKm: 270,
   perStopUsableKm: 210,
   stops: [
     {
-      station: { id: "s1", name: "Midway Charge", address: "KM 60", lat: 2, lng: 3 },
+      station: { id: "s1", name: "Midway Charge", address: "KM 60", lat: -6.5, lng: 107.2 },
       connectorType: "CCS2",
       powerKW: 120,
       distanceFromPrevKm: 60,
       cumulativeKm: 60,
       detourKm: 2,
-      arrivalBatteryPercent: 25,
+      arrivalBatteryPercent: 25.4,
       departBatteryPercent: 80,
     },
   ],
-  legs: [],
+  legs: [
+    { from: { lat: 0, lng: 0, label: "origin" }, to: { lat: 0, lng: 0, label: "Midway Charge" }, distanceKm: 60, arrivalBatteryPercent: 25.4 },
+    { from: { lat: 0, lng: 0, label: "Midway Charge" }, to: { lat: 0, lng: 0, label: "destination" }, distanceKm: 70.4, arrivalBatteryPercent: 56.5 },
+  ],
 };
 
-const defaultProps = {
-  plan: feasiblePlan,
-  onSave: vi.fn(),
-  saving: false,
-  saveError: null,
-  saved: false,
-};
+const onSave = vi.fn();
+const show = (over: Partial<ComponentProps<typeof TripPlanResult>> = {}) =>
+  render(
+    <MemoryRouter>
+      <TripPlanResult
+        plan={plan}
+        onSave={onSave}
+        saveState={{ saving: false, saved: false, error: null }}
+        {...over}
+      />
+    </MemoryRouter>,
+  );
 
 describe("TripPlanResult", () => {
-  it("renders a feasible banner, summary and stops", () => {
-    render(<TripPlanResult {...defaultProps} />);
-    expect(screen.getByText("Feasible route (1 stops)")).toBeInTheDocument();
-    expect(screen.getByText("Midway Charge")).toBeInTheDocument();
-    expect(screen.getByText("CCS2 · 120 kW")).toBeInTheDocument();
-    expect(screen.getByText(/Arrive 25% → depart 80%/)).toBeInTheDocument();
+  beforeEach(() => vi.clearAllMocks());
+
+  it("tells the trip from start to end", () => {
+    show();
+    expect(screen.getByRole("heading", { name: "You get there with 1 charge" })).toBeInTheDocument();
+    const steps = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent)).toEqual([
+      "AJakarta, IndonesiaLeave with 90%",
+      "1Midway ChargeAfter 60 km, arrive with 25%, charge to 80%CCS2, 120 kW",
+      "BKota Bandung, Jawa BaratAfter 70 km, arrive with 57%",
+    ]);
+    expect(screen.getByRole("link", { name: "Midway Charge" })).toHaveAttribute("href", "/station/s1");
   });
 
-  it("renders an infeasible banner with the reason and no save form", () => {
-    render(
-      <TripPlanResult
-        {...defaultProps}
-        plan={{ ...feasiblePlan, feasible: false, reason: "No station within range." }}
-      />
+  // The server measures in straight lines, so a tight plan can fall short on the road.
+  it("does not pass a straight line off as the distance by road", () => {
+    show();
+    expect(screen.getByText(/^130 km in a straight line\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open route in Google Maps" })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=-6.2%2C106.8&destination=-6.9%2C107.6&waypoints=-6.5%2C107.2",
     );
-    expect(screen.getByText("No feasible route")).toBeInTheDocument();
+  });
+
+  it("says when no charging is needed", () => {
+    show({ plan: { ...plan, stops: [], totalStops: 0, legs: plan.legs.slice(1) } });
+    expect(screen.getByRole("heading", { name: "You get there without charging" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("says why a trip does not work, with nothing to save", () => {
+    show({ plan: { ...plan, feasible: false, reason: "No station within range.", stops: [], legs: [] } });
+    expect(screen.getByRole("heading", { name: "This trip doesn't work yet" })).toBeInTheDocument();
     expect(screen.getByText("No station within range.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save trip" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
-  it("saves with the entered name", () => {
-    const onSave = vi.fn();
-    render(<TripPlanResult {...defaultProps} onSave={onSave} />);
-    fireEvent.change(screen.getByLabelText("Trip name (optional)"), {
-      target: { value: "Bandung run" },
-    });
+  it("saves under a name", () => {
+    show();
+    fireEvent.change(screen.getByLabelText("Trip name (optional)"), { target: { value: "Bandung run" } });
     fireEvent.click(screen.getByRole("button", { name: "Save trip" }));
     expect(onSave).toHaveBeenCalledWith("Bandung run");
   });
 
-  it("shows a no-stops-needed note for a feasible plan with no stops", () => {
-    render(
-      <TripPlanResult {...defaultProps} plan={{ ...feasiblePlan, stops: [], totalStops: 0 }} />
-    );
-    expect(
-      screen.getByText("You can reach the destination without charging.")
-    ).toBeInTheDocument();
+  it("does not offer to save the same trip twice", () => {
+    show({ saveState: { saving: false, saved: true, error: null } });
+    expect(screen.getByText("Trip saved.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save trip" })).not.toBeInTheDocument();
+  });
+
+  it("says why it was not saved", () => {
+    show({ saveState: { saving: false, saved: false, error: "Could not save your trip." } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not save your trip.");
   });
 });

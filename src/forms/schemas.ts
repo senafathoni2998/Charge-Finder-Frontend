@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parsePrice } from "../utils/price";
 
 /**
  * Single source of truth for form/route validation.
@@ -10,8 +11,6 @@ import { z } from "zod";
  */
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const NAME_MIN = 2;
-export const NAME_MAX = 50;
 export const PASSWORD_MIN = 7;
 
 export const EMAIL_HINT = "Example: name@email.com";
@@ -26,11 +25,6 @@ const toTrimmed = (value: unknown) => toStr(value).trim();
 export const emailSchema = z.preprocess(
   toTrimmed,
   z.string().regex(EMAIL_REGEX, EMAIL_HINT),
-);
-
-export const nameSchema = z.preprocess(
-  toTrimmed,
-  z.string().min(NAME_MIN).max(NAME_MAX),
 );
 
 // Signup-strength password: min length + at least one digit. (Login does NOT use
@@ -50,13 +44,11 @@ export const loginSchema = z.object({
 });
 
 // Signup form schema (react-hook-form). Plain string fields (input=output=string).
-// name/region are non-blocking — the legacy signup action never gated on them, so
-// keeping them un-validated preserves behaviour; email + password are validated and
-// confirm must match the password.
+// The server wants a name as well; only the region may stay empty.
 export const signupFormSchema = z
   .object({
-    name: z.string(),
-    region: z.string(),
+    name: z.string().trim().min(1, "Name is required."),
+    region: z.string().trim(),
     email: z
       .string()
       .trim()
@@ -77,6 +69,14 @@ export const signupFormSchema = z
 export const editProfileFormSchema = z.object({
   name: z.string().trim().min(1, "Name is required."),
   region: z.string().trim(),
+});
+
+// The server cannot take away a region that was given once.
+export const editProfileWithRegionSchema = editProfileFormSchema.extend({
+  region: z
+    .string()
+    .trim()
+    .min(1, "A region can be changed, but not removed."),
 });
 
 // Change-password dialog. Current password must be present; new password follows
@@ -118,7 +118,7 @@ export const addUserFormSchema = z.object({
     .string()
     .min(PASSWORD_MIN, PASSWORD_TOO_SHORT)
     .regex(/\d/, PASSWORD_NEEDS_DIGIT),
-  region: z.string().trim().min(1, "Region is required."),
+  region: z.string().trim(),
 });
 
 // Car form (AddCar + EditCar, react-hook-form). connectorTypes must have >=1;
@@ -132,92 +132,56 @@ export const carFormSchema = z.object({
   batteryCapacity: z.string(),
 });
 
-// Admin station form (AddStation + EditStation, react-hook-form). All inputs are
-// strings/drafts (numbers coerced in buildStationPayload); connectors/photos are
-// field arrays. Messages mirror the legacy validateStationForm/parseStationFormData.
-const isFiniteStr = (v: string) => v.trim() !== "" && Number.isFinite(Number(v));
+// Admin station form (AddStation + EditStation, react-hook-form). Numbers stay the
+// text that was typed, until buildStationPayload reads them.
+const stationConnectorDraftSchema = z
+  .object({
+    type: z.enum(["CCS2", "Type2", "CHAdeMO"]),
+    powerKW: z.string().refine((v) => Number(v) > 0, "Enter a number above 0."),
+    ports: z.string().refine((v) => Number(v) > 0, "Enter a number above 0."),
+    availablePorts: z.string(),
+    /** Which of the station's connectors this is. A new one has none. */
+    original: z.number().optional(),
+  })
+  .refine(
+    ({ ports, availablePorts: free }) =>
+      free.trim() !== "" && Number(free) >= 0 && Number(free) <= Number(ports),
+    {
+      message: "Enter 0 up to the number of ports.",
+      path: ["availablePorts"],
+    },
+  );
 
-// Blank means "not set" for the optional pricing tiers; anything present must be a
-// real, non-negative number. A negative rate would be silently discarded by the
-// server's pricer, so reject it here where the admin can see why.
-const isBlankOrNonNegative = (v: string) =>
-  v.trim() === "" || (Number.isFinite(Number(v)) && Number(v) >= 0);
-
-const stationConnectorDraftSchema = z.object({
-  id: z.string(),
-  type: z.enum(["CCS2", "Type2", "CHAdeMO"]),
-  powerKW: z.string(),
-  ports: z.string(),
-  availablePorts: z.string(),
-});
-
-const stationPhotoDraftSchema = z.object({
-  id: z.string(),
-  label: z.string(),
-  gradient: z.string(),
-});
+const optionalPrice = z
+  .string()
+  .refine(
+    (v) => !v.trim() || parsePrice(v) >= 0,
+    "Enter a price, or leave it empty.",
+  );
 
 export const stationFormSchema = z.object({
   name: z.string().refine((v) => v.trim().length > 0, "Station name is required."),
+  status: z.enum(["AVAILABLE", "BUSY", "OFFLINE"]),
+  place: z.object(
+    { lat: z.number(), lng: z.number() },
+    "Choose where the station is.",
+  ),
   address: z
     .string()
     .refine((v) => v.trim().length > 0, "Address is required."),
-  status: z.enum(["AVAILABLE", "BUSY", "OFFLINE"]),
-  lat: z
-    .string()
-    .refine(isFiniteStr, "Latitude and longitude must be valid numbers."),
-  lng: z
-    .string()
-    .refine(isFiniteStr, "Latitude and longitude must be valid numbers."),
-  connectors: z.array(stationConnectorDraftSchema).refine(
-    (arr) =>
-      arr.length > 0 &&
-      arr.every((c) => {
-        const power = Number(c.powerKW);
-        const ports = Number(c.ports);
-        const available = Number(c.availablePorts);
-        return (
-          Number.isFinite(power) &&
-          power > 0 &&
-          Number.isFinite(ports) &&
-          ports > 0 &&
-          Number.isFinite(available) &&
-          available >= 0
-        );
-      }),
-    "Add at least one valid connector entry.",
-  ),
-  pricing: z
-    .object({
-      currency: z.string(),
-      perKwh: z.string(),
-      perMinute: z.string(),
-      parkingFee: z.string(),
-      // Optional premium tiers. The server's quote falls back FAST -> fast ?? base
-      // and ULTRA_FAST -> ultra ?? fast ?? base, so leaving these blank is a valid
-      // choice meaning "charge the base rate" — but they must be expressible, or an
-      // admin edit cannot preserve rates the station already has.
-      fastPerKwh: z.string(),
-      ultraFastPerKwh: z.string(),
-    })
-    .refine(
-      (p) =>
-        p.currency.trim() !== "" &&
-        p.perKwh.trim() !== "" &&
-        Number.isFinite(Number(p.perKwh)) &&
-        Number(p.perKwh) > 0,
-      { message: "Pricing currency and per kWh are required.", path: ["perKwh"] },
-    )
-    .refine((p) => isBlankOrNonNegative(p.fastPerKwh), {
-      message: "Fast charging rate must be a non-negative number.",
-      path: ["fastPerKwh"],
-    })
-    .refine((p) => isBlankOrNonNegative(p.ultraFastPerKwh), {
-      message: "Ultra-fast charging rate must be a non-negative number.",
-      path: ["ultraFastPerKwh"],
-    }),
+  connectors: z.array(stationConnectorDraftSchema),
+  pricing: z.object({
+    currency: z.string(),
+    perKwh: z
+      .string()
+      .refine((v) => parsePrice(v) > 0, "Enter a price above 0."),
+    // Without these the server charges the price for the slower speed.
+    fastPerKwh: optionalPrice,
+    ultraFastPerKwh: optionalPrice,
+    perMinute: optionalPrice,
+    parkingFee: z.string(),
+  }),
   amenities: z.string(),
-  photos: z.array(stationPhotoDraftSchema),
   notes: z.string(),
 });
 
@@ -228,7 +192,6 @@ export type ChangePasswordValues = z.infer<typeof changePasswordFormSchema>;
 export type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 export type CarFormValues = z.infer<typeof carFormSchema>;
 export type StationConnectorDraft = z.infer<typeof stationConnectorDraftSchema>;
-export type StationPhotoDraft = z.infer<typeof stationPhotoDraftSchema>;
 export type StationFormValues = z.infer<typeof stationFormSchema>;
 
 /** First validation message for a field schema, or null when valid. */

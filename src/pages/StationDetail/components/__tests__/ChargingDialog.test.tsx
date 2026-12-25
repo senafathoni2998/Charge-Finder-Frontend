@@ -1,276 +1,142 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { applyMessage, sessionFromHistory, sessionFromTicket } from '../../chargingSession';
 import ChargingDialog from '../ChargingDialog';
-import type { Ticket } from '../../../types';
 
-// Helper function to create default props
-function createMockProps(overrides = {}) {
-    const mockTicket: Ticket = {
-        id: 'TICKET-123',
-        methodId: 'pm1',
-        methodLabel: 'Visa •••• 4242',
-        priceLabel: '£10.50',
-        purchasedAt: '2024-01-01T00:00:00Z',
-        chargingStatus: 'charging',
-        progressPercent: 45,
-        chargingStartedAt: '2024-01-01T00:00:00Z',
-        chargingUpdatedAt: '2024-01-01T00:05:00Z',
+const running = sessionFromTicket({
+    id: '6b2de56063c3229288b3f22a',
+    chargingStatus: 'IN_PROGRESS',
+    progressPercent: 40,
+    batteryPercentage: 55,
+    ticketKwh: 20,
+    estimatedCompletionAt: new Date(Date.now() + 4.5 * 60_000).toISOString(),
+});
+const completed = applyMessage(running, {
+    type: 'completed',
+    completedTicket: { batteryPercentage: 80 },
+});
+const cancelled = applyMessage(running, { type: 'cancelled', cancelledTicket: {} });
+
+const setup = (over: Partial<ComponentProps<typeof ChargingDialog>> = {}) => {
+    const props = {
+        open: true,
+        session: running,
+        stale: false,
+        onClose: vi.fn(),
+        onStop: vi.fn().mockResolvedValue({ ok: true }),
+        onReview: vi.fn(),
+        ...over,
     };
-
-    const defaultProps = {
-        dialogState: {
-            open: true,
-            onClose: vi.fn(),
-            onStop: vi.fn(),
-        },
-        chargingProgress: {
-            status: 'charging' as const,
-            cancelled: false,
-            progress: 45,
-            displayProgress: 45,
-            ticket: mockTicket,
-            ticketKwh: 50,
-            deliveredKwh: 22.5,
-            remainingMinutes: 15,
-            estimatedRemainingMinutes: 12,
-        },
-    };
-
-    return { ...defaultProps, ...overrides };
-}
+    render(<ChargingDialog {...props} />);
+    return props;
+};
 
 describe('ChargingDialog', () => {
-    it('should render without crashing', () => {
-        const props = createMockProps();
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Charging in progress')).toBeInTheDocument();
+    it('shows the battery, what was delivered and the time left', () => {
+        setup();
+        expect(screen.getByRole('heading', { name: 'Charging' })).toBeInTheDocument();
+        expect(screen.getByText('Battery 55%')).toBeInTheDocument();
+        expect(screen.getByText('8 kWh of 20 kWh')).toBeInTheDocument();
+        expect(screen.getByText('about 5 minutes left')).toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+        // The ticket's database id used to be the most prominent thing here.
+        expect(screen.queryByText(/6b2de560/)).not.toBeInTheDocument();
     });
 
-    it('should not render when open is false', () => {
-        const props = createMockProps({
-            dialogState: { ...createMockProps().dialogState, open: false },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.queryByText('Charging in progress')).not.toBeInTheDocument();
+    it('says when the numbers may be old', () => {
+        setup({ stale: true });
+        expect(screen.getByText(/Connection lost/)).toBeInTheDocument();
     });
 
-    it('should render charging in progress title', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Charging in progress')).toBeInTheDocument();
-    });
-
-    it('should render charging complete title', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const, cancelled: false },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Charging complete')).toBeInTheDocument();
-    });
-
-    it('should render charging stopped title', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const, cancelled: true },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Charging stopped')).toBeInTheDocument();
-    });
-
-    it('should render progress percentage', () => {
-        const props = createMockProps();
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Battery 45%')).toBeInTheDocument();
-    });
-
-    it('should not render delivered kWh when charging is complete', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.queryByText('22.5 / 50 kWh')).not.toBeInTheDocument();
-    });
-
-    it('should render estimated time remaining', () => {
-        const props = createMockProps();
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText(/Estimated time remaining:/)).toBeInTheDocument();
-    });
-
-    it('should render stop charging and hide buttons when charging', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByRole('button', { name: 'Stop charging' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Hide' })).toBeInTheDocument();
-    });
-
-    it('should render done button when not charging', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
-        expect(screen.queryByText('Stop charging')).not.toBeInTheDocument();
-    });
-
-    it('should render ticket information', () => {
-        const props = createMockProps();
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Ticket ID')).toBeInTheDocument();
-        expect(screen.getByText('TICKET-123')).toBeInTheDocument();
-        expect(screen.getByText('Paid with Visa •••• 4242')).toBeInTheDocument();
-    });
-
-    it('should not render ticket information when ticket is null', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, ticket: null },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.queryByText('Ticket ID')).not.toBeInTheDocument();
-    });
-
-    it('should open confirmation dialog when stop charging is clicked', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
-        expect(screen.getByText('Stop charging?')).toBeInTheDocument();
-    });
-
-    it('should render keep charging button in confirmation dialog', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
-        expect(screen.getByRole('button', { name: 'Keep charging' })).toBeInTheDocument();
-    });
-
-    it('should call onStop when stop charging is confirmed', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
-        expect(props.dialogState.onStop).toHaveBeenCalled();
-    });
-
-    it('should call onClose when hide button is clicked', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
-        expect(props.dialogState.onClose).toHaveBeenCalled();
-    });
-
-    it('should call onClose when done button is clicked', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-        expect(props.dialogState.onClose).toHaveBeenCalled();
-    });
-
-    it('should use chargingProgress when displayProgress is not finite', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, displayProgress: NaN },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Battery 45%')).toBeInTheDocument();
-    });
-
-    it('should use displayProgress when it is finite', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, progress: 30, displayProgress: 60 },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Battery 60%')).toBeInTheDocument();
-    });
-
-    it('should use remainingMinutes when estimatedRemainingMinutes is not finite', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, estimatedRemainingMinutes: NaN },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText(/min/)).toBeInTheDocument();
-    });
-
-    it('should use estimatedRemainingMinutes when it is finite', () => {
-        const props = createMockProps();
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText(/min/)).toBeInTheDocument();
-    });
-
-    // TOTAL_CHARGE_MINUTES is 0, so the `remainingMinutes` fallback is always 0.
-    // The label was rendered unconditionally, producing a bare
-    // "Estimated time remaining:" with no number after it whenever the server had
-    // not supplied an estimate — which reads as a broken UI, not as "unknown".
-    // A charging session is a long-running process the user is waiting on, and
-    // its only feedback was a visual bar. There was no aria-live anywhere in the
-    // app, so a screen-reader user got no indication it was progressing at all.
-    it('announces charging progress through a live region', () => {
-        render(<ChargingDialog {...createMockProps()} />);
-
-        const live = screen.getByRole('status');
-        expect(live).toBeInTheDocument();
-        // Polite, not assertive: progress updates every few seconds and must not
-        // interrupt whatever the user is reading.
+    it('announces progress to screen readers without interrupting', () => {
+        setup();
+        const live = screen.getByText('40 percent of your ticket used.');
         expect(live).toHaveAttribute('aria-live', 'polite');
     });
 
-    it('should not render the estimate label when there is no number to show', () => {
-        const props = createMockProps({
-            chargingProgress: {
-                ...createMockProps().chargingProgress,
-                estimatedRemainingMinutes: null,
-                remainingMinutes: 0,
-            },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(
-            screen.queryByText(/Estimated time remaining:/)
-        ).not.toBeInTheDocument();
+    it('stops only after confirming', async () => {
+        const { onStop } = setup();
+        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
+        const confirm = screen.getByRole('dialog', { name: 'Stop charging?' });
+        fireEvent.click(within(confirm).getByRole('button', { name: 'Keep charging' }));
+        expect(onStop).not.toHaveBeenCalled();
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog', { name: 'Stop charging?' })).not.toBeInTheDocument()
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
+        fireEvent.click(
+            within(screen.getByRole('dialog', { name: 'Stop charging?' })).getByRole('button', {
+                name: 'Stop charging',
+            })
+        );
+        expect(onStop).toHaveBeenCalledTimes(1);
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog', { name: 'Stop charging?' })).not.toBeInTheDocument()
+        );
     });
 
-    it('should handle negative estimated remaining minutes', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, estimatedRemainingMinutes: -5 },
-        });
-        // When estimatedRemainingMinutes is negative, it becomes 0
-        // The component handles this gracefully without crashing
-        render(<ChargingDialog {...props} />);
-        // Should not show "min" label since remainingMinutes (0) is not > 0
-        expect(screen.queryByText(/min/)).not.toBeInTheDocument();
+    // One tap away from cancelling a session that had only just begun.
+    it('does not bring the question back in the next session', async () => {
+        const props = {
+            open: true,
+            stale: false,
+            onClose: vi.fn(),
+            onStop: vi.fn(),
+            onReview: vi.fn(),
+        };
+        const { rerender } = render(<ChargingDialog {...props} session={running} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
+        expect(screen.getByRole('dialog', { name: 'Stop charging?' })).toBeInTheDocument();
+
+        rerender(<ChargingDialog {...props} session={completed} />);
+        await waitFor(() =>
+            expect(screen.queryByRole('dialog', { name: 'Stop charging?' })).not.toBeInTheDocument()
+        );
+        const next = sessionFromTicket({ id: 't2', chargingStatus: 'IN_PROGRESS' });
+        rerender(<ChargingDialog {...props} session={next} />);
+        expect(screen.getByRole('button', { name: 'Stop charging' })).toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Stop charging?' })).not.toBeInTheDocument();
     });
 
-    it('should render correct description for charging state', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'charging' as const },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Keep the connector plugged in while we deliver your ticket.')).toBeInTheDocument();
+    // The reason ended up on the page behind the dialog, where nobody could see it.
+    it('says so when stopping fails', async () => {
+        setup({ onStop: vi.fn().mockResolvedValue({ ok: false, error: 'Server busy' }) });
+        fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
+        fireEvent.click(
+            within(screen.getByRole('dialog', { name: 'Stop charging?' })).getByRole('button', {
+                name: 'Stop charging',
+            })
+        );
+        expect(await screen.findByText('Server busy')).toBeInTheDocument();
     });
 
-    it('should render correct description for complete state', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const, cancelled: false },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Session complete. You can unplug when it is safe.')).toBeInTheDocument();
+    it('shows the result when the ticket is used up', () => {
+        const { onReview, onClose } = setup({ session: completed });
+        expect(screen.getByRole('heading', { name: 'Charging complete' })).toBeInTheDocument();
+        expect(screen.getByText('Battery 80%')).toBeInTheDocument();
+        expect(screen.getByText('20 kWh of 20 kWh')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Stop charging' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Write a review' }));
+        expect(onReview).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('should render correct description for cancelled state', () => {
-        const props = createMockProps({
-            chargingProgress: { ...createMockProps().chargingProgress, status: 'done' as const, cancelled: true },
-        });
-        render(<ChargingDialog {...props} />);
-        expect(screen.getByText('Charging stopped. You can unplug when it is safe.')).toBeInTheDocument();
+    // A stopped session was announced as "Charging complete".
+    it('does not call a stopped session complete', () => {
+        setup({ session: cancelled });
+        expect(screen.getByRole('heading', { name: 'Charging stopped' })).toBeInTheDocument();
+        expect(screen.getByText('8 kWh of 20 kWh')).toBeInTheDocument();
+        expect(screen.queryByText(/complete/i)).not.toBeInTheDocument();
+        // Reviews are only open to those who finished a session.
+        expect(screen.queryByRole('button', { name: 'Write a review' })).not.toBeInTheDocument();
+    });
+
+    it('admits it when the result is unknown', () => {
+        setup({ session: sessionFromHistory(running, [], 's1') });
+        expect(screen.getByRole('heading', { name: 'Session ended' })).toBeInTheDocument();
+        expect(screen.getByText(/lost the connection/)).toBeInTheDocument();
     });
 });

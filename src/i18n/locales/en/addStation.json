@@ -1,79 +1,63 @@
 {
   "header": {
     "title": "Add station",
-    "subtitle": "Create and maintain station details for the network."
+    "subtitle": "Once saved, drivers can find it on the map."
   },
   "sections": {
     "basics": "Basics",
     "location": "Location",
     "connectors": "Connectors",
     "pricing": "Pricing",
-    "amenities": "Amenities",
-    "featuredImage": "Feature image",
-    "photos": "Photos",
-    "notes": "Notes"
-  },
-  "featuredImage": {
-    "hint": "Shown as the station's hero image. PNG or JPG, up to 500 KB.",
-    "empty": "No feature image selected.",
-    "choose": "Choose image",
-    "change": "Change image",
-    "remove": "Remove",
-    "previewAlt": "Feature image preview",
-    "typeError": "Please choose a PNG or JPG image.",
-    "sizeError": "The image must be smaller than 500 KB."
+    "more": "More"
   },
   "fields": {
     "name": "Station name",
     "namePlaceholder": "e.g. Central Plaza Fast Charge",
-    "address": "Address",
-    "addressPlaceholder": "Street, city, region",
     "status": "Status",
-    "latitude": "Latitude",
-    "longitude": "Longitude",
     "type": "Type",
     "powerKw": "Power (kW)",
     "ports": "Ports",
-    "availablePorts": "Available ports",
-    "currency": "Currency",
-    "perKwh": "Per kWh",
-    "perMinute": "Per minute (optional)",
-    "parkingFee": "Parking fee (optional)",
+    "availablePorts": "Free ports",
     "amenities": "Amenities",
-    "amenitiesHelper": "Comma-separated list (e.g. Restroom, Coffee, Wi-Fi)",
-    "photoLabel": "Label",
-    "photoGradient": "Gradient",
-    "photoGradientPlaceholder": "linear-gradient(135deg, ...)",
-    "notes": "Notes",
-    "fastPerKwh": "Fast charging per kWh (optional)",
-    "ultraFastPerKwh": "Ultra-fast per kWh (optional)",
-    "premiumRateHelp": "Leave blank to bill this speed at the base rate."
+    "amenitiesHelper": "Separate them with commas, e.g. Restroom, Coffee, Wi-Fi",
+    "notes": "Notes"
   },
   "location": {
-    "hint": "Click the map to set coordinates.",
+    "place": "Find a place or coordinates",
     "useMyLocation": "Use my location",
-    "locating": "Locating...",
-    "lookingUpAddress": "Looking up address..."
+    "locating": "Finding you…",
+    "mapHint": "Tap the map to place the pin, or to move it.",
+    "address": "Address",
+    "lookingUp": "Looking up the address…",
+    "noAddress": "No address was found here. Write it yourself."
   },
   "connectors": {
     "add": "Add connector",
     "item": "Connector {{number}}",
-    "remove": "Remove connector"
+    "remove": "Remove connector {{number}}"
   },
-  "photos": {
-    "add": "Add photo",
-    "item": "Photo",
+  "pricing": {
+    "perKwh": "Price per kWh",
+    "fastPerKwh": "Fast, per kWh",
+    "ultraFastPerKwh": "Ultra fast, per kWh",
+    "perMinute": "Per minute",
+    "parking": "Parking",
+    "parkingPlaceholder": "e.g. Free for 1 hour",
+    "optional": "Other prices, if there are any",
+    "optionalHelper": "Without a fast price, fast charging costs the price per kWh above.",
+    "currency": "Currency",
+    "onlyIdr": "Tickets can only be bought in IDR."
+  },
+  "photo": {
+    "title": "Photo",
+    "hint": "Shown at the top of the station page.",
+    "choose": "Choose photo",
+    "change": "Change photo",
     "remove": "Remove photo",
-    "empty": "No photos added yet."
+    "alt": "Photo of the station"
   },
   "actions": {
     "createStation": "Create station",
-    "creating": "Creating...",
-    "saveStation": "Save station",
-    "saving": "Saving..."
-  },
-  "errors": {
-    "createStation": "Could not create station.",
-    "resolveAddress": "Could not resolve address."
+    "creating": "Creating…"
   }
 }

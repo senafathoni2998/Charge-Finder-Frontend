@@ -11,7 +11,6 @@ export default function EditCarLayout({ children }: EditCarLayoutProps) {
   return (
     <Box
       sx={{
-        minHeight: "calc(100dvh - 64px)",
         backgroundColor: UI.bg,
         px: { xs: 2, md: 3 },
         py: { xs: 2.5, md: 4 },

@@ -157,8 +157,7 @@ describe('StationCard', () => {
         const focusStation = vi.fn();
         render(<StationCard s={mockStation} selectedId={null} focusStation={focusStation} />);
 
-        const timeText = screen.getByText(/Updated .*m ago/);
-        expect(timeText).toBeInTheDocument();
+        expect(screen.getByText('Updated just now')).toBeInTheDocument();
     });
 
     it('should handle empty connectors', () => {
@@ -172,5 +171,48 @@ describe('StationCard', () => {
 
         const chips = screen.queryByText(/kW/);
         expect(chips).toBeNull();
+    });
+
+    describe('what a driver compares', () => {
+        const priced: StationWithDistance = {
+            ...mockStation,
+            pricing: { currency: 'IDR', perKwh: 2500 },
+            connectors: [
+                { type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 },
+                { type: 'Type2', powerKW: 22, ports: 6, availablePorts: 5 },
+            ],
+        };
+        const show = (station: StationWithDistance) =>
+            render(<StationCard s={station} selectedId={null} focusStation={vi.fn()} />);
+
+        it('shows the price without opening the station', () => {
+            show(priced);
+            expect(screen.getByText(/2,500\/kWh/)).toBeInTheDocument();
+        });
+
+        it('shows how many ports are free out of how many', () => {
+            show(priced);
+            expect(screen.getByText('7 of 10 ports free')).toBeInTheDocument();
+        });
+
+        it('says it is full when nothing is free', () => {
+            show({
+                ...priced,
+                status: 'BUSY',
+                connectors: [{ type: 'CCS2', powerKW: 100, ports: 2, availablePorts: 0 }],
+            });
+            expect(screen.getByText('Full')).toBeInTheDocument();
+        });
+
+        // The counter keeps its last value when a station goes down.
+        it('does not promise free ports at a station that is offline', () => {
+            show({ ...priced, status: 'OFFLINE' });
+            expect(screen.queryByText(/ports free/)).not.toBeInTheDocument();
+        });
+
+        it('leaves the distance out when it is not known', () => {
+            show({ ...priced, distanceKm: null });
+            expect(screen.queryByText(/away/)).not.toBeInTheDocument();
+        });
     });
 });

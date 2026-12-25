@@ -85,6 +85,11 @@ describe('Router Configuration', () => {
         expect(routeConfig).toHaveLength(3); // /, /login, /signup
     });
 
+    // The screen stayed empty until the code of the first page had arrived.
+    it('has something to show while the first page is on its way', () => {
+        for (const route of getRouteConfig()) expect(route.HydrateFallback).toBeDefined();
+    });
+
     it('should configure public routes properly', async () => {
         const routes = getRouteConfig();
         const rootRoute = findRoute(routes, '/');

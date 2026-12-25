@@ -1,0 +1,11 @@
+{
+  "Session error": "Signing in failed. Try again.",
+  "Session save error": "Signing in failed. Try again.",
+  "Creating place failed, please try again.": "The car could not be saved. Try again.",
+  "Cannot determine range — provide rangeKm, or a vehicleId whose battery capacity is known.": "We don't know how far this car gets. Enter its range, or add its battery size to the car.",
+  "chargeToPercent must be greater than bufferPercent.": "“Charge up to” must be higher than “Battery reserve”.",
+  "Starting charge does not clear the reserve buffer — charge before departing.": "The battery is no higher than its reserve when you leave. Charge before you go.",
+  "Charge target does not clear the reserve buffer by enough to make progress — raise chargeToPercent or lower bufferPercent.": "“Charge up to” is too close to “Battery reserve”. Raise the first or lower the second.",
+  "Route search hit its complexity limit before finding a route — narrow the corridor or tighten constraints and try again.": "The search stopped before it found a route. Shorten the longest detour, then try again.",
+  "No feasible route found within the range, corridor and connector constraints. Try a larger detour, a lower minimum power, more connector types, or a higher charge target.": "No fitting station is within the car's range. Try leaving with a fuller battery, a longer detour, a lower minimum power or more connector types."
+}

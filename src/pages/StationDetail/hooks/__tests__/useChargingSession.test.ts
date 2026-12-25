@@ -1,0 +1,322 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const api = vi.hoisted(() => ({
+    fetchActiveTicketForStation: vi.fn(),
+    requestChargingTicket: vi.fn(),
+    startChargingSession: vi.fn(),
+    cancelChargingSession: vi.fn(),
+    completeChargingSession: vi.fn(),
+    fetchChargingHistory: vi.fn(),
+}));
+vi.mock('../../../../api/tickets', () => ({
+    fetchActiveTicketForStation: api.fetchActiveTicketForStation,
+    requestChargingTicket: api.requestChargingTicket,
+}));
+vi.mock('../../../../api/charging', () => ({
+    startChargingSession: api.startChargingSession,
+    cancelChargingSession: api.cancelChargingSession,
+    completeChargingSession: api.completeChargingSession,
+}));
+vi.mock('../../../../api/chargingHistory', () => ({
+    fetchChargingHistory: api.fetchChargingHistory,
+}));
+
+import { useChargingSession } from '../useChargingSession';
+
+class FakeSocket {
+    static all: FakeSocket[] = [];
+    onopen: (() => void) | null = null;
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: (() => void) | null = null;
+    onclose: (() => void) | null = null;
+    close = vi.fn();
+    constructor(public url: string) {
+        FakeSocket.all.push(this);
+    }
+}
+const socket = () => FakeSocket.all[FakeSocket.all.length - 1];
+const say = async (payload: Record<string, unknown>) =>
+    act(async () => {
+        socket().onmessage?.({ data: JSON.stringify(payload) } as MessageEvent);
+        await vi.advanceTimersByTimeAsync(0);
+    });
+
+const ticket = (over: Record<string, unknown> = {}) => ({
+    id: 't1',
+    chargingStatus: 'IN_PROGRESS',
+    progressPercent: 30,
+    batteryPercentage: 50,
+    ticketKwh: 20,
+    ...over,
+});
+
+const events = { onStarted: vi.fn(), onTarget: vi.fn(), onEnded: vi.fn() };
+const setup = async (signedIn = true) => {
+    const view = renderHook(() =>
+        useChargingSession({ stationId: 's1', signedIn, ...events })
+    );
+    await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+    });
+    return view;
+};
+
+describe('useChargingSession', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.clearAllMocks();
+        FakeSocket.all = [];
+        vi.stubGlobal('WebSocket', FakeSocket);
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+        api.fetchChargingHistory.mockResolvedValue({ ok: true, history: [] });
+        api.completeChargingSession.mockResolvedValue({ ok: true, ticket: null });
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    });
+
+    // Every visitor's browser kept knocking on a door that needs signing in.
+    it('leaves the server alone for a visitor who is not signed in', async () => {
+        const { result } = await setup(false);
+        expect(FakeSocket.all).toHaveLength(0);
+        expect(api.fetchActiveTicketForStation).not.toHaveBeenCalled();
+        expect(result.current.checking).toBe(false);
+    });
+
+    it('picks up a session that is already running when the page opens', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
+        const { result } = await setup();
+        expect(result.current.checking).toBe(false);
+        expect(result.current.session).toMatchObject({ status: 'charging', progress: 30 });
+    });
+
+    it('stops waiting for a server that does not answer', async () => {
+        api.fetchActiveTicketForStation.mockReturnValue(new Promise(() => {}));
+        const { result } = await setup();
+        expect(result.current.checking).toBe(true);
+        await act(() => vi.advanceTimersByTimeAsync(5000));
+        expect(result.current.checking).toBe(false);
+    });
+
+    it('follows the session as the server reports it', async () => {
+        const { result } = await setup();
+        await say({ type: 'started', ticket: ticket({ progressPercent: 0 }) });
+        expect(events.onStarted).toHaveBeenCalledTimes(1);
+
+        await say({ type: 'progress', ticket: ticket({ progressPercent: 60 }) });
+        expect(result.current.session.progress).toBe(60);
+
+        await say({ type: 'target-reached', notifyAtPercent: 80 });
+        expect(events.onTarget).toHaveBeenCalledWith(80);
+
+        await say({ type: 'completed', ticket: null, completedTicket: ticket() });
+        expect(result.current.session).toMatchObject({ status: 'done', outcome: 'completed' });
+        expect(events.onEnded).toHaveBeenCalledWith('completed');
+    });
+
+    it('ignores a message it cannot read', async () => {
+        const { result } = await setup();
+        act(() => socket().onmessage?.({ data: 'not-json{' } as MessageEvent));
+        expect(result.current.session.status).toBe('idle');
+    });
+
+    it('asks the server to finish a session that reports 100%', async () => {
+        await setup();
+        await say({ type: 'progress', ticket: ticket({ progressPercent: 100 }) });
+        expect(api.completeChargingSession).toHaveBeenCalledWith({ stationId: 's1' });
+    });
+
+    it('finds out how a session ended while the connection was down', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+        api.fetchChargingHistory.mockResolvedValue({
+            ok: true,
+            history: [{ station: 's1', endedAt: '2026-12-25T10:00:00Z', outcome: 'COMPLETED', batteryPercentage: 90 }],
+        });
+        const { result } = await setup();
+        await say({ type: 'initial', ticket: null });
+        expect(result.current.session).toMatchObject({
+            status: 'done',
+            outcome: 'completed',
+            batteryPercent: 90,
+        });
+        expect(events.onEnded).toHaveBeenCalledWith('completed');
+    });
+
+    // The server keeps an older ticket when another one is bought, and goes back to it
+    // once the newer one is used up. The page took that for "not charging yet": nobody
+    // heard how the session ended, and the car seemed to be charging somewhere else.
+    describe('with an older ticket left', () => {
+        const older = ticket({ id: 't0', chargingStatus: 'NOT_STARTED', progressPercent: 0, ticketKwh: 10 });
+
+        it('sees that charging ended while the connection was down', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+            api.fetchChargingHistory.mockResolvedValue({
+                ok: true,
+                history: [{ station: 's1', endedAt: '2026-12-25T10:00:00Z', outcome: 'COMPLETED' }],
+            });
+            const { result } = await setup();
+            await say({ type: 'initial', ticket: older });
+            expect(result.current.session).toMatchObject({
+                status: 'done',
+                outcome: 'completed',
+                kwh: 20,
+                ticket: { id: 't0', kwh: 10 },
+            });
+            expect(events.onEnded).toHaveBeenCalledWith('completed');
+        });
+
+        it('offers it after charging, next to the result', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+            const { result } = await setup();
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: older });
+            await say({ type: 'completed', ticket: null, completedTicket: ticket() });
+            expect(result.current.session).toMatchObject({
+                status: 'done',
+                outcome: 'completed',
+                kwh: 20,
+                ticket: { id: 't0' },
+            });
+            // Neither does a connection that comes back make the result go away.
+            await say({ type: 'initial', ticket: older });
+            expect(result.current.session).toMatchObject({ status: 'done', ticket: { id: 't0' } });
+            expect(events.onEnded).toHaveBeenCalledTimes(1);
+        });
+
+        it('offers it after stopping', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+            api.cancelChargingSession.mockResolvedValue({ ok: true, ticket: ticket() });
+            const { result } = await setup();
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: older });
+            await act(async () => {
+                await result.current.stop();
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            expect(result.current.session).toMatchObject({
+                status: 'done',
+                outcome: 'cancelled',
+                ticket: { id: 't0' },
+            });
+        });
+    });
+
+    it('keeps a ticket that was bought before the first answer came in', async () => {
+        let answer: (value: unknown) => void = () => {};
+        api.fetchActiveTicketForStation.mockReturnValueOnce(
+            new Promise((resolve) => {
+                answer = resolve;
+            })
+        );
+        api.requestChargingTicket.mockResolvedValue({
+            ok: true,
+            ticket: ticket({ chargingStatus: 'NOT_STARTED', progressPercent: 0 }),
+        });
+        const { result } = await setup();
+        await act(async () => {
+            await result.current.buy({ chargingSpeed: 'NORMAL', ticketKwh: 20 });
+        });
+        await act(async () => {
+            answer({ ok: true, ticket: null });
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(result.current.session.ticket?.id).toBe('t1');
+    });
+
+    // On networks that block WebSockets the page stayed at its first reading forever.
+    it('keeps the figures moving over plain requests while the socket is down', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+        const { result } = await setup();
+        api.fetchActiveTicketForStation.mockResolvedValue({
+            ok: true,
+            ticket: ticket({ progressPercent: 70 }),
+        });
+        await act(async () => {
+            socket().onclose?.();
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(result.current.session.progress).toBe(70);
+        expect(result.current.stale).toBe(false);
+    });
+
+    it('says the figures are old when requests fail as well', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+        const { result } = await setup();
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: false });
+        await act(async () => {
+            socket().onclose?.();
+            await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(result.current.stale).toBe(true);
+        expect(result.current.session.progress).toBe(30);
+
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(FakeSocket.all.length).toBeGreaterThan(1);
+        act(() => socket().onopen?.());
+        expect(result.current.stale).toBe(false);
+    });
+
+    it('stops reconnecting once the page is gone', async () => {
+        const { unmount } = await setup();
+        act(() => socket().onclose?.());
+        unmount();
+        const count = FakeSocket.all.length;
+        await vi.advanceTimersByTimeAsync(120_000);
+        expect(FakeSocket.all).toHaveLength(count);
+    });
+
+    it('keeps the session running when stopping it fails, and says why', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
+        api.cancelChargingSession.mockResolvedValue({ ok: false, error: 'Server busy' });
+        api.completeChargingSession.mockResolvedValue({ ok: false });
+        const { result } = await setup();
+        let outcome: { ok: boolean; error?: string } | undefined;
+        await act(async () => {
+            outcome = await result.current.stop();
+        });
+        expect(outcome).toEqual({ ok: false, error: 'Server busy' });
+        expect(result.current.session.status).toBe('charging');
+    });
+
+    it('shows what was delivered after stopping', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
+        api.cancelChargingSession.mockResolvedValue({
+            ok: true,
+            ticket: ticket({ progressPercent: 45 }),
+        });
+        const { result } = await setup();
+        await act(async () => {
+            await result.current.stop();
+        });
+        expect(result.current.session).toMatchObject({
+            status: 'done',
+            outcome: 'cancelled',
+            progress: 45,
+        });
+    });
+
+    it('holds the ticket it bought and starts it', async () => {
+        api.requestChargingTicket.mockResolvedValue({
+            ok: true,
+            ticket: ticket({ chargingStatus: 'NOT_STARTED', progressPercent: 0 }),
+        });
+        api.startChargingSession.mockResolvedValue({ ok: true, ticket: ticket({ progressPercent: 0 }) });
+        const { result } = await setup();
+        await act(async () => {
+            await result.current.buy({ chargingSpeed: 'NORMAL', ticketKwh: 20 });
+        });
+        expect(result.current.session).toMatchObject({ status: 'idle', kwh: 20 });
+        expect(result.current.session.ticket?.id).toBe('t1');
+
+        await act(async () => {
+            await result.current.start({ connectorType: 'CCS2', vehicleId: 'v1', notifyAtPercent: 80 });
+        });
+        expect(api.startChargingSession).toHaveBeenCalledWith({
+            stationId: 's1',
+            connectorType: 'CCS2',
+            vehicleId: 'v1',
+            notifyAtPercent: 80,
+        });
+        expect(result.current.session.status).toBe('charging');
+    });
+});

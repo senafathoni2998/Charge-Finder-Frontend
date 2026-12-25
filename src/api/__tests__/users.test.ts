@@ -18,19 +18,20 @@ describe('users API', () => {
     it('should return error if backend URL is not configured', async () => {
       vi.stubEnv('VITE_APP_BACKEND_URL', '');
       const result = await fetchUsers();
-      expect(result).toEqual({ ok: false, users: [], error: "Backend URL is not configured." });
+      expect(result).toEqual({ ok: false, users: [], total: 0, error: "Backend URL is not configured." });
     });
 
     it('should return users successfully', async () => {
       const mockUsers = [{ id: '1', name: 'User 1' }];
       (global.fetch as any).mockResolvedValue({
         ok: true,
-        json: async () => ({ users: mockUsers }),
+        json: async () => ({ users: mockUsers, total: 640 }),
       });
 
       const result = await fetchUsers();
-      expect(result).toEqual({ ok: true, users: mockUsers });
-      expect(fetch).toHaveBeenCalledWith(`${baseUrl}/admin/users`, expect.objectContaining({ method: 'GET' }));
+      expect(result).toEqual({ ok: true, users: mockUsers, total: 640 });
+      // As many as the server gives at once. Its default is 100.
+      expect(fetch).toHaveBeenCalledWith(`${baseUrl}/admin/users?limit=500`, expect.objectContaining({ method: 'GET' }));
     });
 
     it('should handle API errors', async () => {
@@ -40,7 +41,7 @@ describe('users API', () => {
       });
 
       const result = await fetchUsers();
-      expect(result).toEqual({ ok: false, users: [], error: 'Failed to load users' });
+      expect(result).toEqual({ ok: false, users: [], total: 0, error: 'Failed to load users' });
     });
   });
 

@@ -9,14 +9,14 @@
     "admin": "Konsol Admin",
     "addCar": "Tambah Mobil",
     "profile": "Profil",
-    "trip": "Perencana Perjalanan"
+    "trip": "Perencana Perjalanan",
+    "editCar": "Ubah Mobil"
   },
   "loading": "Memuat data...",
   "tooltips": {
     "back": "Kembali",
     "admin": "Admin",
     "profile": "Profil",
-    "filters": "Filter",
     "trip": "Rencanakan perjalanan",
     "install": "Pasang aplikasi"
   },
@@ -24,10 +24,10 @@
     "back": "Kembali",
     "admin": "Buka konsol admin",
     "profile": "Buka profil",
-    "filters": "Buka filter",
     "logo": "Logo ChargeFinder",
     "trip": "Buka perencana perjalanan",
     "install": "Pasang aplikasi Charge Finder"
   },
-  "skipToContent": "Lewati ke konten utama"
+  "skipToContent": "Lewati ke konten utama",
+  "tagline": "Temukan pengisi daya yang kompatibel lebih cepat"
 }

@@ -1,11 +1,12 @@
+import { serverMessage, thrownMessage } from "../../api/messages";
 import i18n from "../../i18n";
 
 export type ProfileRequestResult = { ok: true } | { ok: false; error: string };
 
 /**
  * Updates the profile (name/region/optional image). Field validation (name
- * required) is handled by the form via zodResolver(editProfileFormSchema); the
- * image-type guard stays here because the File is outside the schema.
+ * required) is handled by the form via zodResolver(editProfileFormSchema), and
+ * PhotoPicker hands over an image the server accepts.
  */
 export async function updateProfileRequest({
   userId,
@@ -20,9 +21,6 @@ export async function updateProfileRequest({
 }): Promise<ProfileRequestResult> {
   if (!userId) {
     return { ok: false, error: i18n.t("session.userMissing", { ns: "api" }) };
-  }
-  if (image && !image.type.startsWith("image/")) {
-    return { ok: false, error: i18n.t("profile.photoMustBeImage", { ns: "api" }) };
   }
 
   const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
@@ -46,14 +44,14 @@ export async function updateProfileRequest({
     if (!response.ok) {
       return {
         ok: false,
-        error: responseData.message || i18n.t("profile.updateFailed", { ns: "api" }),
+        error: serverMessage(responseData, i18n.t("profile.updateFailed", { ns: "api" })),
       };
     }
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : i18n.t("profile.updateFailed", { ns: "api" }),
+      error: thrownMessage(err, i18n.t("profile.updateFailed", { ns: "api" })),
     };
   }
 }
@@ -95,14 +93,14 @@ export async function changePasswordRequest({
     if (!response.ok) {
       return {
         ok: false,
-        error: responseData.message || i18n.t("profile.passwordUpdateFailed", { ns: "api" }),
+        error: serverMessage(responseData, i18n.t("profile.passwordUpdateFailed", { ns: "api" })),
       };
     }
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : i18n.t("profile.passwordUpdateFailed", { ns: "api" }),
+      error: thrownMessage(err, i18n.t("profile.passwordUpdateFailed", { ns: "api" })),
     };
   }
 }

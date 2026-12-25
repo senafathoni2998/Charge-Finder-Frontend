@@ -23,7 +23,14 @@ export async function createUserRequest(
   },
   fallbackError = i18n.t("users.addFailed", { ns: "api" }),
 ): Promise<CreateUserResult> {
-  const result = await createUser({ name, email, role, password, region });
+  const result = await createUser({
+    name,
+    email,
+    role,
+    password,
+    // It may be left out, but the server refuses an empty one.
+    region: region || undefined,
+  });
   if (!result.ok) {
     return { ok: false, error: result.error || fallbackError };
   }

@@ -1,7 +1,4 @@
 {
-  "appBar": {
-    "tagline": "Temukan pengisi daya yang kompatibel lebih cepat"
-  },
   "heading": {
     "title": "Selamat datang kembali",
     "subtitle": "Masuk untuk mengakses profil mobil dan tiket Anda."
@@ -13,27 +10,23 @@
     },
     "password": {
       "label": "Kata sandi",
-      "placeholder": "Masukkan kata sandi Anda",
-      "show": "Tampilkan kata sandi",
-      "hide": "Sembunyikan kata sandi"
+      "placeholder": "Masukkan kata sandi Anda"
     }
   },
   "actions": {
     "forgotPassword": "Lupa kata sandi?",
-    "rememberMe": "Ingat saya",
+    "rememberMe": "Ingat email saya",
     "signIn": "Masuk",
-    "signingIn": "Sedang masuk"
+    "signingIn": "Sedang masuk…"
   },
   "signup": {
     "prompt": "Baru di sini?",
     "cta": "Buat akun"
   },
   "terms": "Dengan masuk, Anda menyetujui Ketentuan dan Privasi demo.",
-  "toast": {
-    "forgotPassword": "Reset kata sandi belum tersedia — sedang kami kerjakan."
-  },
   "errors": {
     "backendNotConfigured": "URL backend belum dikonfigurasi.",
     "loginFailed": "Gagal masuk."
-  }
+  },
+  "resetUnavailable": "Reset kata sandi belum tersedia. Kami sedang mengerjakannya."
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { fetchTicketQuote, type TicketQuote } from "../../../api/tickets";
 
@@ -19,15 +19,15 @@ const QUOTE_DEBOUNCE_MS = 350;
 
 type UseTicketQuoteArgs = {
   stationId: string | null | undefined;
+  /** Nothing is asked for a size that cannot be sold: 0, less than that, or NaN. */
   ticketKwh: number;
   chargingSpeed?: string | null;
-  /** Skip fetching entirely — e.g. before the station has loaded. */
-  enabled?: boolean;
 };
 
-export type UseTicketQuoteResult = {
+type Answer = {
+  /** The request this answers. */
+  request: string;
   quote: TicketQuote | null;
-  loading: boolean;
   error: string | null;
 };
 
@@ -35,29 +35,17 @@ export const useTicketQuote = ({
   stationId,
   ticketKwh,
   chargingSpeed,
-  enabled = true,
-}: UseTicketQuoteArgs): UseTicketQuoteResult => {
-  const [quote, setQuote] = useState<TicketQuote | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Monotonic token: an older in-flight response must never overwrite a newer
-  // one, which an abort alone does not guarantee (a request can complete just
-  // before its signal fires).
-  const requestIdRef = useRef(0);
+}: UseTicketQuoteArgs) => {
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const request =
+    stationId && ticketKwh > 0
+      ? `${stationId}/${ticketKwh}/${chargingSpeed}/${attempt}`
+      : null;
 
   useEffect(() => {
-    if (!enabled || !stationId || !Number.isFinite(ticketKwh) || ticketKwh <= 0) {
-      setQuote(null);
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    const requestId = ++requestIdRef.current;
+    if (!request || !stationId) return;
     const controller = new AbortController();
-    setLoading(true);
-
     const timer = setTimeout(async () => {
       const result = await fetchTicketQuote({
         stationId,
@@ -65,26 +53,30 @@ export const useTicketQuote = ({
         chargingSpeed,
         signal: controller.signal,
       });
-
-      if (requestId !== requestIdRef.current) return;
-
-      setLoading(false);
-      if (result.ok) {
-        setQuote(result.quote ?? null);
-        setError(null);
-        return;
-      }
-      // Keep the last good quote on screen rather than blanking the price: a
-      // stale-but-labelled figure is more useful than an em dash, and the user
-      // cannot act on it without a fresh request anyway.
-      setError(result.error ?? null);
+      if (controller.signal.aborted) return;
+      setAnswer({
+        request,
+        quote: result.ok ? (result.quote ?? null) : null,
+        error: result.ok ? null : (result.error ?? ""),
+      });
     }, QUOTE_DEBOUNCE_MS);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [stationId, ticketKwh, chargingSpeed, enabled]);
+  }, [request, stationId, ticketKwh, chargingSpeed]);
 
-  return { quote, loading, error };
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+
+  // The price of another amount is not a price for this one.
+  const current = request && answer?.request === request ? answer : null;
+
+  return {
+    quote: current?.quote ?? null,
+    loading: request !== null && !current,
+    error: current?.error ?? null,
+    /** Asks for the same quote again. */
+    retry,
+  };
 };

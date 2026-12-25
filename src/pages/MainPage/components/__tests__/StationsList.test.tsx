@@ -119,7 +119,7 @@ describe('StationsList', () => {
 
         expect(screen.getByText('No stations match your filters.')).toBeInTheDocument();
         expect(
-            screen.getByText('Try increasing distance, clearing connector, or lowering the minimum kW.')
+            screen.getByText('Try other words or a wider distance, or clear the filters.')
         ).toBeInTheDocument();
     });
 
@@ -213,5 +213,16 @@ describe('StationsList', () => {
 
         const focusButtons = getAllByText('Focus');
         expect(focusButtons.length).toBe(2);
+    });
+
+    // Every pan of the map starts a new request. Swapping the whole list for grey
+    // boxes each time made it impossible to read while exploring.
+    it('keeps the current results on screen while newer ones load', () => {
+        render(
+            <StationsList stations={mockStations} loading selectedId={null} onFocusStation={vi.fn()} />
+        );
+        expect(screen.getByTestId('station-card-station-1')).toBeInTheDocument();
+        expect(screen.queryByTestId('stations-loading')).not.toBeInTheDocument();
+        expect(screen.getByText('2')).toBeInTheDocument();
     });
 });

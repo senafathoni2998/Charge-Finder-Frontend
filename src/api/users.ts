@@ -1,9 +1,14 @@
 import i18n from "../i18n";
 import { apiRequest } from "./client";
 
+// The most the server gives at once. Without a limit it stops at 100.
+const MAX_USERS = 500;
+
 type FetchUsersResult = {
   ok: boolean;
   users: unknown[];
+  /** How many there are, which can be more than the list holds. */
+  total: number;
   error?: string;
 };
 
@@ -43,16 +48,19 @@ type PatchUserPayload = {
 export const fetchUsers = async (
   signal?: AbortSignal
 ): Promise<FetchUsersResult> => {
-  const res = await apiRequest<{ users?: unknown[] }>("/admin/users", {
-    method: "GET",
-    signal,
-    fallbackError: i18n.t("users.loadFailed", { ns: "api" }),
-  });
+  const res = await apiRequest<{ users?: unknown[]; total?: number }>(
+    `/admin/users?limit=${MAX_USERS}`,
+    {
+      method: "GET",
+      signal,
+      fallbackError: i18n.t("users.loadFailed", { ns: "api" }),
+    }
+  );
   if (!res.ok) {
-    return { ok: false, users: [], error: res.error };
+    return { ok: false, users: [], total: 0, error: res.error };
   }
   const users = Array.isArray(res.data?.users) ? res.data.users : [];
-  return { ok: true, users };
+  return { ok: true, users, total: res.data?.total ?? users.length };
 };
 
 // Updates a user using admin credentials.

@@ -1,274 +1,156 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { Provider } from 'react-redux';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
-import ProfilePage from '../index';
-import type { ProfileLoaderData } from '../types';
-import * as profileStorage from '../profileStorage';
-import appReducer from '../../../features/app/appSlice';
+import { Provider } from 'react-redux';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import authReducer from '../../../features/auth/authSlice';
 
-// Stable mock data for React Router hooks
-const mockLoaderData = { user: null, vehicles: [] as any[], activeCarId: null as string | null };
-
-// Mock React Router hooks
-vi.mock('react-router', async () => {
-    const actual = await vi.importActual<typeof import('react-router')>('react-router');
-    return {
-        ...actual,
-        useLoaderData: vi.fn(() => mockLoaderData),
-        useActionData: vi.fn(() => undefined),
-        useNavigate: vi.fn(() => vi.fn()),
-    };
-});
-
-// Mock API calls
-vi.mock('../../api/vehicles', () => ({
-    fetchVehicleById: vi.fn(() => Promise.resolve({ ok: true, vehicle: null })),
+const updateProfileRequest = vi.fn();
+const changePasswordRequest = vi.fn();
+vi.mock('../profileRequests', () => ({
+    updateProfileRequest: (...args: unknown[]) => updateProfileRequest(...args),
+    changePasswordRequest: (...args: unknown[]) => changePasswordRequest(...args),
 }));
-
-vi.mock('../../api/chargingHistory', () => ({
-    fetchChargingHistory: vi.fn(() => Promise.resolve({ ok: true, history: [] })),
+vi.mock('../../../api/vehicles', () => ({
+    fetchMyVehicles: vi.fn(async () => ({
+        ok: true,
+        vehicles: [{ id: 'car-1', name: 'Tesla', connector_type: ['CCS2'], active: true }],
+    })),
 }));
-
-vi.mock('../vehicleRequests', () => ({
-    deleteVehicleRequest: vi.fn(() => Promise.resolve({ ok: true })),
-    setActiveVehicleRequest: vi.fn(() => Promise.resolve({ ok: true })),
+vi.mock('../../../api/reservations', () => ({
+    fetchMyReservations: vi.fn(async () => ({ ok: true, reservations: [] })),
+    cancelReservation: vi.fn(),
 }));
-
-// Mock utilities
-vi.mock('../../utils/validate', () => ({
-    passwordIssue: vi.fn(() => null),
-    strengthLabel: vi.fn(() => ({ label: 'Strong', tone: 'strong' as const })),
+vi.mock('../../../api/chargingHistory', () => ({
+    fetchChargingHistory: vi.fn(async () => ({ ok: true, history: [] })),
 }));
+const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
+vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));
 
-vi.mock('../profileStorage', () => ({
-    persistProfileToStorage: vi.fn(),
-    persistCarsToStorage: vi.fn(),
-}));
+import ProfilePage from '../index';
 
-// Mock child components
-vi.mock('../components/ProfileOverviewCard', () => ({
-    default: ({ displayName, onEditProfile, onChangePassword }: any) => (
-        <div data-testid="profile-overview-card">
-            <div>Name: {displayName}</div>
-            <button onClick={onEditProfile}>Edit Profile</button>
-            <button onClick={onChangePassword}>Change Password</button>
-        </div>
-    ),
-}));
+let image: string | null;
 
-vi.mock('../components/CarsCard', () => ({
-    default: ({ cars, onAddCar, onSetActive, onRemove, onEdit }: any) => (
-        <div data-testid="cars-card">
-            <div>Cars: {cars.length}</div>
-            <button onClick={onAddCar}>Add Car</button>
-            <button onClick={() => onSetActive('car-1')}>Set Active</button>
-            <button onClick={() => onRemove('car-1')}>Remove Car</button>
-            <button onClick={() => onEdit('car-1')}>Edit Car</button>
-        </div>
-    ),
-}));
-
-vi.mock('../components/ChargingHistoryCard', () => ({
-    default: () => <div data-testid="charging-history-card">Charging History</div>,
-}));
-
-vi.mock('../components/EditProfileDialog', () => ({
-    default: ({ open, onClose }: any) =>
-        open ? <div data-testid="edit-profile-dialog">Edit Dialog <button onClick={onClose}>Close</button></div> : null,
-}));
-
-vi.mock('../components/ChangePasswordDialog', () => ({
-    default: ({ open, onClose }: any) =>
-        open ? <div data-testid="change-password-dialog">Password Dialog <button onClick={onClose}>Close</button></div> : null,
-}));
-
-// Helper function to create a test store with actual reducers
-function createTestStore() {
-    return configureStore({
-        reducer: {
-            app: appReducer,
-            auth: authReducer,
-        },
+const show = async (auth: { name?: string | null; region?: string | null } = {}) => {
+    const store = configureStore({
+        reducer: { auth: authReducer },
         preloadedState: {
-            app: {
-                isSidebarOpen: false,
-                isMdMode: false,
-            },
             auth: {
                 isAuthenticated: true,
-                email: 'test@example.com',
-                userId: 'user-123',
-                name: 'Test User',
-                region: 'Jakarta',
+                email: 'sari@mail.test',
+                userId: 'u1',
+                name: 'Sari',
+                region: null,
                 role: null,
                 cars: [],
                 activeCarId: null,
+                ...auth,
             },
         },
     });
-}
+    const router = createMemoryRouter(
+        [{ path: '/profile', Component: ProfilePage, loader: () => ({ user: { image } }) }],
+        { initialEntries: ['/profile'], hydrationData: { loaderData: {} } }
+    );
+    render(
+        <Provider store={store}>
+            <RouterProvider router={router} />
+        </Provider>
+    );
+    // The first render in a run also loads everything it needs.
+    await screen.findByText('Tesla', {}, { timeout: 5000 });
+    return store;
+};
 
 describe('ProfilePage', () => {
-    let store: ReturnType<typeof createTestStore>;
-
     beforeEach(() => {
         vi.clearAllMocks();
-        store = createTestStore();
+        window.localStorage.clear();
+        image = null;
+        URL.createObjectURL = vi.fn(() => 'blob:preview');
+        URL.revokeObjectURL = vi.fn();
     });
 
-    it('should render without crashing', () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        expect(screen.getByTestId('profile-overview-card')).toBeInTheDocument();
-        expect(screen.getByTestId('cars-card')).toBeInTheDocument();
-        expect(screen.getByTestId('charging-history-card')).toBeInTheDocument();
+    // Signing out came first and the car last, a whole screen further down.
+    it('puts the cars and the charging before the account settings', async () => {
+        await show();
+        expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+            'Sari',
+            'Your cars',
+            'Reservations',
+            'Charging history',
+            'Account',
+        ]);
     });
 
-    it('should render the profile header', () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        expect(screen.getByText('Profile')).toBeInTheDocument();
-        expect(screen.getByText('Manage your account and charging preferences')).toBeInTheDocument();
+    it('falls back to the address when there is no name', async () => {
+        await show({ name: null });
+        expect(screen.getByRole('heading', { level: 1, name: 'sari' })).toBeInTheDocument();
     });
 
-    it('should open edit profile dialog when button is clicked', async () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        const editButton = screen.getByText('Edit Profile');
-        editButton.click();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('edit-profile-dialog')).toBeInTheDocument();
+    it('saves the profile and shows the new name and photo at once', async () => {
+        updateProfileRequest.mockResolvedValue({ ok: true });
+        const store = await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Edit profile' });
+        // No region was ever given, so none is filled in.
+        expect(within(dialog).getByLabelText('Region')).toHaveValue('');
+        fireEvent.change(within(dialog).getByLabelText(/Full name/), {
+            target: { value: 'Sari Dewi' },
         });
-    });
-
-    it('should open change password dialog when button is clicked', async () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        const changePasswordButton = screen.getByText('Change Password');
-        changePasswordButton.click();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('change-password-dialog')).toBeInTheDocument();
+        fireEvent.change(within(dialog).getByLabelText('Profile photo (optional)'), {
+            target: { files: [new File(['x'], 'IMG_1.heic')] },
         });
-    });
+        await waitFor(() => expect(dialog.querySelector('img')).toBeInTheDocument());
 
-    it('should close edit profile dialog when close is clicked', async () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        // Open dialog
-        const editButton = screen.getByText('Edit Profile');
-        editButton.click();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('edit-profile-dialog')).toBeInTheDocument();
+        image = 'https://x.test/new.jpg';
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(updateProfileRequest).toHaveBeenCalledWith({
+            userId: 'u1',
+            name: 'Sari Dewi',
+            region: '',
+            image: photo,
         });
+        expect(screen.getByRole('heading', { level: 1, name: 'Sari Dewi' })).toBeInTheDocument();
+        expect(store.getState().auth.name).toBe('Sari Dewi');
+        // It took a reload of the page to see it.
+        await waitFor(() =>
+            expect(document.querySelector('img')).toHaveAttribute('src', 'https://x.test/new.jpg')
+        );
+    });
 
-        // Close dialog
-        const closeButton = screen.getByText('Close');
-        closeButton.click();
+    it('keeps the form open when saving fails, and forgets the error afterwards', async () => {
+        updateProfileRequest.mockResolvedValue({ ok: false, error: 'No connection.' });
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }));
+        expect(await screen.findByText('No connection.')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-        await waitFor(() => {
-            expect(screen.queryByTestId('edit-profile-dialog')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+        await screen.findByRole('dialog', { name: 'Change password' });
+        expect(screen.queryByText('No connection.')).not.toBeInTheDocument();
+    });
+
+    it('says that the password was changed', async () => {
+        changePasswordRequest.mockResolvedValue({ ok: true });
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Change password' });
+        const type = (label: string, value: string) =>
+            fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+        type('Current password', 'old-one-1');
+        type('New password', 'new-one-1');
+        type('Confirm new password', 'new-one-1');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Update password' }));
+        expect(await screen.findByText('Password updated.')).toBeInTheDocument();
+        await act(async () => {});
+        expect(changePasswordRequest).toHaveBeenCalledWith({
+            userId: 'u1',
+            currentPassword: 'old-one-1',
+            newPassword: 'new-one-1',
         });
-    });
-
-    it('should close change password dialog when close is clicked', async () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        // Open dialog
-        const changePasswordButton = screen.getByText('Change Password');
-        changePasswordButton.click();
-
-        await waitFor(() => {
-            expect(screen.getByTestId('change-password-dialog')).toBeInTheDocument();
-        });
-
-        // Close dialog
-        const closeButton = screen.getByText('Close');
-        closeButton.click();
-
-        await waitFor(() => {
-            expect(screen.queryByTestId('change-password-dialog')).not.toBeInTheDocument();
-        });
-    });
-
-    it('should call onAddCar when Add Car button is clicked', () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        const addButton = screen.getByText('Add Car');
-        addButton.click();
-
-        // The button should be clickable without error
-        expect(addButton).toBeInTheDocument();
-    });
-
-    it('should display user info in profile card', () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        expect(screen.getByText('Name: Test User')).toBeInTheDocument();
-    });
-
-    it('should render cars card with cars count', () => {
-        render(
-            <Provider store={store}>
-                <MemoryRouter>
-                    <ProfilePage />
-                </MemoryRouter>
-            </Provider>
-        );
-
-        expect(screen.getByText('Cars: 0')).toBeInTheDocument();
     });
 });

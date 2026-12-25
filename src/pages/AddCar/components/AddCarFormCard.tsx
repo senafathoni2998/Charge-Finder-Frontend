@@ -1,14 +1,14 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Box, Card, CardContent, Divider, Stack, TextField } from "@mui/material";
+import { Box, Card, CardContent, Stack, TextField } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { FormActions } from "../../../components";
 import { UI } from "../../../theme/theme";
 import type { ConnectorType } from "../../../models/model";
 import { carFormSchema, type CarFormValues } from "../../../forms/schemas";
 import { tValidation } from "../../../i18n/validation";
 import ConnectorTypePicker from "./ConnectorTypePicker";
 import PowerSliderField from "./PowerSliderField";
-import AddCarActions from "./AddCarActions";
 
 type AddCarFormCardProps = {
   defaultValues?: Partial<CarFormValues>;
@@ -131,19 +131,12 @@ export default function AddCarFormCard({
               sx={inputSx}
             />
 
-            {serverError ? (
-              <Box sx={{ color: "rgba(244,67,54,0.9)", fontSize: 13 }}>
-                {serverError}
-              </Box>
-            ) : null}
-
-            <Divider sx={{ borderColor: UI.border2 }} />
-
-            <AddCarActions
+            <FormActions
+              submitLabel={submitLabel ?? t("actions.saveCar")}
+              submittingLabel={submittingLabel ?? t("actions.saving")}
               isSubmitting={isSubmitting}
+              error={serverError}
               onCancel={onCancel}
-              submitLabel={submitLabel}
-              submittingLabel={submittingLabel}
             />
           </Stack>
         </Box>

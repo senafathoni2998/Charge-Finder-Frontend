@@ -1,45 +1,28 @@
 {
-  "appBar": {
-    "subtitle": "Buat akun Anda"
-  },
   "card": {
     "title": "Buat akun Anda",
-    "subtitle": "Simpan profil mobil Anda dan personalisasi stasiun."
+    "subtitle": "Simpan mobil Anda, pesan slot, dan beli tiket mengisi daya."
   },
   "fields": {
     "name": {
       "label": "Nama",
-      "placeholder": "Nama lengkap Anda",
-      "invalid": "Masukkan nama yang valid."
+      "placeholder": "Nama lengkap Anda"
     },
     "region": {
-      "label": "Wilayah",
-      "placeholder": "Wilayah Anda",
-      "invalid": "Masukkan wilayah yang valid."
+      "label": "Wilayah (opsional)",
+      "placeholder": "mis. Jakarta Selatan"
     },
     "email": {
       "label": "Email",
       "placeholder": "nama@email.com"
     },
     "password": {
-      "label": "Kata sandi",
-      "placeholder": "Minimal 7 karakter",
-      "show": "Tampilkan kata sandi",
-      "hide": "Sembunyikan kata sandi"
+      "label": "Kata sandi"
     },
     "confirm": {
-      "label": "Konfirmasi kata sandi",
-      "placeholder": "Masukkan ulang kata sandi Anda",
-      "show": "Tampilkan konfirmasi kata sandi",
-      "hide": "Sembunyikan konfirmasi kata sandi"
+      "label": "Ulangi kata sandi",
+      "placeholder": "Ketik sekali lagi"
     }
-  },
-  "photo": {
-    "title": "Foto profil (opsional)",
-    "upload": "Unggah foto",
-    "change": "Ganti foto",
-    "hint": "JPG atau PNG disarankan.",
-    "remove": "Hapus"
   },
   "strength": "Kekuatan: {{label}}",
   "strengthLabels": {
@@ -47,9 +30,9 @@
     "ok": "Cukup",
     "strong": "Kuat"
   },
-  "rememberMe": "Ingat saya",
+  "rememberMe": "Ingat email saya",
   "submit": "Buat akun",
-  "submitting": "Membuat",
+  "submitting": "Membuat akun…",
   "haveAccount": "Sudah punya akun?",
   "signIn": "Masuk",
   "terms": "Dengan membuat akun, Anda menyetujui Ketentuan dan Privasi demo."

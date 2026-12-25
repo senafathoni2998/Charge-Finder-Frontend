@@ -3,7 +3,8 @@
     "backendNotConfigured": "URL backend belum dikonfigurasi.",
     "requestFailed": "Permintaan gagal, silakan coba lagi.",
     "timedOut": "Waktu permintaan habis.",
-    "cancelled": "Permintaan dibatalkan."
+    "cancelled": "Permintaan dibatalkan.",
+    "offline": "Tidak ada koneksi. Periksa internet Anda, lalu coba lagi."
   },
   "stations": {
     "loadFailed": "Tidak dapat memuat stasiun.",
@@ -44,7 +45,8 @@
   "geocode": {
     "invalidCoordinates": "Koordinat tidak valid.",
     "resolveFailed": "Tidak dapat menemukan alamat.",
-    "noAddress": "Alamat tidak ditemukan."
+    "noAddress": "Alamat tidak ditemukan.",
+    "searchFailed": "Pencarian gagal. Coba lagi, atau pilih tempatnya di peta."
   },
   "tickets": {
     "requestFailed": "Tidak dapat meminta tiket.",
@@ -61,14 +63,12 @@
   },
   "vehicles": {
     "missing": "Kendaraan tidak ada.",
-    "loadFailed": "Tidak dapat memuat kendaraan.",
-    "notFound": "Kendaraan tidak ditemukan."
+    "loadFailed": "Tidak dapat memuat kendaraan."
   },
   "session": {
     "userMissing": "Sesi pengguna tidak ditemukan."
   },
   "profile": {
-    "photoMustBeImage": "Foto profil harus berupa berkas gambar.",
     "updateFailed": "Tidak dapat memperbarui profil.",
     "passwordUpdateFailed": "Gagal memperbarui kata sandi."
   },
@@ -84,7 +84,7 @@
     "signupFailed": "Gagal mendaftar."
   },
   "reservations": {
-    "loadFailed": "Gagal memuat reservasi kamu.",
+    "loadFailed": "Gagal memuat reservasi Anda.",
     "createFailed": "Gagal membuat reservasi itu.",
     "cancelFailed": "Gagal membatalkan reservasi itu.",
     "availabilityFailed": "Gagal memeriksa ketersediaan untuk rentang waktu itu.",

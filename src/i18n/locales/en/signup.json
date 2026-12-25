@@ -1,45 +1,28 @@
 {
-  "appBar": {
-    "subtitle": "Create your account"
-  },
   "card": {
     "title": "Create your account",
-    "subtitle": "Save your car profile and personalize stations."
+    "subtitle": "Save your cars, book a slot and buy charging tickets."
   },
   "fields": {
     "name": {
       "label": "Name",
-      "placeholder": "Your full name",
-      "invalid": "Please enter a valid name."
+      "placeholder": "Your full name"
     },
     "region": {
-      "label": "Region",
-      "placeholder": "Your Region",
-      "invalid": "Please enter a valid region."
+      "label": "Region (optional)",
+      "placeholder": "e.g. South Jakarta"
     },
     "email": {
       "label": "Email",
       "placeholder": "name@email.com"
     },
     "password": {
-      "label": "Password",
-      "placeholder": "At least 7 characters",
-      "show": "Show password",
-      "hide": "Hide password"
+      "label": "Password"
     },
     "confirm": {
       "label": "Confirm password",
-      "placeholder": "Re-enter your password",
-      "show": "Show confirm password",
-      "hide": "Hide confirm password"
+      "placeholder": "Re-enter your password"
     }
-  },
-  "photo": {
-    "title": "Profile photo (optional)",
-    "upload": "Upload photo",
-    "change": "Change photo",
-    "hint": "JPG or PNG recommended.",
-    "remove": "Remove"
   },
   "strength": "Strength: {{label}}",
   "strengthLabels": {
@@ -47,9 +30,9 @@
     "ok": "Okay",
     "strong": "Strong"
   },
-  "rememberMe": "Remember me",
+  "rememberMe": "Remember my email",
   "submit": "Create account",
-  "submitting": "Creating",
+  "submitting": "Creating account…",
   "haveAccount": "Already have an account?",
   "signIn": "Sign in",
   "terms": "By creating an account, you agree to the demo Terms and Privacy."

@@ -1,6 +1,7 @@
 import { Alert, Snackbar } from "@mui/material";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
 import { useTranslation } from "react-i18next";
+import { formatTimeAgo } from "../utils/time";
 
 type OfflineBannerProps = {
   /** Current browser connectivity (navigator.onLine). */
@@ -12,8 +13,8 @@ type OfflineBannerProps = {
 };
 
 // Persistent, non-blocking banner shown while the user is offline and/or the map
-// is showing last-known (cached) stations. Anchored below the app bar so it never
-// covers the toolbar controls.
+// is showing last-known (cached) stations. Anchored below the app bar, and on a
+// phone below the search bar too, so it never covers the controls.
 export default function OfflineBanner({
   isOnline,
   usingCachedData,
@@ -24,33 +25,18 @@ export default function OfflineBanner({
   const shouldShow = !isOnline || usingCachedData;
   if (!shouldShow) return null;
 
-  const minutesAgo =
-    typeof savedAt === "number" && Number.isFinite(savedAt)
-      ? Math.max(1, Math.round((Date.now() - savedAt) / 60000))
-      : null;
-
-  let severity: "warning" | "info";
-  let message: string;
-  if (!isOnline) {
-    severity = "warning";
-    message =
-      minutesAgo !== null
-        ? t("offline.offlineCached", { minutes: minutesAgo })
-        : t("offline.offline");
-  } else {
-    // Online, but the last fetch failed and we fell back to cached data.
-    severity = "info";
-    message =
-      minutesAgo !== null
-        ? t("offline.cached", { minutes: minutesAgo })
-        : t("offline.offline");
-  }
+  const time = formatTimeAgo(savedAt);
+  const severity = isOnline ? "info" : "warning";
+  // Online with cached data means the last request failed.
+  const message = !time
+    ? t("offline.offline")
+    : t(isOnline ? "offline.cached" : "offline.offlineCached", { time });
 
   return (
     <Snackbar
       open
       anchorOrigin={{ vertical: "top", horizontal: "center" }}
-      sx={{ top: { xs: 72, sm: 76 } }}
+      sx={{ top: { xs: 172, md: 76 } }}
     >
       <Alert
         severity={severity}

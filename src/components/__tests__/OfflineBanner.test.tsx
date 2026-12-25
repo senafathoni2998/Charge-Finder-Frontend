@@ -32,4 +32,13 @@ describe("OfflineBanner", () => {
     expect(alert).toHaveTextContent(/network unavailable/i);
     expect(alert).toHaveTextContent(/3 min ago/i);
   });
+
+  // "saved 300 min ago" makes the reader do the arithmetic.
+  it("switches to hours once minutes stop being useful", () => {
+    const savedAt = Date.now() - 5 * 60 * 60 * 1000;
+    render(
+      <OfflineBanner isOnline={false} usingCachedData savedAt={savedAt} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(/5 hours ago/i);
+  });
 });

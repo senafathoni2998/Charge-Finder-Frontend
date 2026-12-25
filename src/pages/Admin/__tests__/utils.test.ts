@@ -1,20 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { TFunction } from 'i18next';
-import { normalizeAdminUser, nextStatusForUser, userActionLabel, statusChipStyles, roleChipStyles, userStatusChipStyles } from '../utils';
+import { normalizeAdminUser } from '../utils';
 
-// Mock time utility if needed, but integration is fine for simple helpers.
-// If normalizeAdminUser depends on it for lastActive formatting.
-
-// Fake translator that maps the admin action keys back to their English label
-// and echoes any other key, so the display-string helpers stay testable.
-const t = ((key: string) => {
-    const map: Record<string, string> = {
-        'users.actions.suspend': 'Suspend',
-        'users.actions.activate': 'Activate',
-        'users.actions.approve': 'Approve',
-    };
-    return map[key] ?? key;
-}) as unknown as TFunction;
+const t = ((key: string) => key) as unknown as TFunction;
 
 describe('Admin utils', () => {
     describe('normalizeAdminUser', () => {
@@ -31,7 +19,6 @@ describe('Admin utils', () => {
                 name: 'Test User',
                 role: 'ADMIN',
                 status: 'ACTIVE',
-                lastActive: new Date().toISOString()
             };
             
             const result = normalizeAdminUser(t, input);
@@ -59,30 +46,6 @@ describe('Admin utils', () => {
             expect(result?.id).toBe('u2');
             expect(result?.role).toBe('user');
             expect(result?.status).toBe('active');
-        });
-    });
-
-    describe('nextStatusForUser', () => {
-        it('should toggle status', () => {
-            expect(nextStatusForUser('active')).toBe('suspended');
-            expect(nextStatusForUser('suspended')).toBe('active');
-            expect(nextStatusForUser('pending')).toBe('active'); // Default fallback?
-        });
-    });
-
-    describe('userActionLabel', () => {
-        it('should return correct label', () => {
-            expect(userActionLabel(t, 'active')).toBe('Suspend');
-            expect(userActionLabel(t, 'suspended')).toBe('Activate');
-            expect(userActionLabel(t, 'pending')).toBe('Approve');
-        });
-    });
-    
-    describe('styles', () => {
-        it('should return objects for styles', () => {
-            expect(statusChipStyles('AVAILABLE')).toHaveProperty('color');
-            expect(roleChipStyles('admin')).toHaveProperty('color');
-            expect(userStatusChipStyles('active')).toHaveProperty('color');
         });
     });
 });

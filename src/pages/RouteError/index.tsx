@@ -1,125 +1,38 @@
-import { Box, Button, Card, CardContent, Stack, Typography } from "@mui/material";
+import { Button } from "@mui/material";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
-import {
-  isRouteErrorResponse,
-  useLocation,
-  useNavigate,
-  useRouteError,
-} from "react-router";
+import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../theme/theme";
+import { ProblemPage } from "../../components";
 
-// Route error boundary that renders helpful feedback for failed routes.
+/**
+ * For a page that broke, or whose code could not be fetched: without a connection, or
+ * in a tab that was open while a new version went live. Loading it again helps then.
+ */
 export default function RouteErrorPage() {
   const error = useRouteError();
-  const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation("routeError");
-
-  // Navigates back to the last page.
-  const handleGoBack = () => {
-    navigate(-1);
-  };
-
-  // Navigates to the app homepage.
-  const handleGoHome = () => {
-    navigate("/", { replace: true });
-  };
-
-  const title = t("title");
-  let message = t("defaultMessage");
-  let statusLabel: string | null = null;
-
-  if (isRouteErrorResponse(error)) {
-    statusLabel = `${error.status} ${error.statusText}`;
-    if (typeof error.data === "string") {
-      message = error.data;
-    } else if (error.data && typeof error.data === "object") {
-      const data = error.data as { message?: string };
-      if (data.message) message = data.message;
-    }
-  } else if (error instanceof Error) {
-    message = error.message || message;
-  }
+  const detail = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`
+    : error instanceof Error
+      ? error.message
+      : "";
 
   return (
-    <Box
-      sx={{
-        minHeight: "calc(100dvh - 64px)",
-        backgroundColor: UI.bg,
-        px: { xs: 2, md: 3 },
-        py: { xs: 3, md: 5 },
-      }}
+    <ProblemPage
+      icon={<ErrorOutlineIcon />}
+      title={t("title")}
+      description={t("description")}
+      detail={detail ? t("detail", { detail }) : undefined}
     >
-      <Box sx={{ maxWidth: 720, mx: "auto" }}>
-        <Card
-          variant="outlined"
-          sx={{
-            borderRadius: 5,
-            borderColor: UI.border2,
-            background: UI.surface,
-            boxShadow: UI.shadow,
-            overflow: "hidden",
-          }}
-        >
-          <Box sx={{ height: 6, background: UI.brandGradStrong }} />
-          <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
-            <Stack spacing={2}>
-              <Box
-                sx={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 3,
-                  display: "grid",
-                  placeItems: "center",
-                  background: "rgba(244,67,54,0.12)",
-                  color: "rgba(244,67,54,0.9)",
-                }}
-              >
-                <ErrorOutlineIcon />
-              </Box>
-              <Typography sx={{ fontWeight: 900, fontSize: 28, color: UI.text }}>
-                {title}
-              </Typography>
-              {statusLabel ? (
-                <Typography sx={{ color: UI.text3, fontSize: 13 }}>
-                  {t("status", { status: statusLabel })}
-                </Typography>
-              ) : null}
-              <Typography sx={{ color: UI.text2 }}>{message}</Typography>
-              <Typography sx={{ color: UI.text3, fontSize: 13 }}>
-                {t("path", { path: location.pathname })}
-              </Typography>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-                <Button
-                  variant="contained"
-                  onClick={handleGoHome}
-                  sx={{
-                    textTransform: "none",
-                    borderRadius: 3,
-                    background: UI.brandGrad,
-                    boxShadow: "0 12px 24px rgba(124,92,255,0.2)",
-                  }}
-                >
-                  {t("goHome")}
-                </Button>
-                <Button
-                  variant="outlined"
-                  onClick={handleGoBack}
-                  sx={{
-                    textTransform: "none",
-                    borderRadius: 3,
-                    borderColor: UI.border,
-                    color: UI.text,
-                  }}
-                >
-                  {t("goBack")}
-                </Button>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Box>
-    </Box>
+      <Button variant="contained" onClick={() => navigate(0)}>
+        {t("retry")}
+      </Button>
+      {/* Loads the whole app again. The router remembers which page failed, so that one
+          would still be broken for somebody who came back to it from the map. */}
+      <Button variant="outlined" href="/">
+        {t("backToMap")}
+      </Button>
+    </ProblemPage>
   );
 }

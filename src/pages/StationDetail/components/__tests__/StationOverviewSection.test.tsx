@@ -1,192 +1,130 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { makeCar, makeStation } from '../../__tests__/fixtures';
 import StationOverviewSection from '../StationOverviewSection';
-import type { Station } from '../../../types';
-import type { UserCar } from '../../../../features/auth/authSlice';
 
-// Mock dependencies
-vi.mock('../SectionCard', () => ({
-    default: ({ title, subtitle, right, children }: any) => (
-        <div>
-            <h2>{title}</h2>
-            <p>{subtitle}</p>
-            <div data-testid="right-element">{right}</div>
-            {children}
-        </div>
-    ),
-}));
-
-vi.mock('../../../MainPage/components/StatusChip', () => ({
-    default: () => <span>Chip Status</span>,
-}));
-
-vi.mock('../MiniPhoto', () => ({
-    default: ({ label }: { label: string }) => (
-        <div data-testid={`photo-${label}`}>{label}</div>
-    ),
-}));
-
-vi.mock('../../../../utils/time', () => ({
-    minutesAgo: () => 15,
-}));
+const setup = (over: Partial<ComponentProps<typeof StationOverviewSection>> = {}) => {
+    const props = {
+        station: makeStation(),
+        isChargingHere: false,
+        cars: [makeCar()],
+        distanceKm: 3.46,
+        onOpenMaps: vi.fn(),
+        onShare: vi.fn(),
+        onReserve: vi.fn(),
+        onReport: vi.fn(),
+        ...over,
+    };
+    render(<StationOverviewSection {...props} />);
+    return props;
+};
 
 describe('StationOverviewSection', () => {
-    const mockStation: Station = {
-        id: '1',
-        name: 'Test Charging Station',
-        lat: 51.5074,
-        lng: -0.1278,
-        address: '123 Test Street, London',
-        connectors: [
-            { type: 'CCS2', powerKW: 50, ports: 4, availablePorts: 2 },
-        ],
-        status: 'AVAILABLE',
-        lastUpdatedISO: '2024-01-01T00:00:00Z',
-        photos: [
-            { label: 'Front view', gradient: 'linear-gradient(45deg, red, blue)' },
-            { label: 'Side view', gradient: 'linear-gradient(45deg, green, yellow)' },
-            { label: 'Connector', gradient: 'linear-gradient(45deg, orange, purple)' },
-        ],
-        pricing: {
-            currency: 'GBP',
-            perKwh: 0.35,
-        },
-        amenities: ['Cafe', 'WiFi'],
-        notes: 'Located near parking entrance',
-    };
+    afterEach(() => vi.unstubAllGlobals());
 
-    const mockActiveCar: UserCar = {
-        id: 'car1',
-        name: 'Tesla Model 3',
-        connectorTypes: ['CCS2', 'Type2'],
-        minKW: 50,
-        batteryCapacity: 75,
-    };
-
-    const mockProps = {
-        loading: false,
-        station: mockStation,
-        activeCar: mockActiveCar,
-        isCompatible: true,
-        distanceKm: 5.2,
-        onReportIssue: vi.fn(),
-    };
-
-    it('should render without crashing', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText('Test Charging Station')).toBeInTheDocument();
+    it('answers the first questions at the top of the page', () => {
+        setup({
+            station: makeStation({
+                ratingAverage: 4.6,
+                ratingCount: 12,
+                trustScore: 92,
+                trustSampleCount: 14,
+            }),
+        });
+        expect(screen.getByRole('heading', { level: 1, name: 'Central Plaza' })).toBeInTheDocument();
+        expect(screen.getByText('Jl. MH Thamrin, Jakarta')).toBeInTheDocument();
+        expect(screen.getByText('Available')).toBeInTheDocument();
+        expect(screen.getByText('7 of 10 ports free')).toBeInTheDocument();
+        expect(screen.getByText(/2,700\/kWh/)).toBeInTheDocument();
+        expect(screen.getByText(/92% works/)).toBeInTheDocument();
+        expect(screen.getByText('3.5 km away')).toBeInTheDocument();
+        expect(screen.getByText('Updated 5 min ago')).toBeInTheDocument();
     });
 
-    it('should render loading state', () => {
-        render(<StationOverviewSection {...mockProps} loading={true} />);
-        expect(screen.getByText('Loading')).toBeInTheDocument();
-        // Should render skeleton loaders instead of actual content
-        expect(document.querySelectorAll('.MuiSkeleton-root').length).toBeGreaterThan(0);
+    // It measured from the middle of Jakarta when the location was unknown.
+    it('leaves the distance out when it is not known', () => {
+        setup({ distanceKm: null });
+        expect(screen.queryByText(/away/)).not.toBeInTheDocument();
     });
 
-    it('should render station name and address', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText('Test Charging Station')).toBeInTheDocument();
-        expect(screen.getByText('123 Test Street, London')).toBeInTheDocument();
+    it('says which cars can plug in here', () => {
+        setup({
+            cars: [makeCar(), makeCar({ id: 'v2', name: 'Leaf', connectorTypes: ['CHAdeMO'] })],
+        });
+        expect(screen.getByText('Fits Ioniq 5')).toBeInTheDocument();
     });
 
-    it('should render status chip', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText('Chip Status')).toBeInTheDocument();
+    it('warns when no car can', () => {
+        setup({ cars: [makeCar({ name: 'Leaf', connectorTypes: ['CHAdeMO'] })] });
+        expect(screen.getByText("Doesn't fit Leaf")).toBeInTheDocument();
     });
 
-    it('should render compatible chip when car is compatible', () => {
-        render(<StationOverviewSection {...mockProps} isCompatible={true} />);
-        expect(screen.getByText('Compatible')).toBeInTheDocument();
+    it('claims nothing about a car whose plugs are unknown', () => {
+        setup({ cars: [makeCar({ connectorTypes: [] })] });
+        expect(screen.queryByText(/fit/i)).not.toBeInTheDocument();
     });
 
-    it('should render not supported chip when car is not compatible', () => {
-        render(<StationOverviewSection {...mockProps} isCompatible={false} />);
-        expect(screen.getByText('Not supported')).toBeInTheDocument();
+    // Every station came with gradient blocks labelled as if they were photos.
+    it('shows a photo only when there is one', () => {
+        setup({
+            station: makeStation({ photos: [{ label: 'Entrance', gradient: 'red' }] }),
+        });
+        expect(screen.queryByRole('img')).not.toBeInTheDocument();
+        expect(screen.queryByText('Entrance')).not.toBeInTheDocument();
     });
 
-    it('should not render compatibility chip when no active car', () => {
-        render(<StationOverviewSection {...mockProps} activeCar={null} />);
-        expect(screen.queryByText('Compatible')).not.toBeInTheDocument();
-        expect(screen.queryByText('Not supported')).not.toBeInTheDocument();
+    it('shows the uploaded photo', () => {
+        setup({ station: makeStation({ featuredImage: 'https://img.test/a.jpg' }) });
+        expect(screen.getByRole('img', { name: 'Photo of Central Plaza' })).toBeInTheDocument();
     });
 
-    it('should not render compatibility chip when car has no connector types', () => {
-        const carWithoutConnectors: UserCar = {
-            id: 'car1',
-            name: 'Tesla Model 3',
-            connectorTypes: [],
-            minKW: 50,
-            batteryCapacity: 75,
-        };
-        render(<StationOverviewSection {...mockProps} activeCar={carWithoutConnectors} />);
-        expect(screen.queryByText('Compatible')).not.toBeInTheDocument();
+    it('keeps the other actions within reach', () => {
+        const props = setup();
+        fireEvent.click(screen.getByRole('button', { name: 'Directions' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+        for (const handler of [props.onOpenMaps, props.onReserve, props.onReport, props.onShare]) {
+            expect(handler).toHaveBeenCalledTimes(1);
+        }
     });
 
-    it('should render all three photos', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText('Front view')).toBeInTheDocument();
-        expect(screen.getByText('Side view')).toBeInTheDocument();
-        expect(screen.getByText('Connector')).toBeInTheDocument();
+    it('offers visitors only what works without an account', () => {
+        setup({ onReserve: undefined, onReport: undefined });
+        expect(screen.getByRole('button', { name: 'Directions' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Reserve' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument();
     });
 
-    it('should render distance chip', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText('5.2 km away')).toBeInTheDocument();
+    it('copies the coordinates for use in another app', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+        setup();
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Copy coordinates' }));
+        });
+        expect(writeText).toHaveBeenCalledWith('-6.20090, 106.81670');
+        expect(screen.getByText('Copied')).toBeInTheDocument();
     });
 
-    it('should render updated chip', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText(/Updated.*ago/)).toBeInTheDocument();
+    it('shows the notes when there are any', () => {
+        setup({ station: makeStation({ notes: 'Enter through the basement.' }) });
+        expect(screen.getByText('Enter through the basement.')).toBeInTheDocument();
     });
 
-    // The Report control is withdrawn until it has somewhere to send a report.
-    // submitReport was `// Canvas-safe demo: just close and reset.` — the note was
-    // discarded and the dialog closed as if it had been filed. A control that
-    // silently drops a fault report is worse than no control, especially when the
-    // report is about a charger that just stranded someone. Phase 3 wires it to a
-    // real check-in endpoint and it comes back.
-    it('should not offer a report control while reports go nowhere', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(
-            screen.queryByRole('button', { name: 'Report issue' })
-        ).not.toBeInTheDocument();
-    });
-
-    it('should render notes when present', () => {
-        render(<StationOverviewSection {...mockProps} />);
-        expect(screen.getByText('Notes')).toBeInTheDocument();
-        expect(screen.getByText('Located near parking entrance')).toBeInTheDocument();
-    });
-
-    it('should not render notes when absent', () => {
-        const stationWithoutNotes: Station = {
-            ...mockStation,
-            notes: undefined,
-        };
-        render(<StationOverviewSection {...mockProps} station={stationWithoutNotes} />);
-        expect(screen.queryByText('Notes')).not.toBeInTheDocument();
-    });
-
-    it('should render placeholder for missing photos', () => {
-        const stationWithMissingPhotos: Station = {
-            ...mockStation,
-            photos: [
-                { label: 'Front view', gradient: 'linear-gradient(45deg, red, blue)' },
-            ],
-        };
-        render(<StationOverviewSection {...mockProps} station={stationWithMissingPhotos} />);
-        expect(screen.getByText('Front view')).toBeInTheDocument();
-        expect(screen.getAllByText('Photo').length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('should render dash when distanceKm is null', () => {
-        render(<StationOverviewSection {...mockProps} distanceKm={null} />);
-        expect(screen.getByText('—')).toBeInTheDocument();
-    });
-
-    it('should render default title when station is null', () => {
-        render(<StationOverviewSection {...mockProps} station={null} />);
-        expect(screen.getByText('Station')).toBeInTheDocument();
+    it('holds its place while the station loads', () => {
+        const { container } = render(
+            <StationOverviewSection
+                station={null}
+                isChargingHere={false}
+                cars={[]}
+                distanceKm={null}
+                onOpenMaps={vi.fn()}
+                onShare={vi.fn()}
+            />
+        );
+        expect(container.querySelectorAll('.MuiSkeleton-root').length).toBeGreaterThan(0);
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 });

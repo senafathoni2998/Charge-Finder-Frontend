@@ -1,56 +1,67 @@
 {
   "overview": {
-    "loading": "Memuat",
-    "stationFallback": "Stasiun",
-    "photoFallback": "Foto",
-    "featuredAlt": "Gambar utama {{name}}",
-    "compatible": "Kompatibel",
-    "notSupported": "Tidak didukung",
-    "kmAway": "Berjarak {{distance}} km",
-    "updatedAgo": "Diperbarui {{minutes}}m lalu",
-    "reportIssue": "Laporkan masalah",
-    "notes": "Catatan"
+    "featuredAlt": "Foto {{name}}",
+    "fits": "Cocok untuk {{cars}}",
+    "fitsNot": "Tidak cocok untuk {{cars}}",
+    "directions": "Rute",
+    "reserve": "Reservasi",
+    "report": "Laporkan",
+    "share": "Bagikan",
+    "coordinates": "Koordinat",
+    "copyCoordinates": "Salin koordinat",
+    "copied": "Disalin"
+  },
+  "chargePanel": {
+    "title": "Isi daya di sini",
+    "actions": {
+      "checking": "Memeriksa…",
+      "viewCharging": "Lihat pengisian daya",
+      "offline": "Cari stasiun lain",
+      "login": "Masuk untuk mengisi daya",
+      "addCar": "Tambah mobil Anda",
+      "noFit": "Cari stasiun lain",
+      "buy": "Beli tiket",
+      "chargingElsewhere": "Mulai mengisi daya",
+      "wait": "Mulai mengisi daya",
+      "start": "Mulai mengisi daya"
+    },
+    "hints": {
+      "offline": "Stasiun ini sedang nonaktif.",
+      "offlineWithTicket": "Stasiun ini sedang nonaktif. Tiket Anda tetap berlaku.",
+      "addCar": "Beri tahu kami mobil Anda, supaya yang ditawarkan pasti bisa dipakai.",
+      "noFit": "Tidak ada konektor di sini yang cocok untuk mobil Anda.",
+      "buyFull": "Semua port sedang terpakai. Tiket bisa dibeli sekarang dan dipakai begitu ada yang kosong.",
+      "chargingElsewhere": "Mobil Anda masih mengisi daya di stasiun lain. Akhiri sesi itu dulu.",
+      "wait": "Semua port sedang terpakai. Tombol ini aktif begitu ada yang kosong."
+    },
+    "ticket": "Tiket {{kwh}}",
+    "ticketOnly": "Tiket pengisian daya",
+    "anotherTicket": "Tiket lain"
+  },
+  "speeds": {
+    "NORMAL": "Normal",
+    "FAST": "Cepat",
+    "ULTRA_FAST": "Sangat cepat"
   },
   "connectors": {
     "title": "Konektor",
-    "subtitle": "Kompatibilitas + ketersediaan real-time per jenis konektor",
-    "available": "{{available}}/{{total}} tersedia",
-    "freeInUse": "{{free}} kosong · {{inUse}} terpakai",
+    "free": "{{free}} dari {{total}} kosong",
     "full": "Penuh",
-    "live": "Langsung"
+    "live": "Langsung",
+    "fits": "Cocok untuk mobil Anda",
+    "none": "Belum ada data konektor."
   },
   "amenities": {
-    "title": "Fasilitas",
-    "subtitle": "Hal-hal bermanfaat di dekat stasiun ini"
-  },
-  "actionsCard": {
-    "title": "Tindakan",
-    "loginToBuy": "Masuk untuk membeli tiket dan mulai mengisi daya.",
-    "buyToStart": "Beli tiket untuk mulai mengisi daya.",
-    "notCompatible": "Tidak kompatibel dengan jenis konektor mobil Anda.",
-    "checkingStatus": "Memeriksa status…",
-    "openInMaps": "Buka di Google Maps",
-    "chargingStatus": "Status pengisian",
-    "minutesAgoShort": "{{minutes}}m",
-    "busyMessage": "Semua port sedang digunakan. Anda tetap dapat menuju ke sini dan mengantre.",
-    "offlineMessage": "Stasiun ini sedang nonaktif. Gunakan “Buka di Google Maps” untuk alternatif.",
-    "reserve": "Reservasi slot",
-    "checkIn": "Laporkan kondisinya"
+    "title": "Fasilitas"
   },
   "pricing": {
     "title": "Tarif",
-    "subtitle": "Perkiraan info biaya (dapat bervariasi menurut operator)",
-    "checkingStatus": "Memeriksa status…",
     "perKwh": "Per kWh",
+    "fastPerKwh": "Per kWh, cepat",
+    "ultraFastPerKwh": "Per kWh, sangat cepat",
     "perMinute": "Per menit",
     "parking": "Parkir",
-    "quoting": "Menghitung harga…"
-  },
-  "coordinates": {
-    "title": "Koordinat",
-    "subtitle": "Untuk debugging dan navigasi presisi",
-    "latitude": "Lintang",
-    "longitude": "Bujur"
+    "none": "Belum ada tarif untuk stasiun ini."
   },
   "reviews": {
     "title": "Ulasan & rating",
@@ -76,135 +87,119 @@
     "loading": "Memuat...",
     "loadFailed": "Tidak dapat memuat ulasan.",
     "submitFailed": "Tidak dapat mengirim ulasan Anda.",
-    "deleteFailed": "Tidak dapat menghapus ulasan."
+    "deleteFailed": "Tidak dapat menghapus ulasan.",
+    "deleteConfirmTitle": "Hapus ulasan ini?",
+    "deleteConfirmMessage": "Ulasan langsung hilang dari stasiun dan tidak bisa dikembalikan."
   },
-  "paymentDialog": {
-    "title": "Tiket pengisian daya",
-    "chooseMethod": "Pilih metode pembayaran untuk tiket {{amount}} kWh.",
-    "ticketSetup": "Pengaturan tiket",
-    "ticketSizeLabel": "Ukuran tiket (kWh)",
-    "invalidKwh": "Masukkan jumlah kWh yang valid.",
-    "suggested": "Disarankan: {{amount}} kWh",
-    "chargingSpeed": "Kecepatan pengisian",
-    "ticketDetails": "Detail tiket",
-    "ticketSize": "Ukuran tiket",
-    "speed": "Kecepatan",
-    "perKwh": "Per kWh",
+  "ticketDialog": {
+    "titleBuy": "Beli tiket",
+    "titleAnother": "Beli tiket lain",
+    "car": "Mobil",
+    "amount": "Berapa banyak?",
+    "amountLabel": "Energi",
+    "amountInvalid": "Isi angka antara {{min}} dan {{max}} kWh.",
+    "untilFull": "Sampai penuh",
+    "battery": "Baterai sekarang {{percent}}%",
+    "speed": "Kecepatan pengisian",
+    "speedHints": {
+      "NORMAL": "Bisa di semua konektor",
+      "FAST": "Konektor mulai 50 kW",
+      "ULTRA_FAST": "Konektor mulai 120 kW"
+    },
+    "rate": "{{rate}}/kWh",
     "total": "Total",
-    "priceNote": "Harga berdasarkan tarif stasiun.",
-    "paymentMethod": "Metode pembayaran",
-    "processing": "Memproses...",
-    "updatePayment": "Perbarui pembayaran",
-    "buyTicket": "Beli tiket",
-    "speeds": {
-      "normalLabel": "Normal",
-      "normalHelper": "Kecepatan pengisian standar.",
-      "fastLabel": "Cepat",
-      "fastHelper": "Penyaluran daya lebih tinggi.",
-      "ultraLabel": "Sangat cepat",
-      "ultraHelper": "Opsi daya tertinggi."
-    }
+    "calculating": "Menghitung harga…",
+    "retry": "Coba lagi",
+    "buy": "Beli tiket",
+    "buying": "Memproses…",
+    "keepsCurrent": "Tiket ini dipakai lebih dulu. Tiket Anda yang sekarang tetap tersimpan untuk nanti.",
+    "priceFailed": "Harga gagal diambil."
   },
-  "chargingDialog": {
-    "battery": "Baterai {{progress}}%",
-    "delivered": "{{delivered}} / {{ticket}} kWh",
-    "complete": "Pengisian daya selesai.",
-    "estimatedTimeRemaining": "Perkiraan waktu tersisa:",
-    "minShort": "mnt",
-    "ticketId": "ID Tiket",
-    "paidWith": "Dibayar dengan {{method}}",
-    "chargeFinderAccount": "Akun ChargeFinder",
-    "stopConfirmTitle": "Hentikan pengisian daya?",
-    "stopWarning1": "Menghentikan akan mengakhiri sesi ini dan tiket tidak dapat digunakan kembali.",
-    "stopWarning2": "Anda perlu membeli tiket baru untuk mengisi daya lagi.",
-    "keepCharging": "Lanjutkan mengisi daya",
-    "stopCharging": "Hentikan pengisian daya",
-    "titleStopped": "Pengisian daya dihentikan",
-    "titleComplete": "Pengisian daya selesai",
-    "titleInProgress": "Pengisian daya berlangsung",
-    "statusStopped": "Pengisian daya dihentikan. Anda dapat mencabut saat aman.",
-    "statusComplete": "Sesi selesai. Anda dapat mencabut saat aman.",
-    "statusInProgress": "Tetap sambungkan konektor selama kami menyalurkan tiket Anda.",
-    "hide": "Sembunyikan",
+  "startDialog": {
+    "title": "Mulai mengisi daya",
+    "ticket": "Memakai tiket {{kwh}} Anda",
+    "car": "Mobil yang mana?",
+    "battery": "Baterai {{percent}}%",
+    "carCharging": "Sedang mengisi daya",
+    "carNoFit": "Tidak cocok di sini",
+    "connector": "Konektor yang mana?",
+    "connectorFree": "{{power}} kW, {{free}} dari {{total}} kosong",
+    "connectorFull": "{{power}} kW, penuh",
+    "noConnector": "Tidak ada konektor di sini yang bisa memberi kecepatan {{speed}} untuk mobil ini. Beli tiket dengan kecepatan lain.",
+    "notify": "Kabari saya saat baterai mencapai {{percent}}%",
+    "notifyOff": "Kabari saya sebelum selesai",
+    "notifyHint": "Anda selalu dikabari saat pengisian selesai.",
+    "start": "Mulai mengisi daya",
+    "starting": "Memulai…",
+    "plugIn": "Colokkan konektornya dulu sebelum mulai.",
+    "full": "Baterai mobil ini sudah penuh. Kalau dimulai sekarang, sesinya langsung selesai dan tiketnya habis."
+  },
+  "charging": {
+    "title": {
+      "charging": "Sedang mengisi daya",
+      "completed": "Pengisian daya selesai",
+      "cancelled": "Pengisian daya dihentikan",
+      "unknown": "Sesi sudah berakhir"
+    },
+    "message": {
+      "charging": "Biarkan konektor tetap terpasang. Jendela ini boleh ditutup, pengisian tetap berjalan.",
+      "completed": "Konektor sudah bisa dicabut.",
+      "cancelled": "Konektor sudah bisa dicabut. Tiket ini tidak bisa dipakai lagi.",
+      "unknown": "Koneksi sempat putus dan hasilnya belum bisa kami ambil. Lihat riwayat Anda sebentar lagi."
+    },
+    "stale": "Koneksi terputus. Angka ini mungkin sudah lama, kami terus mencoba menyambung lagi.",
+    "battery": "Baterai {{percent}}%",
+    "progress": "Tiket terpakai",
+    "delivered": "{{delivered}} dari {{total}}",
+    "remaining_other": "sekitar {{count}} menit lagi",
+    "announcement": "{{percent}} persen tiket Anda sudah terpakai.",
+    "hide": "Tutup",
+    "stop": "Hentikan pengisian",
     "done": "Selesai",
-    "statusReconnecting": "Koneksi terputus — menyambungkan ulang. Angka di bawah mungkin belum terbaru.",
-    "progressAnnouncement": "Pengisian {{percent}} persen selesai."
-  },
-  "startChargingDialog": {
-    "title": "Pilih konektor",
-    "vehicle": "Kendaraan",
-    "connector": "Konektor",
-    "vehicleCharging": "{{label}} (Mengisi daya)",
-    "allVehiclesCharging": "Semua kendaraan Anda sedang mengisi daya.",
-    "noConnectors": "Tidak ada konektor yang tersedia untuk stasiun ini.",
-    "startCharging": "Mulai mengisi daya",
-    "notifyAt": "Beri tahu saya di % baterai",
-    "notifyAtHint": "Kami akan memberi tahu Anda saat baterai mencapai {{percent}}%.",
-    "notifyAtOff": "Anda tetap akan diberi tahu saat pengisian selesai."
+    "review": "Tulis ulasan",
+    "stopConfirmTitle": "Hentikan pengisian daya?",
+    "stopConfirmMessage": "Sesi ini berakhir, dan sisa tiketnya hangus.",
+    "keepCharging": "Lanjutkan",
+    "stopConfirm": "Hentikan"
   },
   "notify": {
     "completeTitle": "Pengisian selesai",
-    "completeBody": "EV Anda selesai mengisi daya di {{station}}.",
+    "completeBody": "Mobil Anda selesai mengisi daya di {{station}}.",
     "targetTitle": "Baterai di {{percent}}%",
-    "targetBody": "EV Anda mencapai {{percent}}% di {{station}}."
-  },
-  "reportDialog": {
-    "title": "Laporkan masalah",
-    "description": "Bantu tingkatkan kualitas data — laporan Anda akan memperbarui kepercayaan stasiun.",
-    "issueType": "Jenis masalah",
-    "notesLabel": "Catatan (opsional)",
-    "notesPlaceholder": "Contoh: CCS2 #2 tidak berfungsi, kode error 14",
-    "submitReport": "Kirim laporan"
+    "targetBody": "Baterai mobil Anda mencapai {{percent}}% di {{station}}."
   },
   "shareDialog": {
     "title": "Bagikan",
-    "description": "Browser Anda tidak mendukung berbagi bawaan di sini. Salin detailnya secara manual.",
-    "done": "Selesai"
+    "link": "Tautan",
+    "copy": "Salin tautan",
+    "copied": "Tautan disalin",
+    "close": "Tutup"
   },
   "page": {
-    "chargingActionView": "Lihat pengisian daya",
-    "chargingActionStart": "Mulai mengisi daya",
-    "paymentLogin": "Masuk untuk membeli tiket",
-    "paymentChange": "Ubah pembayaran",
-    "paymentBuy": "Beli tiket pengisian daya",
-    "couldNotUpdatePayment": "Tidak dapat memperbarui pembayaran.",
-    "couldNotRequestTicket": "Tidak dapat meminta tiket.",
-    "couldNotStartCharging": "Tidak dapat memulai pengisian daya.",
-    "noConnectorsAvailable": "Tidak ada konektor yang tersedia untuk stasiun ini.",
-    "allVehiclesAlreadyCharging": "Semua kendaraan Anda sudah mengisi daya.",
-    "selectVehicleNotCharging": "Pilih kendaraan yang tidak sedang mengisi daya.",
-    "vehicleAlreadyCharging": "Kendaraan itu sudah mengisi daya.",
-    "couldNotStopCharging": "Tidak dapat menghentikan pengisian daya.",
-    "stationUnavailable": "Stasiun tidak tersedia",
-    "couldNotLoadStation": "Kami tidak dapat memuat stasiun ini saat ini.",
+    "ticketReady": "Tiket Anda siap. Colokkan konektor, lalu mulai mengisi daya.",
+    "couldNotBuy": "Tiket gagal dibeli. Coba lagi.",
+    "couldNotStart": "Pengisian daya gagal dimulai. Coba lagi.",
+    "couldNotStop": "Pengisian daya gagal dihentikan. Coba lagi.",
+    "notFoundTitle": "Stasiun tidak ditemukan",
+    "notFound": "Mungkin sudah dihapus, atau tautannya tidak lengkap.",
+    "loadFailedTitle": "Stasiun ini gagal dimuat",
+    "loadFailed": "Periksa koneksi Anda, lalu coba lagi.",
+    "retry": "Coba lagi",
     "backToMap": "Kembali ke peta"
-  },
-  "stationData": {
-    "missingId": "ID stasiun tidak ada.",
-    "loadFailed": "Tidak dapat memuat data stasiun.",
-    "notFound": "Stasiun tidak ditemukan."
   },
   "constants": {
     "payment": {
       "simulatedLabel": "Pembayaran simulasi",
-      "simulatedHelper": "Tidak ada pembayaran yang ditarik — sesi ini hanya demonstrasi."
-    },
-    "report": {
-      "brokenConnector": "Konektor rusak",
-      "occupied": "Terisi tetapi ditampilkan tersedia",
-      "paymentProblem": "Masalah pembayaran",
-      "stationOffline": "Stasiun nonaktif",
-      "other": "Lainnya"
+      "simulatedHelper": "Tidak ada uang yang ditarik, sesi ini hanya demonstrasi."
     }
   },
   "reserveDialog": {
     "title": "Reservasi slot",
-    "notGuaranteed": "Ini mencatat rencanamu, bukan menahan port-nya. Pengendara lain masih mungkin sedang mengisi saat kamu tiba.",
-    "connector": "KONEKTOR",
+    "notGuaranteed": "Ini mencatat rencana Anda, bukan menahan port-nya. Pengendara lain mungkin masih mengisi saat Anda tiba.",
+    "connector": "Konektor",
     "startTime": "Mulai",
     "duration": "Durasi",
-    "durationOption": "{{minutes}} menit",
-    "vehicle": "Kendaraan",
+    "vehicle": "Mobil",
     "checking": "Memeriksa ketersediaan…",
     "available": "{{available}} dari {{ports}} slot kosong untuk rentang ini.",
     "full": "Tidak ada slot kosong untuk rentang ini. Coba waktu lain.",
@@ -214,15 +209,18 @@
     "errors": {
       "start-invalid": "Pilih waktu mulai.",
       "start-in-past": "Waktu mulai itu sudah lewat.",
-      "start-too-far": "Kamu bisa memesan sampai 7 hari ke depan.",
+      "start-too-far": "Anda bisa memesan sampai 7 hari ke depan.",
       "duration-too-short": "Reservasi minimal 15 menit.",
       "duration-too-long": "Reservasi maksimal 4 jam."
     },
-    "confirmed": "Tereservasi. Bisa kamu lihat di profil."
+    "confirmed": "Reservasi tersimpan. Anda bisa melihatnya di profil.",
+    "minutes_other": "{{count}} menit",
+    "hours_other": "{{count}} jam",
+    "failed": "Reservasi gagal dibuat. Coba lagi."
   },
   "checkInDialog": {
     "title": "Bagaimana kondisinya?",
-    "intro": "Laporanmu membantu pengendara berikutnya tahu kondisi sebenarnya.",
+    "intro": "Laporan Anda membantu pengendara berikutnya. Laporan hanya bisa dikirim dari stasiunnya.",
     "outcome": {
       "working": "Berfungsi baik",
       "occupied": "Semua port terpakai",
@@ -232,10 +230,15 @@
     "connector": "Konektor (opsional)",
     "anyConnector": "Tidak spesifik",
     "note": "Ada lagi? (opsional)",
-    "locationRequired": "Aktifkan lokasi untuk melapor — kami memeriksa kamu memang berada di stasiun.",
+    "locationRequired": "Lokasi Anda tidak bisa dibaca. Izinkan lokasi untuk situs ini, lalu coba lagi.",
     "submit": "Kirim laporan",
     "submitting": "Mengirim…",
     "cancel": "Batal",
-    "thanks": "Terima kasih — itu membantu pengendara berikutnya."
+    "thanks": "Terima kasih, laporan Anda membantu pengendara berikutnya.",
+    "locating": "Memeriksa apakah Anda di stasiun…",
+    "tooFar": "Anda tampaknya {{distance}} dari stasiun ini. Laporan hanya berlaku dari stasiunnya.",
+    "retryLocation": "Periksa lagi",
+    "question": "Apa yang Anda temukan?",
+    "failed": "Laporan gagal dikirim. Coba lagi."
   }
 }

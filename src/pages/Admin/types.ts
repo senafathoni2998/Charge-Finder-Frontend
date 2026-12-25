@@ -6,8 +6,7 @@ export type AdminUser = {
   name: string;
   email: string;
   role: string;
-  status: "active" | "pending" | "suspended";
-  lastActive: string;
+  status: "active" | "suspended";
 };
 
 // Filter selector for station status in the admin list.

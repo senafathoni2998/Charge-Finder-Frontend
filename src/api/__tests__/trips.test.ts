@@ -4,7 +4,6 @@ import {
   saveTrip,
   fetchMyTrips,
   deleteTrip,
-  normalizeStop,
   type PlanInput,
 } from "../trips";
 
@@ -56,6 +55,14 @@ describe("trips API", () => {
       await planTrip({ ...input, connectorTypes: ["CCS2", "Type2"] });
       const body = JSON.parse((global.fetch as any).mock.calls[0][1].body);
       expect(body.connectorTypes).toEqual(["CCS2", "Type2"]);
+    });
+
+    // Left out, the server took the car's own connectors, while none was chosen.
+    it("asks for any connector when none is chosen", async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ plan: {} }) });
+      await planTrip({ ...input, connectorTypes: [] });
+      const body = JSON.parse((global.fetch as any).mock.calls[0][1].body);
+      expect(body.connectorTypes).toEqual([]);
     });
 
     it("surfaces the API error", async () => {
@@ -117,49 +124,6 @@ describe("trips API", () => {
       const res = await deleteTrip("");
       expect(res.ok).toBe(false);
       expect(fetch).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("normalizeStop", () => {
-    it("reads a fresh plan stop's nested station", () => {
-      const normalized = normalizeStop({
-        station: { id: "s1", name: "Alpha", address: "Main St", lat: 1, lng: 2 },
-        connectorType: "CCS2",
-        powerKW: 100,
-        distanceFromPrevKm: 40,
-        cumulativeKm: 40,
-        detourKm: 3,
-        arrivalBatteryPercent: 20,
-        departBatteryPercent: 80,
-      });
-      expect(normalized).toMatchObject({
-        name: "Alpha",
-        address: "Main St",
-        lat: 1,
-        lng: 2,
-        connectorType: "CCS2",
-        powerKW: 100,
-        arrivalBatteryPercent: 20,
-        departBatteryPercent: 80,
-      });
-    });
-
-    it("reads a saved trip stop's flat fields", () => {
-      const normalized = normalizeStop({
-        station: "objectid-string",
-        name: "Beta",
-        lat: 3,
-        lng: 4,
-        connectorType: "Type2",
-        powerKW: 22,
-      });
-      expect(normalized).toMatchObject({
-        name: "Beta",
-        lat: 3,
-        lng: 4,
-        connectorType: "Type2",
-        powerKW: 22,
-      });
     });
   });
 });

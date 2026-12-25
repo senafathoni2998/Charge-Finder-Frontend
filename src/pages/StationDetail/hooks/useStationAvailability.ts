@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchStationAvailability } from "../../../api/stations";
 import type { Availability, Connector } from "../../../models/model";
 
@@ -14,6 +14,8 @@ export type StationAvailabilityState = {
   updatedAt: number | null;
   /** True once at least one poll has succeeded for the current station. */
   live: boolean;
+  /** Polls right away, for when something here has just changed. */
+  refresh: () => void;
 };
 
 /**
@@ -32,6 +34,7 @@ export function useStationAvailability(
   const [lastUpdatedISO, setLastUpdatedISO] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [live, setLive] = useState(false);
+  const pollRef = useRef<() => void>(() => {});
 
   // Reset SYNCHRONOUSLY when the station changes (React's "adjust state on prop
   // change" pattern — runs during render, before commit). This prevents a
@@ -74,6 +77,8 @@ export function useStationAvailability(
       }
     };
 
+    pollRef.current = () => void poll();
+
     const start = () => {
       if (timer) return;
       void poll();
@@ -107,5 +112,7 @@ export function useStationAvailability(
     };
   }, [stationId]);
 
-  return { connectors, status, lastUpdatedISO, updatedAt, live };
+  const refresh = useCallback(() => pollRef.current(), []);
+
+  return { connectors, status, lastUpdatedISO, updatedAt, live, refresh };
 }

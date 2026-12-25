@@ -49,6 +49,13 @@ canvas {
   max-width: 100%;
 }
 
+/* Except on the map. Leaflet draws every station marker on one <canvas>, inside
+   panes that are zero pixels wide, so "100%" there is zero and the markers were
+   scaled away to nothing. */
+.leaflet-container canvas {
+  max-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

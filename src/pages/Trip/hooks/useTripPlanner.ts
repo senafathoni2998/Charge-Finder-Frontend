@@ -1,103 +1,97 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
+  deleteTrip,
+  fetchMyTrips,
   planTrip,
   saveTrip,
-  fetchMyTrips,
-  deleteTrip,
   type PlanInput,
   type TripPlan,
-  type SavedTrip,
 } from "../../../api/trips";
+import { useRequest } from "../../../hooks/useRequest";
+import i18n from "../../../i18n";
 
-/**
- * Owns the async side of the trip planner: computing a plan, saving it, and the
- * user's saved-trips list (load/delete). Form state stays in the page.
- */
+export type SaveState = { saving: boolean; saved: boolean; error: string | null };
+
+const NOT_SAVED: SaveState = { saving: false, saved: false, error: null };
+
+/** Plans trips and keeps the person's saved ones. */
 export function useTripPlanner() {
-  const [plan, setPlan] = useState<TripPlan | null>(null);
+  // Together with what was asked for, so that saving a plan saves that very one.
+  const [planned, setPlanned] = useState<{
+    input: PlanInput;
+    plan: TripPlan;
+  } | null>(null);
   const [planning, setPlanning] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState(NOT_SAVED);
+  const { result: saved, reload } = useRequest(fetchMyTrips);
+  // Goes up when something else is asked, which makes earlier answers too late.
+  const question = useRef(0);
 
-  const [savedTrips, setSavedTrips] = useState<SavedTrip[]>([]);
-  const [savedLoading, setSavedLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  const loadSaved = useCallback(async () => {
-    setSavedLoading(true);
-    const res = await fetchMyTrips();
-    if (!mountedRef.current) return;
-    setSavedLoading(false);
-    if (res.ok) setSavedTrips(res.trips);
-  }, []);
-
-  useEffect(() => {
-    void loadSaved();
-  }, [loadSaved]);
-
-  const runPlan = useCallback(async (input: PlanInput) => {
-    setPlanning(true);
-    setPlanError(null);
-    setSaveError(null);
-    setSaved(false);
-    const res = await planTrip(input);
-    if (!mountedRef.current) return;
+  const clear = useCallback(() => {
+    question.current += 1;
+    setPlanned(null);
     setPlanning(false);
-    if (!res.ok) {
-      setPlan(null);
-      setPlanError(res.error ?? null);
-      return;
-    }
-    setPlan(res.plan);
+    setPlanError(null);
+    setSaveState(NOT_SAVED);
   }, []);
 
-  const save = useCallback(
-    async (input: PlanInput & { name?: string }): Promise<boolean> => {
-      setSaving(true);
-      setSaveError(null);
-      setSaved(false);
-      const res = await saveTrip(input);
-      if (!mountedRef.current) return res.ok;
-      setSaving(false);
-      if (!res.ok) {
-        setSaveError(res.error ?? null);
-        return false;
-      }
-      if (res.plan) setPlan(res.plan);
-      if (res.trip) setSavedTrips((prev) => [res.trip as SavedTrip, ...prev]);
-      setSaved(true);
-      return true;
-    },
-    []
-  );
-
-  const remove = useCallback(async (tripId: string) => {
-    const res = await deleteTrip(tripId);
-    if (res.ok && mountedRef.current) {
-      setSavedTrips((prev) => prev.filter((trip) => trip.id !== tripId));
+  const runPlan = async (input: PlanInput) => {
+    clear();
+    const asked = question.current;
+    setPlanning(true);
+    const result = await planTrip(input);
+    if (asked !== question.current) return;
+    setPlanning(false);
+    if (result.ok && result.plan) setPlanned({ input, plan: result.plan });
+    else {
+      setPlanError(result.error ?? i18n.t("trips.planFailed", { ns: "api" }));
     }
-  }, []);
+  };
+
+  const save = async (name: string) => {
+    if (!planned) return;
+    const asked = question.current;
+    setSaveState({ ...NOT_SAVED, saving: true });
+    const result = await saveTrip({ ...planned.input, name });
+    if (asked === question.current) {
+      setSaveState({
+        saving: false,
+        saved: result.ok,
+        error: result.ok
+          ? null
+          : (result.error ?? i18n.t("trips.saveFailed", { ns: "api" })),
+      });
+      // Stations may have changed since. What was saved is what counts.
+      if (result.plan) setPlanned({ ...planned, plan: result.plan });
+    }
+    if (result.ok) await reload();
+  };
+
+  /** Deletes a saved trip. Answers with what went wrong, or null. */
+  const remove = async (tripId: string): Promise<string | null> => {
+    const result = await deleteTrip(tripId);
+    if (!result.ok) {
+      return result.error ?? i18n.t("trips.deleteFailed", { ns: "api" });
+    }
+    await reload();
+    return null;
+  };
 
   return {
-    plan,
+    plan: planned?.plan ?? null,
     planning,
     planError,
-    savedTrips,
-    savedLoading,
-    saving,
-    saveError,
-    saved,
     runPlan,
+    clear,
     save,
+    saveState,
+    savedTrips: saved?.ok ? saved.trips : null,
+    savedError:
+      saved && !saved.ok
+        ? (saved.error ?? i18n.t("trips.loadFailed", { ns: "api" }))
+        : null,
+    reloadSaved: reload,
     remove,
   };
 }

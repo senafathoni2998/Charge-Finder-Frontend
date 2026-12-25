@@ -68,6 +68,7 @@ describe('MapPanel', () => {
         selectedId: null,
         selectedStation: null,
         onSelectStation: vi.fn(),
+        onClearSelection: vi.fn(),
         ...overrides,
     });
 
@@ -82,6 +83,10 @@ describe('MapPanel', () => {
         onRequestLocation: vi.fn(),
         locationLoading: false,
         userLoc: mockUserLoc,
+        initialView: null,
+        fitToken: 0,
+        focusUserToken: 0,
+        onInteract: vi.fn(),
         ...overrides,
     });
 
@@ -237,5 +242,43 @@ describe('MapPanel', () => {
 
         // Component should render without crashing even with empty stations
         expect(container.firstChild).toBeInTheDocument();
+    });
+
+    it('shows the summary at the bottom until a station takes its place', () => {
+        const props = {
+            mapActions: createMapActions(),
+            viewState: createViewState({ isMdUp: false }),
+            summary: <p>4 stations within 20 km</p>,
+        };
+        const { rerender } = render(<MapPanel {...props} stationData={createStationData()} />);
+        expect(screen.getByText('4 stations within 20 km')).toBeInTheDocument();
+
+        rerender(
+            <MapPanel
+                {...props}
+                stationData={createStationData({
+                    selectedId: 'station-1',
+                    selectedStation: mockStations[0],
+                })}
+            />
+        );
+        expect(screen.queryByText('4 stations within 20 km')).not.toBeInTheDocument();
+    });
+
+    it('reports when the person takes hold of the map', () => {
+        const onInteract = vi.fn();
+        const { container } = render(
+            <MapPanel
+                stationData={createStationData()}
+                mapActions={createMapActions()}
+                viewState={createViewState({ onInteract })}
+            />
+        );
+        // Pressing the location button is asking the page to move the map, not moving it.
+        fireEvent.pointerDown(screen.getByLabelText('Use my location'));
+        expect(onInteract).not.toHaveBeenCalled();
+
+        fireEvent.pointerDown(container.querySelector('.leaflet-container')!);
+        expect(onInteract).toHaveBeenCalled();
     });
 });

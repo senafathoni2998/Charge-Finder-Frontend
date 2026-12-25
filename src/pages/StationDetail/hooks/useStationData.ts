@@ -1,62 +1,56 @@
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { fetchStationById } from "../../../api/stations";
 import type { Station } from "../types";
 
+type Loaded = {
+  /** The request this answers. */
+  request: string;
+  station: Station | null;
+  problem: "notFound" | "loadFailed" | null;
+};
+
 /**
- * Loads a single station by id (F3) with abort handling, plus a refreshStation
- * callback used after charging actions to re-pull connector availability.
+ * Loads one station. `refresh` updates it in place after something changed on the
+ * server, `retry` starts over after a failure.
  */
 export function useStationData(stationId: string | undefined) {
-  const { t } = useTranslation("stationDetail");
-  const [loading, setLoading] = useState(true);
-  const [station, setStation] = useState<Station | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const request = `${stationId}/${attempt}`;
 
   useEffect(() => {
-    if (!stationId) {
-      setStation(null);
-      setLoading(false);
-      setLoadError(t("stationData.missingId"));
-      return;
-    }
-
-    const controller = new AbortController();
-    let active = true;
-
-    const loadStation = async () => {
-      setLoading(true);
-      setLoadError(null);
-      // Fetch only this station (not the entire stations collection) — see F3.
-      const result = await fetchStationById(stationId, controller.signal);
-      if (!active) return;
-      if (!result.ok) {
-        setStation(null);
-        setLoadError(result.error || t("stationData.loadFailed"));
-        setLoading(false);
-        return;
-      }
-      if (!result.station) {
-        setLoadError(t("stationData.notFound"));
-      }
-      setStation(result.station);
-      setLoading(false);
-    };
-
-    loadStation();
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [stationId, t]);
-
-  const refreshStation = useCallback(async () => {
     if (!stationId) return;
-    const result = await fetchStationById(stationId);
-    if (result.ok && result.station) {
-      setStation(result.station);
-    }
-  }, [stationId]);
+    const controller = new AbortController();
+    void fetchStationById(stationId, { signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) return;
+      const station = result.ok ? result.station : null;
+      setLoaded({
+        request,
+        station,
+        problem: station ? null : result.notFound ? "notFound" : "loadFailed",
+      });
+    });
+    return () => controller.abort();
+  }, [request, stationId]);
 
-  return { loading, station, loadError, refreshStation };
+  const refresh = useCallback(async () => {
+    if (!stationId) return;
+    // The browser's own copy may be from before the change.
+    const { ok, station } = await fetchStationById(stationId, { fresh: true });
+    if (ok && station) setLoaded({ request, station, problem: null });
+  }, [request, stationId]);
+
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+
+  // An answer to an earlier request, such as the station before this one, is not
+  // shown for the current one.
+  const current = loaded?.request === request ? loaded : null;
+
+  return {
+    loading: Boolean(stationId) && !current,
+    station: current?.station ?? null,
+    problem: stationId ? (current?.problem ?? null) : ("notFound" as const),
+    refresh,
+    retry,
+  };
 }

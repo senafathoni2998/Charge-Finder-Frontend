@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { reverseGeocode } from '../geocode';
+import i18n from '../../i18n';
+import { reverseGeocode, searchPlaces } from '../geocode';
 
 describe('geocode API', () => {
   beforeEach(() => {
@@ -49,6 +50,45 @@ describe('geocode API', () => {
 
       const result = await reverseGeocode(lat, lng);
       expect(result).toEqual({ ok: false, address: null, error: 'Service unavailable' });
+    });
+  });
+
+  describe('searchPlaces', () => {
+    const answer = (body: unknown, ok = true) =>
+      (global.fetch as any).mockResolvedValue({ ok, status: ok ? 200 : 503, json: async () => body });
+
+    it('looks for places in Indonesia, in the language of the app', async () => {
+      answer([
+        { lat: '-6.9218457', lon: '107.6070833', display_name: 'Kota Bandung, Jawa Barat, Indonesia' },
+      ]);
+      await i18n.changeLanguage('id');
+
+      expect(await searchPlaces('bandung')).toEqual({
+        ok: true,
+        places: [{ lat: -6.9218457, lng: 107.6070833, label: 'Kota Bandung, Jawa Barat, Indonesia' }],
+      });
+
+      const url = new URL((fetch as any).mock.calls[0][0]);
+      expect(url.origin + url.pathname).toBe('https://nominatim.openstreetmap.org/search');
+      expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        q: 'bandung',
+        countrycodes: 'id',
+        'accept-language': 'id',
+        limit: '5',
+      });
+    });
+
+    it('skips what it cannot put on a map', async () => {
+      answer([{ lat: 'x', lon: '107', display_name: 'A' }, { lat: '1', lon: '2' }]);
+      expect(await searchPlaces('a')).toEqual({ ok: true, places: [] });
+    });
+
+    it('says so when the search fails', async () => {
+      answer({}, false);
+      expect(await searchPlaces('a')).toEqual({
+        ok: false,
+        error: 'The search did not work. Try again, or pick the place on the map.',
+      });
     });
   });
 });

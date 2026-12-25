@@ -1,14 +1,23 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import ReservationsCard from '../ReservationsCard';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Reservation } from '../../../../api/reservations';
+
+const fetchMyReservations = vi.fn();
+const cancelReservation = vi.fn();
+vi.mock('../../../../api/reservations', () => ({
+    fetchMyReservations: (...args: unknown[]) => fetchMyReservations(...args),
+    cancelReservation: (...args: unknown[]) => cancelReservation(...args),
+}));
+
+import ReservationsCard from '../ReservationsCard';
 
 const build = (over: Partial<Reservation> = {}): Reservation => ({
     id: 'r1',
     station: { id: 'st1', name: 'Senayan Hub', address: 'Jl. Asia Afrika' },
     connectorType: 'CCS2',
-    startTime: '2026-08-12T02:00:00.000Z',
-    endTime: '2026-08-12T03:00:00.000Z',
+    startTime: new Date(2027, 0, 12, 9).toISOString(),
+    endTime: new Date(2027, 0, 12, 10).toISOString(),
     status: 'ACTIVE',
     effectiveStatus: 'ACTIVE',
     isPast: false,
@@ -18,114 +27,135 @@ const build = (over: Partial<Reservation> = {}): Reservation => ({
     updatedAt: null,
     ...over,
 });
+const later = build({
+    id: 'r2',
+    station: { id: 'st2', name: 'Kemang Point' },
+    startTime: new Date(2027, 1, 3, 9).toISOString(),
+    endTime: null,
+});
+const passed = build({
+    id: 'r3',
+    station: { id: 'st3', name: 'Blok M' },
+    effectiveStatus: 'EXPIRED',
+    isPast: true,
+});
+const cancelled = build({
+    id: 'r4',
+    station: { id: 'st4', name: 'Tebet Eco' },
+    status: 'CANCELLED',
+    effectiveStatus: 'CANCELLED',
+});
+
+const show = async (reservations: Reservation[]) => {
+    fetchMyReservations.mockResolvedValue({ ok: true, reservations });
+    render(
+        <MemoryRouter>
+            <ReservationsCard />
+        </MemoryRouter>
+    );
+    await act(async () => {});
+};
 
 describe('ReservationsCard', () => {
-    it('lists an upcoming reservation with its station and connector', () => {
-        render(<ReservationsCard reservations={[build()]} />);
+    beforeEach(() => vi.clearAllMocks());
 
-        expect(screen.getByText('Senayan Hub')).toBeInTheDocument();
-        expect(screen.getByText(/CCS2/)).toBeInTheDocument();
-        expect(screen.getByText('UPCOMING')).toBeInTheDocument();
+    // The server sends the furthest one first, which put the next one last.
+    it('lists what is coming up, soonest first', async () => {
+        await show([later, build()]);
+        const rows = screen.getAllByRole('listitem');
+        expect(rows).toHaveLength(2);
+        expect(within(rows[0]).getByText('Senayan Hub')).toBeInTheDocument();
+        expect(within(rows[0]).getByText(/^Tue, Jan 12, 09:00.AM–10:00.AM$/)).toBeInTheDocument();
+        expect(within(rows[0]).getByText('CCS2, Ioniq 5')).toBeInTheDocument();
+        expect(within(rows[1]).getByText('Kemang Point')).toBeInTheDocument();
     });
 
-    it('separates past and cancelled reservations from upcoming ones', () => {
-        render(
-            <ReservationsCard
-                reservations={[
-                    build(),
-                    build({ id: 'r2', effectiveStatus: 'EXPIRED', isPast: true }),
-                    build({ id: 'r3', effectiveStatus: 'CANCELLED', status: 'CANCELLED' }),
-                ]}
-            />
+    it('links to the station', async () => {
+        await show([build()]);
+        expect(screen.getByRole('link', { name: 'Senayan Hub' })).toHaveAttribute(
+            'href',
+            '/station/st1'
         );
+    });
 
-        expect(screen.getByText('UPCOMING')).toBeInTheDocument();
-        expect(screen.getByText('PAST')).toBeInTheDocument();
-        expect(screen.getByText('Reserved')).toBeInTheDocument();
+    // The backend counts reservations against the connector's total ports and never
+    // touches the free ones, so it cannot promise a held slot. The person who would
+    // find out is standing at a full charger.
+    it('says plainly that a reservation does not hold the port', async () => {
+        await show([build()]);
+        expect(screen.getByText(/does not hold a port/i)).toBeInTheDocument();
+    });
+
+    it('keeps past ones out of the way until asked', async () => {
+        await show([build(), passed, cancelled]);
+        expect(screen.queryByText('Blok M')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Show 2 earlier' }));
         expect(screen.getByText('Passed')).toBeInTheDocument();
+        expect(screen.getByText('Cancelled')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Hide earlier' }));
+        expect(screen.queryByText('Blok M')).not.toBeInTheDocument();
+    });
+
+    it('asks before it cancels, then shows what the server has', async () => {
+        cancelReservation.mockResolvedValue({ ok: true, reservation: { id: 'r1' } });
+        await show([build()]);
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel reservation' }));
+        expect(cancelReservation).not.toHaveBeenCalled();
+
+        fetchMyReservations.mockResolvedValue({
+            ok: true,
+            reservations: [build({ effectiveStatus: 'CANCELLED', status: 'CANCELLED' })],
+        });
+        const dialog = await screen.findByRole('dialog', { name: 'Cancel this reservation?' });
+        expect(within(dialog).getByText('Senayan Hub')).toBeInTheDocument();
+        expect(within(dialog).getByText(/^Tue, Jan 12/)).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
+        await waitFor(() => expect(cancelReservation).toHaveBeenCalledWith('r1'));
+
+        // The reply to a cancellation has no station in it: the row lost its name.
+        fireEvent.click(await screen.findByRole('button', { name: 'Show 1 earlier' }));
+        expect(screen.getByText('Senayan Hub')).toBeInTheDocument();
         expect(screen.getByText('Cancelled')).toBeInTheDocument();
     });
 
-    // The backend counts reservation capacity against the connector's total
-    // `ports` and never touches `availablePorts`, which is what charging sessions
-    // decrement. A 2-port connector can therefore carry two reservations and two
-    // walk-up sessions at once. Implying a held slot would be the product making
-    // a promise it has no mechanism to keep, and the person who discovers that is
-    // standing at a full charger.
-    it('says plainly that a reservation does not hold the port', () => {
-        render(<ReservationsCard reservations={[build()]} />);
-
-        expect(screen.getByText(/not the port itself/i)).toBeInTheDocument();
+    // One failed cancellation used to replace the whole list with an error.
+    it('keeps the list when cancelling fails, and says why', async () => {
+        cancelReservation.mockResolvedValue({ ok: false, error: 'No connection.' });
+        await show([build()]);
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel reservation' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
+        expect(await within(dialog).findByText('No connection.')).toBeInTheDocument();
+        // In the question, and still in the list behind it.
+        expect(screen.getAllByText('Senayan Hub')).toHaveLength(2);
     });
 
-    it('does not make that claim when there is nothing upcoming', () => {
+    it('does not say there are none while it is still loading', () => {
+        fetchMyReservations.mockReturnValue(new Promise(() => {}));
         render(
-            <ReservationsCard
-                reservations={[build({ effectiveStatus: 'EXPIRED', isPast: true })]}
-            />
+            <MemoryRouter>
+                <ReservationsCard />
+            </MemoryRouter>
         );
-
-        expect(screen.queryByText(/not the port itself/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/No reservations yet/)).not.toBeInTheDocument();
     });
 
-    it('offers cancel only on upcoming reservations', () => {
-        const onCancel = vi.fn();
+    it('offers to try again when they could not be loaded', async () => {
+        fetchMyReservations.mockResolvedValueOnce({ ok: false, reservations: [], error: 'boom' });
         render(
-            <ReservationsCard
-                reservations={[
-                    build(),
-                    build({ id: 'r2', effectiveStatus: 'EXPIRED', isPast: true }),
-                ]}
-                onCancel={onCancel}
-            />
+            <MemoryRouter>
+                <ReservationsCard />
+            </MemoryRouter>
         );
-
-        const buttons = screen.getAllByRole('button', { name: 'Cancel' });
-        expect(buttons).toHaveLength(1);
-
-        fireEvent.click(buttons[0]);
-        expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }));
+        expect(await screen.findByText('boom')).toBeInTheDocument();
+        fetchMyReservations.mockResolvedValue({ ok: true, reservations: [build()] });
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        expect(await screen.findByText('Senayan Hub')).toBeInTheDocument();
+        expect(screen.queryByText('boom')).not.toBeInTheDocument();
     });
 
-    it('disables the button for the reservation being cancelled', () => {
-        render(
-            <ReservationsCard
-                reservations={[build()]}
-                cancellingId="r1"
-                onCancel={vi.fn()}
-            />
-        );
-
-        expect(screen.getByRole('button', { name: 'Cancelling…' })).toBeDisabled();
-    });
-
-    it('shows skeletons while loading rather than an empty message', () => {
-        render(<ReservationsCard reservations={[]} loading />);
-
-        expect(screen.getByTestId('reservations-loading')).toBeInTheDocument();
-        expect(
-            screen.queryByText('You have no reservations yet.')
-        ).not.toBeInTheDocument();
-    });
-
-    it('shows an error instead of claiming there are none', () => {
-        render(<ReservationsCard reservations={[]} error="boom" />);
-
-        expect(screen.getByText('boom')).toBeInTheDocument();
-        expect(
-            screen.queryByText('You have no reservations yet.')
-        ).not.toBeInTheDocument();
-    });
-
-    it('shows the empty state only for a completed, genuinely empty load', () => {
-        render(<ReservationsCard reservations={[]} />);
-
-        expect(screen.getByText('You have no reservations yet.')).toBeInTheDocument();
-    });
-
-    it('renders reservations as a list for assistive tech', () => {
-        render(<ReservationsCard reservations={[build()]} />);
-
-        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    it('explains where reservations come from when there are none', async () => {
+        await show([]);
+        expect(screen.getByText(/No reservations yet/)).toBeInTheDocument();
     });
 });

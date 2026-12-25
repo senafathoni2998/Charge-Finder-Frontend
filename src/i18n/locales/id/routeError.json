@@ -1,8 +1,7 @@
 {
-  "title": "Terjadi kesalahan",
-  "defaultMessage": "Kami mengalami kesalahan tak terduga saat memuat halaman ini. Silakan coba lagi.",
-  "status": "Status: {{status}}",
-  "path": "Jalur: {{path}}",
-  "goHome": "Ke beranda",
-  "goBack": "Kembali"
+  "title": "Halaman ini gagal dimuat",
+  "description": "Periksa koneksi Anda, lalu coba lagi.",
+  "detail": "Rincian: {{detail}}",
+  "retry": "Coba lagi",
+  "backToMap": "Kembali ke peta"
 }

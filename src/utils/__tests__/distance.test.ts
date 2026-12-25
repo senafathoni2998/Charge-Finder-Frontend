@@ -5,7 +5,9 @@ import {
     formatCurrency,
     haversineKm,
     boundsFromStations,
-    filterStations
+    filterStations,
+    formatDistance,
+    stationPorts,
 } from '../distance';
 
 // Intl separates a currency symbol from its digits with a NON-BREAKING space
@@ -239,4 +241,123 @@ describe('distance utils', () => {
         });
     });
 
+    describe('formatDistance', () => {
+        it('uses metres below one kilometre', async () => {
+            await withLanguage('id', () => {
+                expect(formatDistance(0.352)).toBe('350 m');
+                // "0 m" reads as broken when you are standing next to the charger.
+                expect(formatDistance(0.002)).toBe('10 m');
+            });
+        });
+
+        it('writes decimals the way the active language does', async () => {
+            await withLanguage('id', () => expect(formatDistance(3.46)).toBe('3,5 km'));
+            await withLanguage('en', () => expect(formatDistance(3.46)).toBe('3.5 km'));
+        });
+
+        it('drops the decimal once it stops helping', async () => {
+            await withLanguage('id', () => {
+                expect(formatDistance(46.4)).toBe('46 km');
+                expect(formatDistance(1234)).toBe('1.234 km');
+            });
+        });
+
+        it('returns null when the distance is not known', () => {
+            expect(formatDistance(null)).toBeNull();
+            expect(formatDistance(undefined)).toBeNull();
+            expect(formatDistance(Number.NaN)).toBeNull();
+        });
+    });
+
+    describe('stationPorts', () => {
+        it('adds up free and total ports across connectors', () => {
+            expect(
+                stationPorts([
+                    { type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 },
+                    { type: 'Type2', powerKW: 22, ports: 6, availablePorts: 5 },
+                ])
+            ).toEqual({ free: 7, total: 10 });
+        });
+
+        it('never reports more free ports than the connector has', () => {
+            expect(
+                stationPorts([{ type: 'CCS2', powerKW: 100, ports: 2, availablePorts: 9 }])
+            ).toEqual({ free: 2, total: 2 });
+        });
+
+        it('survives missing numbers', () => {
+            expect(stationPorts([{ type: 'CCS2', powerKW: 100 } as any])).toEqual({
+                free: 0,
+                total: 0,
+            });
+        });
+    });
+
+    describe('filterStations: what the person asked for', () => {
+        const CENTRAL = {
+            id: 'central',
+            name: 'Central Plaza Fast Charge',
+            address: 'Jl. MH Thamrin, Jakarta',
+            lat: -6.2009,
+            lng: 106.8167,
+            status: 'AVAILABLE',
+            connectors: [
+                { type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 },
+                { type: 'Type2', powerKW: 22, ports: 6, availablePorts: 5 },
+            ],
+        } as any;
+        const filters = (patch: object = {}) => ({
+            q: '',
+            status: '' as const,
+            connectorSet: new Set<any>(),
+            minKW: 0,
+            radiusKm: 20,
+            ...patch,
+        });
+        const JAKARTA = { lat: -6.2, lng: 106.8167 };
+        const BEKASI = { lat: -6.2383, lng: 106.9756 };
+
+        // Type and power were checked independently, so "Type2, at least 50 kW"
+        // matched a site whose Type2 is 22 kW because its CCS2 is 100 kW.
+        it('checks connector type and power on the same connector', () => {
+            const result = filterStations(
+                [CENTRAL],
+                filters({ connectorSet: new Set(['Type2']), minKW: 50 }),
+                JAKARTA
+            );
+            expect(result).toHaveLength(0);
+
+            expect(
+                filterStations(
+                    [CENTRAL],
+                    filters({ connectorSet: new Set(['CCS2']), minKW: 50 }),
+                    JAKARTA
+                )
+            ).toHaveLength(1);
+        });
+
+        it('ignores stray spaces around the search text', () => {
+            expect(
+                filterStations([CENTRAL], filters({ q: '  central plaza ' }), JAKARTA)
+            ).toHaveLength(1);
+        });
+
+        // Panning the map changed every distance on screen, because the map centre
+        // was used both to decide what to load and to measure how far away it is.
+        it('measures distance from the person, not from the centre of the map', () => {
+            const [station] = filterStations([CENTRAL], filters(), JAKARTA, BEKASI);
+            expect(station.distanceKm).toBeGreaterThan(17);
+            expect(station.distanceKm).toBeLessThan(19);
+        });
+
+        it('says the distance is unknown instead of inventing one', () => {
+            const [station] = filterStations([CENTRAL], filters(), JAKARTA, null);
+            expect(station.distanceKm).toBeNull();
+        });
+
+        it('still limits results to the search area around the map centre', () => {
+            const SURABAYA = { lat: -7.2575, lng: 112.7521 };
+            expect(filterStations([CENTRAL], filters(), SURABAYA, JAKARTA)).toHaveLength(0);
+        });
+    });
 });

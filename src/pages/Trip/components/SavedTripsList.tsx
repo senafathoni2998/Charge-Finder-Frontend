@@ -1,40 +1,52 @@
-import { Box, Button, Chip, IconButton, Skeleton, Stack, Typography } from "@mui/material";
+import { useState } from "react";
+import {
+  Box,
+  Button,
+  IconButton,
+  Skeleton,
+  Stack,
+  Typography,
+} from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../../theme/theme";
-import type { SavedTrip, TripPoint } from "../../../api/trips";
+import type { SavedTrip } from "../../../api/trips";
+import { ConfirmDialog, LoadError } from "../../../components";
+import { ROW_SX, UI } from "../../../theme/theme";
+import { formatDistance } from "../../../utils/distance";
+import { pointLabel } from "../../../utils/places";
 
 type SavedTripsListProps = {
-  trips: SavedTrip[];
-  loading: boolean;
-  onLoad: (trip: SavedTrip) => void;
-  onDelete: (tripId: string) => void;
+  /** Null while they load, or when they could not be. */
+  trips: SavedTrip[] | null;
+  error: string | null;
+  onRetry: () => void;
+  onOpen: (trip: SavedTrip) => void;
+  /** Answers with what went wrong, or null. */
+  onDelete: (tripId: string) => Promise<string | null>;
 };
-
-const pointLabel = (point: TripPoint): string =>
-  point.label ?? `${point.lat.toFixed(3)}, ${point.lng.toFixed(3)}`;
-
-const km = (v: number | null | undefined) =>
-  typeof v === "number" && Number.isFinite(v) ? `${Math.round(v)} km` : "—";
 
 export default function SavedTripsList({
   trips,
-  loading,
-  onLoad,
+  error,
+  onRetry,
+  onOpen,
   onDelete,
 }: SavedTripsListProps) {
   const { t } = useTranslation("trip");
+  // Kept while the question closes, so that its text does not vanish before it does.
+  const [chosen, setChosen] = useState<SavedTrip | null>(null);
+  const [asking, setAsking] = useState(false);
 
-  if (loading) {
+  if (error) return <LoadError message={error} onRetry={onRetry} />;
+  if (!trips) {
     return (
       <Stack spacing={1}>
-        <Skeleton variant="rounded" height={64} />
-        <Skeleton variant="rounded" height={64} />
+        <Skeleton variant="rounded" height={72} />
+        <Skeleton variant="rounded" height={72} />
       </Stack>
     );
   }
-
-  if (trips.length === 0) {
+  if (!trips.length) {
     return (
       <Typography variant="body2" sx={{ color: UI.text2 }}>
         {t("saved.empty")}
@@ -42,71 +54,71 @@ export default function SavedTripsList({
     );
   }
 
+  const route = (trip: SavedTrip) =>
+    t("saved.route", {
+      from: pointLabel(trip.origin),
+      to: pointLabel(trip.destination),
+    });
+  const title = (trip: SavedTrip) => trip.name || route(trip);
+
   return (
-    <Stack spacing={1.25}>
-      {trips.map((trip) => (
-        <Box
-          key={trip.id}
-          sx={{
-            p: 1.5,
-            borderRadius: 3,
-            border: `1px solid ${UI.border2}`,
-            backgroundColor: "rgba(10,10,16,0.02)",
-          }}
-        >
-          <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-                <Typography sx={{ fontWeight: 850, color: UI.text }}>
-                  {trip.name || t("saved.untitled")}
-                </Typography>
-                <Chip
-                  size="small"
-                  label={
-                    trip.feasible ? t("saved.feasible") : t("saved.infeasible")
-                  }
-                  sx={{
-                    borderRadius: 999,
-                    fontWeight: 800,
-                    color: trip.feasible ? "#2e7d32" : "#d32f2f",
-                    backgroundColor: trip.feasible
-                      ? "rgba(46,125,50,0.08)"
-                      : "rgba(211,47,47,0.08)",
-                    border: `1px solid ${
-                      trip.feasible ? "rgba(46,125,50,0.3)" : "rgba(211,47,47,0.3)"
-                    }`,
-                  }}
-                />
-              </Stack>
-              <Typography variant="body2" sx={{ color: UI.text2, mt: 0.25 }}>
-                {pointLabel(trip.origin)} → {pointLabel(trip.destination)}
+    <>
+      <Stack
+        component="ul"
+        role="list"
+        spacing={1}
+        sx={{ m: 0, p: 0, listStyle: "none" }}
+      >
+        {trips.map((trip) => (
+          <Stack
+            key={trip.id}
+            component="li"
+            direction="row"
+            spacing={0.5}
+            sx={{ ...ROW_SX, alignItems: "center" }}
+          >
+            <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+              <Typography sx={{ fontWeight: 800, color: UI.text }}>
+                {title(trip)}
               </Typography>
-              <Typography variant="caption" sx={{ color: UI.text3 }}>
+              {trip.name ? (
+                <Typography variant="body2" sx={{ color: UI.text2 }}>
+                  {route(trip)}
+                </Typography>
+              ) : null}
+              <Typography variant="body2" sx={{ color: UI.text2 }}>
                 {t("saved.summary", {
-                  distance: km(trip.totalDistanceKm ?? trip.directDistanceKm),
-                  stops: trip.totalStops ?? 0,
+                  count: trip.totalStops ?? 0,
+                  distance: formatDistance(
+                    trip.totalDistanceKm ?? trip.directDistanceKm,
+                  ),
                 })}
               </Typography>
             </Box>
+            <Button size="small" variant="outlined" onClick={() => onOpen(trip)}>
+              {t("saved.open")}
+            </Button>
             <IconButton
-              size="small"
-              aria-label={t("saved.delete")}
-              onClick={() => onDelete(trip.id)}
-              sx={{ borderRadius: 2, border: `1px solid ${UI.border2}` }}
+              aria-label={t("saved.delete", { name: title(trip) })}
+              onClick={() => {
+                setChosen(trip);
+                setAsking(true);
+              }}
             >
-              <DeleteOutlineIcon fontSize="small" />
+              <DeleteOutlineIcon />
             </IconButton>
           </Stack>
-          <Button
-            size="small"
-            variant="text"
-            onClick={() => onLoad(trip)}
-            sx={{ textTransform: "none", borderRadius: 3, color: UI.text2, mt: 0.5 }}
-          >
-            {t("saved.loadIntoPlanner")}
-          </Button>
-        </Box>
-      ))}
-    </Stack>
+        ))}
+      </Stack>
+
+      <ConfirmDialog
+        open={asking}
+        title={t("saved.deleteTitle")}
+        message={chosen ? title(chosen) : ""}
+        confirmLabel={t("actions.delete", { ns: "common" })}
+        onConfirm={() => (chosen ? onDelete(chosen.id) : null)}
+        onClose={() => setAsking(false)}
+      />
+    </>
   );
 }

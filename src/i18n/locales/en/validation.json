@@ -6,16 +6,16 @@
   "passwordRequired": "Please enter your password.",
   "passwordsNoMatch": "Passwords do not match.",
   "nameRequired": "Name is required.",
+  "regionStays": "A region can be changed, but not removed.",
   "currentPasswordRequired": "Enter your current password.",
   "newPasswordDifferent": "New password must be different.",
   "nameLength": "Name must be 2-50 characters.",
-  "regionRequired": "Region is required.",
   "connectorRequired": "Select at least one connector type.",
   "stationNameRequired": "Station name is required.",
   "addressRequired": "Address is required.",
-  "latLngInvalid": "Latitude and longitude must be valid numbers.",
-  "connectorEntryInvalid": "Add at least one valid connector entry.",
-  "pricingRequired": "Pricing currency and per kWh are required.",
-  "Fast charging rate must be a non-negative number.": "Fast charging rate must be a non-negative number.",
-  "Ultra-fast charging rate must be a non-negative number.": "Ultra-fast charging rate must be a non-negative number."
+  "placeRequired": "Choose where the station is.",
+  "aboveZero": "Enter a number above 0.",
+  "freePorts": "Enter 0 up to the number of ports.",
+  "priceRequired": "Enter a price above 0.",
+  "priceOptional": "Enter a price, or leave it empty."
 }
