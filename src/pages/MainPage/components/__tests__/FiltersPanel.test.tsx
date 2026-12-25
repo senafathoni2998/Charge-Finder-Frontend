@@ -39,6 +39,9 @@ vi.mock('../StationsList', () => ({
     ),
 }));
 
+// The filters start folded away so the stations are visible without scrolling.
+const openFilters = () => fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+
 describe('FiltersPanel', () => {
     const createFilterValues = (overrides?: Partial<FiltersPanelValues>): FiltersPanelValues => ({
         query: '',
@@ -80,7 +83,6 @@ describe('FiltersPanel', () => {
         filterActions: createFilterActions(),
         authState: createAuthState(),
         carState: createCarState(),
-        effectiveMinKW: 0,
         stations: mockStations,
         selectedId: null,
         onFocusStation: vi.fn(),
@@ -88,7 +90,7 @@ describe('FiltersPanel', () => {
 
     it('should render search input', () => {
         render(<FiltersPanel {...defaultProps} />);
-        expect(screen.getByPlaceholderText(/Search station or area/)).toBeInTheDocument();
+        expect(screen.getByPlaceholderText(/Station name or address/)).toBeInTheDocument();
     });
 
     it('should call onQueryChange when search input changes', () => {
@@ -100,7 +102,7 @@ describe('FiltersPanel', () => {
             />
         );
 
-        const searchInput = screen.getByPlaceholderText(/Search station or area/);
+        const searchInput = screen.getByPlaceholderText(/Station name or address/);
         fireEvent.change(searchInput, { target: { value: 'test query' } });
 
         expect(onQueryChange).toHaveBeenCalledWith('test query');
@@ -165,6 +167,7 @@ describe('FiltersPanel', () => {
                 filterValues={createFilterValues({ radiusKm: 10 })}
             />
         );
+        openFilters();
         expect(screen.getByText('10 km')).toBeInTheDocument();
     });
 
@@ -177,6 +180,7 @@ describe('FiltersPanel', () => {
             />
         );
 
+        openFilters();
         const sliders = screen.getAllByRole('slider');
         const distanceSlider = sliders[0];
         fireEvent.change(distanceSlider, { target: { value: 15 } });
@@ -262,7 +266,10 @@ describe('FiltersPanel', () => {
     });
 
     it('should render minimum power slider', () => {
-        render(<FiltersPanel {...defaultProps} effectiveMinKW={50} />);
+        render(
+            <FiltersPanel {...defaultProps} filterValues={createFilterValues({ minKW: 50 })} />
+        );
+        openFilters();
         const powerText = screen.getByText(/50 kW/);
         expect(powerText).toBeInTheDocument();
     });
@@ -276,45 +283,44 @@ describe('FiltersPanel', () => {
             />
         );
 
+        openFilters();
         const slider = screen.getAllByRole('slider')[1];
         fireEvent.change(slider, { target: { value: 100 } });
 
         expect(onMinKWChange).toHaveBeenCalled();
     });
 
-    it('should disable connectors when useCarFilter is true', () => {
-        render(
+    // They were still there, looked like they worked, and did nothing.
+    it('leaves the connectors and the power to the car while it does the filtering', () => {
+        const props = {
+            ...defaultProps,
+            authState: createAuthState({ isAuthenticated: true }),
+            carState: createCarState({
+                activeCarId: 'car-1',
+                activeCar: mockCars[0],
+                cars: mockCars,
+            }),
+        };
+        const { rerender } = render(
             <FiltersPanel
-                {...defaultProps}
-                authState={createAuthState({ isAuthenticated: true })}
-                carState={createCarState({
-                    activeCarId: 'car-1',
-                    activeCar: mockCars[0],
-                    cars: mockCars,
+                {...props}
+                filterValues={createFilterValues({
+                    useCarFilter: true,
+                    connectorSet: new Set(['CCS2', 'Type2']),
+                    minKW: 50,
                 })}
-                filterValues={createFilterValues({ useCarFilter: true })}
             />
         );
+        openFilters();
+        expect(screen.getByText('CCS2 or Type2, from 50 kW')).toBeInTheDocument();
+        expect(screen.queryByText('Connectors')).not.toBeInTheDocument();
+        // The distance is the only one left.
+        expect(screen.getAllByRole('slider')).toHaveLength(1);
 
-        const ccs2Chip = screen.getByText('CCS2');
-        expect(ccs2Chip.closest('.MuiChip-root')).toHaveClass('Mui-disabled');
-    });
-
-    it('should show car filter message when useCarFilter is true', () => {
-        render(
-            <FiltersPanel
-                {...defaultProps}
-                authState={createAuthState({ isAuthenticated: true })}
-                carState={createCarState({
-                    activeCarId: 'car-1',
-                    activeCar: mockCars[0],
-                    cars: mockCars,
-                })}
-                filterValues={createFilterValues({ useCarFilter: true })}
-            />
-        );
-
-        expect(screen.getAllByText('Connector filters are driven by your car profile.').length).toBeGreaterThan(0);
+        rerender(<FiltersPanel {...props} />);
+        expect(screen.getByText('Connectors')).toBeInTheDocument();
+        expect(screen.getAllByRole('slider')).toHaveLength(2);
+        expect(screen.queryByText(/from 50 kW/)).not.toBeInTheDocument();
     });
 
     it('should call onStatusChange when availability button is clicked', () => {
@@ -367,5 +373,56 @@ describe('FiltersPanel', () => {
         fireEvent.change(select, { target: { value: 'car-2' } });
 
         expect(onSelectCar).toHaveBeenCalledWith('car-2');
+    });
+
+    // Expanded by default, the filters pushed the first station most of the way down
+    // a laptop screen.
+    it('starts folded, with a line saying what the filters are doing', () => {
+        render(
+            <FiltersPanel
+                {...defaultProps}
+                filterValues={createFilterValues({ radiusKm: 20, connectorSet: new Set(['CCS2']) })}
+            />
+        );
+        const toggle = screen.getByRole('button', { name: /^Filters/ });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(toggle).toHaveTextContent('Within 20 km, CCS2');
+        expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    });
+
+    // Dragging fired one search and one address change per step.
+    it('searches once when the slider is let go, not on every step', () => {
+        const onRadiusKmChange = vi.fn();
+        render(
+            <FiltersPanel
+                {...defaultProps}
+                filterActions={createFilterActions({ onRadiusKmChange })}
+            />
+        );
+        openFilters();
+        const slider = screen.getAllByRole('slider')[0];
+        const track = slider.closest('.MuiSlider-root')!;
+        track.getBoundingClientRect = () =>
+            ({ left: 0, width: 100, top: 0, height: 10, bottom: 10, right: 100 }) as DOMRect;
+
+        // jsdom has no pointer capture.
+        Object.assign(track, { setPointerCapture: vi.fn(), hasPointerCapture: () => false });
+
+        // A browser sends both kinds. MUI 7 listens to the mouse, MUI 9 to the pointer.
+        const send = (step: 'Down' | 'Move' | 'Up', target: Element, clientX: number) => {
+            const init = { clientX, pointerId: 1, button: 0, buttons: step === 'Up' ? 0 : 1 };
+            fireEvent[`pointer${step}`](target, init);
+            fireEvent[`mouse${step}`](target, init);
+        };
+        send('Down', track, 20);
+        send('Move', document.body, 40);
+        send('Move', document.body, 60);
+        expect(onRadiusKmChange).not.toHaveBeenCalled();
+        // The number still follows the thumb while dragging.
+        expect(screen.getByText('30 km')).toBeInTheDocument();
+
+        send('Up', document.body, 60);
+        expect(onRadiusKmChange).toHaveBeenCalledTimes(1);
+        expect(onRadiusKmChange).toHaveBeenCalledWith(30);
     });
 });

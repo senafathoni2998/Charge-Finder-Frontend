@@ -8,9 +8,9 @@ function renderCard(overrides: Overrides = {}) {
     const props = {
         defaultEmail: 'test@example.com',
         serverError: null,
+        notice: null,
         onDismissError: vi.fn(),
         onSubmit: vi.fn(),
-        onForgotPassword: vi.fn(),
         onNavigateToSignup: vi.fn(),
         ...overrides,
     };
@@ -67,9 +67,31 @@ describe('LoginFormCard', () => {
         ).toBeInTheDocument();
     });
 
-    it('should render the "Remember me" checkbox', () => {
+    // It fills in the email next time. It does not keep the person signed in.
+    it('should say what is remembered', () => {
         renderCard();
-        expect(screen.getByLabelText('Remember me')).toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Remember my email' })).toBeChecked();
+    });
+
+    it('should bring up the keyboard with the @ on it', () => {
+        renderCard();
+        expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
+    });
+
+    // It used to be a message at the bottom of the screen that was gone after three
+    // seconds.
+    it('should keep saying why the person has to sign in again', () => {
+        renderCard({ notice: 'Your session has expired.' });
+        expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
+    });
+
+    it('should show a failed sign-in next to the button that was just pressed', () => {
+        renderCard({ serverError: 'Invalid credentials' });
+        expect(
+            screen
+                .getByLabelText('Password')
+                .compareDocumentPosition(screen.getByText('Invalid credentials'))
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('should toggle password visibility when the eye icon is clicked', () => {
@@ -81,10 +103,15 @@ describe('LoginFormCard', () => {
         expect(passwordInput).toHaveAttribute('type', 'text');
     });
 
-    it('should call onForgotPassword when the forgot link is clicked', () => {
-        const props = renderCard();
+    it('should say that a password cannot be reset yet when asked', () => {
+        renderCard();
         fireEvent.click(screen.getByText('Forgot password?'));
-        expect(props.onForgotPassword).toHaveBeenCalled();
+        expect(
+            // Was a developer note shown to users: "Forgot password (demo). Wire to
+            // reset flow." Whatever the copy says, it must not leak implementation
+            // status as if it were a message for the person locked out of their account.
+            screen.getByText("Password reset isn't available yet. We're working on it.")
+        ).toBeInTheDocument();
     });
 
     it('should call onNavigateToSignup when the create-account link is clicked', () => {

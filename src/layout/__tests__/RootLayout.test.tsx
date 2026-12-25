@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import RootLayout from '../RootLayout';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
@@ -36,11 +36,12 @@ describe('RootLayout', () => {
         (reduxHooks.useAppDispatch as any).mockReturnValue(mockDispatch);
     });
 
-    const setup = (path = '/', appState = {}, authState = {}) => {
-        (router.useLocation as any).mockReturnValue({ pathname: path });
+    // `behind` is how many pages the person can go back in this tab.
+    const setup = (path = '/', authState = {}, behind = 1) => {
+        window.history.replaceState({ idx: behind }, '');
+        (router.useLocation as any).mockReturnValue({ pathname: path, key: 'k1' });
         (reduxHooks.useAppSelector as any).mockImplementation((selector: any) => {
             const state = {
-                app: { isMdMode: false, ...appState },
                 auth: { isAuthenticated: false, role: 'user', ...authState },
             };
             return selector(state);
@@ -86,8 +87,32 @@ describe('RootLayout', () => {
         expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
 
+    // A shared link opens a station with nothing behind it, and the button did nothing.
+    // The same after signing in on the way to a page.
+    it.each([
+        ['/station/123', '/'],
+        ['/admin/stations/new', '/admin'],
+        ['/profile/cars/new', '/profile'],
+    ])('goes one page up from %s when there is nothing to go back to', (path, above) => {
+        setup(path, {}, 0);
+        fireEvent.click(screen.getByLabelText('Go back'));
+        expect(mockNavigate).toHaveBeenCalledWith(above);
+    });
+
+    // The page before it is often the form that was just saved.
+    it('goes to the map from the admin page', () => {
+        setup('/admin', { isAuthenticated: true, role: 'admin' });
+        fireEvent.click(screen.getByLabelText('Go back'));
+        expect(mockNavigate).toHaveBeenCalledWith('/');
+    });
+
+    it('says that a car is being edited', () => {
+        setup('/profile/cars/c1/edit');
+        expect(screen.getByText('Edit Car')).toBeInTheDocument();
+    });
+
     it('should show Admin button for admin users', () => {
-        setup('/', {}, { isAuthenticated: true, role: 'admin' });
+        setup('/', { isAuthenticated: true, role: 'admin' });
         const adminButton = screen.getByLabelText('Open admin console');
         expect(adminButton).toBeInTheDocument();
         
@@ -96,8 +121,25 @@ describe('RootLayout', () => {
     });
 
     it('should not show Admin button for non-admin users', () => {
-        setup('/', {}, { isAuthenticated: true, role: 'user' });
+        setup('/', { isAuthenticated: true, role: 'user' });
         expect(screen.queryByLabelText('Open admin console')).not.toBeInTheDocument();
+    });
+
+    // It led to the page that was already open.
+    it('leaves the Admin button out on the admin page itself', () => {
+        setup('/admin', { isAuthenticated: true, role: 'admin' });
+        expect(screen.queryByLabelText('Open admin console')).not.toBeInTheDocument();
+    });
+
+    // Every other page has a heading of its own.
+    it('is the heading of the map only', () => {
+        setup('/');
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'ChargeFinder' })
+        ).toBeInTheDocument();
+        cleanup();
+        setup('/trip');
+        expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     });
 
     it('should show loading indicator when navigating', () => {
@@ -106,20 +148,10 @@ describe('RootLayout', () => {
         expect(screen.getByText('Loading data...')).toBeInTheDocument();
     });
 
-    it('should show filter button when not in Md mode', () => {
-        setup('/', { isMdMode: false });
-        const filterButton = screen.getByLabelText('Open filters');
-        expect(filterButton).toBeInTheDocument();
-
-        fireEvent.click(filterButton);
-        expect(mockDispatch).toHaveBeenCalled();
-        // Check if correct action was dispatched? 
-        // We'd need to mock the action creator or check the object passed.
-        // For now verifying interaction is good.
-    });
-
-     it('should hide filter button in Md mode', () => {
-        setup('/', { isMdMode: true });
+    // It sits next to the search box on the map now. Up here it was the fifth icon in
+    // a row that no longer fitted on a small phone.
+    it('leaves the filters to the map page', () => {
+        setup('/');
         expect(screen.queryByLabelText('Open filters')).not.toBeInTheDocument();
     });
 });

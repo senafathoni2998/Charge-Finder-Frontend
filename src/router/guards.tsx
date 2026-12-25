@@ -1,20 +1,7 @@
-import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
+import { useEffect } from "react";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useAppSelector } from "../app/hooks";
-
-function safeNextPath(next: string | null): string {
-  // Reject protocol-relative ("//evil.com") and backslash targets (open-redirect).
-  if (
-    !next ||
-    !next.startsWith("/") ||
-    next.startsWith("//") ||
-    next.startsWith("/\\") ||
-    next.startsWith("/login") ||
-    next.startsWith("/signup")
-  ) {
-    return "/";
-  }
-  return next;
-}
+import { useDetourEnd } from "../hooks/useDetour";
 
 export function RequireAuth() {
   const isAuthenticated = useAppSelector(
@@ -45,18 +32,18 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
+/** Around signing in and signing up. Takes people on as soon as they are signed in. */
 export function RedirectIfAuth() {
   const isAuthenticated = useAppSelector(
     (state) => state.auth.isAuthenticated
   );
-  const [searchParams] = useSearchParams();
-  const next = safeNextPath(searchParams.get("next"));
+  const goOn = useDetourEnd();
 
-  if (isAuthenticated) {
-    return <Navigate to={next} replace />;
-  }
+  useEffect(() => {
+    if (isAuthenticated) goOn();
+  }, [isAuthenticated, goOn]);
 
-  return <Outlet />;
+  return isAuthenticated ? null : <Outlet />;
 }
 
 export function RequireAdmin() {

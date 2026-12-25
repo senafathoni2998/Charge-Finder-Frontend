@@ -1,4 +1,5 @@
 import store from "../../app/store";
+import { serverMessage, thrownMessage } from "../../api/messages";
 import i18n from "../../i18n";
 import { login } from "../../features/auth/authSlice";
 import { persistSignupSession } from "./signupStorage";
@@ -25,13 +26,6 @@ export async function signupRequest({
   remember: boolean;
   image: File | null;
 }): Promise<SignupRequestResult> {
-  if (image && !image.type.startsWith("image/")) {
-    return {
-      ok: false,
-      error: i18n.t("profile.photoMustBeImage", { ns: "api" }),
-    };
-  }
-
   const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
   if (!baseUrl) {
     return {
@@ -69,7 +63,7 @@ export async function signupRequest({
     }
     const responseData = await response.json().catch(() => ({}));
     if (!response.ok) {
-      return { ok: false, error: responseData.message || i18n.t("auth.signupFailed", { ns: "api" }) };
+      return { ok: false, error: serverMessage(responseData, i18n.t("auth.signupFailed", { ns: "api" })) };
     }
 
     const user = responseData.user || {};
@@ -119,7 +113,7 @@ export async function signupRequest({
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : i18n.t("auth.signupFailed", { ns: "api" }),
+      error: thrownMessage(err, i18n.t("auth.signupFailed", { ns: "api" })),
     };
   }
 }

@@ -1,3 +1,4 @@
+import { serverMessage, thrownMessage } from "../../api/messages";
 import i18n from "../../i18n";
 
 type VehicleRequestResult = {
@@ -46,14 +47,14 @@ export const deleteVehicleRequest = async ({
     if (!response.ok) {
       return {
         ok: false,
-        error: responseData.message || i18n.t("cars.deleteFailed", { ns: "api" }),
+        error: serverMessage(responseData, i18n.t("cars.deleteFailed", { ns: "api" })),
       };
     }
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : i18n.t("cars.deleteFailed", { ns: "api" }),
+      error: thrownMessage(err, i18n.t("cars.deleteFailed", { ns: "api" })),
     };
   }
 };
@@ -92,7 +93,7 @@ export const setActiveVehicleRequest = async ({
     if (!response.ok) {
       return {
         ok: false,
-        error: responseData.message || i18n.t("cars.setActiveFailed", { ns: "api" }),
+        error: serverMessage(responseData, i18n.t("cars.setActiveFailed", { ns: "api" })),
       };
     }
     return { ok: true };
@@ -100,7 +101,7 @@ export const setActiveVehicleRequest = async ({
     return {
       ok: false,
       error:
-        err instanceof Error ? err.message : i18n.t("cars.setActiveFailed", { ns: "api" }),
+        thrownMessage(err, i18n.t("cars.setActiveFailed", { ns: "api" })),
     };
   }
 };

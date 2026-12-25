@@ -124,4 +124,20 @@ describe("useStationAvailability", () => {
     expect(result.current.connectors?.[0].availablePorts).toBe(3);
     expect(result.current.live).toBe(true);
   });
+
+  it("can be asked for fresh numbers right after something changed", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetchStationAvailability).mockResolvedValue(okAvail(2) as any);
+    const { result } = renderHook(() => useStationAvailability("s1"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    vi.mocked(fetchStationAvailability).mockResolvedValue(okAvail(1) as any);
+    await act(async () => {
+      result.current.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.connectors?.[0].availablePorts).toBe(1);
+  });
 });

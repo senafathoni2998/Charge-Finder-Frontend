@@ -5,8 +5,8 @@ import StationHeader from '../StationHeader';
 describe('StationHeader', () => {
     it('should render default title', () => {
         render(<StationHeader />);
-        expect(screen.getByText('Add station')).toBeInTheDocument();
-        expect(screen.getByText(/Create and maintain station details/)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'Add station' })).toBeInTheDocument();
+        expect(screen.getByText(/drivers can find it on the map/)).toBeInTheDocument();
     });
 
     it('should render custom title', () => {

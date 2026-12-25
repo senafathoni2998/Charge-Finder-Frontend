@@ -25,7 +25,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Test Station')).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('123 Test St')).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('CCS2 • 150kW')).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('5.5 km away')).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Available')).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('SelectedStationCard', () => {
         const chargingStation = { ...mockStation, isChargingHere: true };
 
         render(
-            <SelectedStationCard station={chargingStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={chargingStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Charging')).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         const viewDetailsButton = screen.getByText('View details');
@@ -107,7 +107,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         const mapsButton = screen.getByLabelText('Open in Google Maps');
@@ -121,11 +121,10 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
-        const timeText = screen.getByText(/Updated .*m ago/);
-        expect(timeText).toBeInTheDocument();
+        expect(screen.getByText('Updated just now')).toBeInTheDocument();
     });
 
     it('should have View details button as contained variant', () => {
@@ -133,7 +132,7 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         const viewDetailsButton = screen.getByText('View details');
@@ -145,10 +144,43 @@ describe('SelectedStationCard', () => {
         const onOpenMaps = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
         );
 
         const mapsButton = screen.getByLabelText('Open in Google Maps');
         expect(mapsButton).toBeInTheDocument();
+    });
+
+    // There was no way to put the card away: it covered the map until another
+    // station was tapped.
+    it('can be closed', () => {
+        const onClose = vi.fn();
+        render(
+            <SelectedStationCard
+                station={mockStation}
+                onViewDetails={vi.fn()}
+                onOpenMaps={vi.fn()}
+                onClose={onClose}
+            />
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the price and the free ports', () => {
+        render(
+            <SelectedStationCard
+                station={{
+                    ...mockStation,
+                    pricing: { currency: 'IDR', perKwh: 2500 },
+                    connectors: [{ type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 }],
+                }}
+                onViewDetails={vi.fn()}
+                onOpenMaps={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+        expect(screen.getByText(/2,500\/kWh/)).toBeInTheDocument();
+        expect(screen.getByText('2 of 4 ports free')).toBeInTheDocument();
     });
 });

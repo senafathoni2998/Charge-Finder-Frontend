@@ -15,7 +15,10 @@ export default function AddCarHeader({ title, subtitle }: AddCarHeaderProps) {
 
   return (
     <Box>
-      <Typography sx={{ fontWeight: 950, color: UI.text, fontSize: 28 }}>
+      <Typography
+        component="h1"
+        sx={{ fontWeight: 950, color: UI.text, fontSize: 28 }}
+      >
         {resolvedTitle}
       </Typography>
       <Typography sx={{ color: UI.text2 }}>{resolvedSubtitle}</Typography>

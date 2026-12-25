@@ -28,6 +28,13 @@ describe('createUserRequest', () => {
         expect(result).toEqual({ ok: true });
     });
 
+    // The server refuses an empty region, but does without one.
+    it('leaves an empty region out', async () => {
+        vi.mocked(api.createUser).mockResolvedValue({ ok: true } as any);
+        await createUserRequest({ ...values, region: '' });
+        expect(vi.mocked(api.createUser).mock.lastCall?.[0].region).toBeUndefined();
+    });
+
     it('returns the API error', async () => {
         vi.mocked(api.createUser).mockResolvedValue({ ok: false, error: 'Taken' } as any);
 

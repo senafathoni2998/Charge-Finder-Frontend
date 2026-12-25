@@ -1,5 +1,5 @@
 import type { ConnectorType } from "../../models/model";
-import type { FilterStatus } from "./types";
+import type { FilterStatus, MapView } from "./types";
 
 /**
  * The map page's search state, expressed as URL query params.
@@ -25,6 +25,10 @@ export type MainPageSearchState = {
   minKW: number;
   radiusKm: number;
   selectedId: string | null;
+  /** Where the person left the map, or null to open on the nearest stations. */
+  view: MapView | null;
+  /** "Match my car". Null until the person decides, so the page can default it. */
+  matchCar: boolean | null;
 };
 
 export const DEFAULT_SEARCH_STATE: MainPageSearchState = {
@@ -34,6 +38,8 @@ export const DEFAULT_SEARCH_STATE: MainPageSearchState = {
   minKW: 0,
   radiusKm: DEFAULT_RADIUS_KM,
   selectedId: null,
+  view: null,
+  matchCar: null,
 };
 
 const parseNumber = (raw: string | null, fallback: number, min: number) => {
@@ -42,6 +48,24 @@ const parseNumber = (raw: string | null, fallback: number, min: number) => {
   // A hand-edited or truncated URL must not be able to put the page into a state
   // its own controls cannot express.
   return Number.isFinite(parsed) && parsed >= min ? parsed : fallback;
+};
+
+// "zoom/lat/lng", the order OpenStreetMap uses in its own links.
+const parseView = (raw: string | null): MapView | null => {
+  const parts = (raw ?? "").split("/");
+  if (parts.length !== 3 || parts.some((part) => !part.trim())) return null;
+  const [zoom, lat, lng] = parts.map(Number);
+  if (![zoom, lat, lng].every(Number.isFinite)) return null;
+  if (zoom < 1 || zoom > 20 || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return null;
+  }
+  return { lat, lng, zoom };
+};
+
+const parseMatchCar = (raw: string | null): boolean | null => {
+  if (raw === "1") return true;
+  if (raw === "0") return false;
+  return null;
 };
 
 export const parseSearchState = (
@@ -64,6 +88,8 @@ export const parseSearchState = (
     minKW: parseNumber(params.get("minKW"), 0, 0),
     radiusKm: parseNumber(params.get("radiusKm"), DEFAULT_RADIUS_KM, 0),
     selectedId: params.get("station") || null,
+    view: parseView(params.get("map")),
+    matchCar: parseMatchCar(params.get("car")),
   };
 };
 
@@ -79,7 +105,10 @@ export const serializeSearchState = (
 ): URLSearchParams => {
   const params = new URLSearchParams();
 
-  if (state.q.trim()) params.set("q", state.q.trim());
+  // Stored exactly as typed. The search box is controlled by this value, so trimming
+  // here deleted each space the moment it was typed and "Central Plaza" could not
+  // be entered at all. The filter trims when it compares.
+  if (state.q.trim()) params.set("q", state.q);
   if (state.status) params.set("status", state.status);
   if (state.connectorSet.size) {
     // Sorted so the same selection always produces the same URL, whatever order
@@ -93,7 +122,12 @@ export const serializeSearchState = (
   if (state.radiusKm !== DEFAULT_RADIUS_KM) {
     params.set("radiusKm", String(state.radiusKm));
   }
+  if (state.matchCar !== null) params.set("car", state.matchCar ? "1" : "0");
   if (state.selectedId) params.set("station", state.selectedId);
+  if (state.view) {
+    const { zoom, lat, lng } = state.view;
+    params.set("map", `${zoom}/${lat.toFixed(4)}/${lng.toFixed(4)}`);
+  }
 
   return params;
 };

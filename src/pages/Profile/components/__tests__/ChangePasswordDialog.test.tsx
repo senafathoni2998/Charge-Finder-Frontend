@@ -46,7 +46,7 @@ describe("ChangePasswordDialog", () => {
     expect(screen.getByLabelText("New password")).toBeInTheDocument();
     expect(screen.getByLabelText("Confirm new password")).toBeInTheDocument();
     expect(
-      screen.getByText("Use 8+ characters, letters, and numbers."),
+      screen.getByText("At least 7 characters, including a number"),
     ).toBeInTheDocument();
   });
 
@@ -145,5 +145,25 @@ describe("ChangePasswordDialog", () => {
       ).toBeInTheDocument(),
     );
     expect(props.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not send the form twice", async () => {
+    const props = renderDialog({ onSubmit: vi.fn(() => new Promise<void>(() => {})) });
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+    const button = await screen.findByRole("button", { name: "Saving…" });
+    expect(button).toBeDisabled();
+    expect(props.onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  // The answer came when another dialog was open, and closed that one.
+  it("cannot be closed while it is being saved", async () => {
+    const props = renderDialog({ onSubmit: vi.fn(() => new Promise<void>(() => {})) });
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+    await screen.findByRole("button", { name: "Saving…" });
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 });

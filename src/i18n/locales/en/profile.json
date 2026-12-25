@@ -1,110 +1,88 @@
 {
-  "page": {
-    "title": "Profile",
-    "subtitle": "Manage your account and charging preferences"
-  },
   "toast": {
-    "passwordUpdated": "Password updated.",
-    "historyError": "Could not load charging history.",
-    "setActiveError": "Could not update active car.",
-    "deleteError": "Could not delete car.",
-    "reservationsError": "Couldn't load your reservations.",
-    "reservationCancelError": "Couldn't cancel that reservation."
+    "passwordUpdated": "Password updated."
   },
   "overview": {
-    "defaultName": "Driver",
-    "active": "Active",
-    "name": "Name",
-    "email": "Email",
-    "plan": "Plan",
-    "planValue": "Driver • Free",
-    "region": "Region",
-    "editProfile": "Edit profile",
-    "changePassword": "Change password",
-    "signOut": "Sign out"
+    "defaultName": "Driver"
   },
   "cars": {
     "defaultName": "My EV",
     "title": "Your cars",
-    "subtitle": "Choose an active car to personalize filters",
-    "addNew": "Add new car",
-    "battery": "Battery {{percent}}%",
+    "subtitle": "The map shows the stations that fit the car in use.",
+    "inUse": "In use",
+    "use": "Use this car",
     "charging": "Charging",
-    "active": "Active",
-    "actionsAria": "Car actions",
-    "noConnectors": "No connectors selected",
-    "minPower": "Preferred minimum power: {{power}} kW",
-    "batteryCapacity": "Battery capacity: {{capacity}} kWh",
-    "emptyTitle": "No cars added yet",
-    "emptySubtitle": "Add your first EV to personalize compatible stations",
-    "menu": {
-      "use": "Use this car",
-      "remove": "Remove"
+    "battery": "Battery {{percent}}%",
+    "capacity": "{{capacity}} kWh",
+    "minPower": "{{power}} kW or faster",
+    "noConnectors": "No connectors chosen",
+    "options": "Options for {{name}}",
+    "add": "Add a car",
+    "limit": "You can save up to {{max}} cars.",
+    "empty": "Add your car to see which stations it can charge at.",
+    "remove": "Remove",
+    "removeBusy": "Cannot be removed while charging",
+    "removeTitle": "Remove {{name}}?",
+    "removeMessage": "This car is removed from your account."
+  },
+  "reservations": {
+    "title": "Reservations",
+    "cancel": "Cancel reservation",
+    "cancelTitle": "Cancel this reservation?",
+    "keep": "Back",
+    "unknownStation": "Unknown station",
+    "unknownTime": "Time not set",
+    "notGuaranteed": "A reservation records your plan and does not hold a port. Someone else may still be charging when you arrive.",
+    "empty": "No reservations yet. To plan ahead, open a station and choose Reserve.",
+    "showPast": "Show {{count}} earlier",
+    "hidePast": "Hide earlier",
+    "status": {
+      "active": "Reserved",
+      "cancelled": "Cancelled",
+      "expired": "Passed"
     }
   },
   "history": {
     "title": "Charging history",
-    "subtitle": "Sessions from the last 3 days",
+    "subtitle": "The last 3 days",
+    "empty": "No charging in the last 3 days.",
+    "session": "Charging session",
     "unknownTime": "Unknown time",
-    "errorTitle": "Unable to load history",
-    "emptyTitle": "No recent charging sessions",
-    "emptySubtitle": "Your last 3 days of charging will appear here",
-    "sessionFallback": "Charging session",
-    "progress": "Progress {{percent}}%",
     "battery": "Battery {{percent}}%",
-    "vehicle": "Vehicle: {{name}}",
-    "connector": "Connector: {{type}}",
+    "batteryChange": "Battery from {{from}}% to {{to}}%",
     "outcome": {
-      "ended": "Ended",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Stopped"
     }
+  },
+  "account": {
+    "title": "Account",
+    "edit": "Edit profile",
+    "password": "Change password",
+    "signOut": "Sign out"
   },
   "editDialog": {
     "title": "Edit profile",
     "fullName": "Full name",
-    "nameHelper": "Shown on your profile.",
     "email": "Email",
-    "photoLabel": "Profile photo (optional)",
-    "changePhoto": "Change photo",
-    "uploadPhoto": "Upload photo",
-    "photoHint": "JPG or PNG recommended.",
-    "remove": "Remove",
     "region": "Region",
     "regionPlaceholder": "Example: Jakarta, ID",
-    "regionHelper": "Used for local recommendations.",
-    "save": "Save changes"
+    "regionHelper": "Only shown on your profile.",
+    "save": "Save changes",
+    "saving": "Saving…"
   },
   "passwordDialog": {
     "title": "Change password",
     "current": "Current password",
     "new": "New password",
     "confirm": "Confirm new password",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password",
     "strength": "Strength: {{label}}",
     "strengthLabels": {
       "weak": "Weak",
       "ok": "Okay",
       "strong": "Strong"
     },
-    "requirements": "Use 8+ characters, letters, and numbers.",
-    "update": "Update password"
-  },
-  "reservations": {
-    "title": "Reservations",
-    "upcoming": "UPCOMING",
-    "past": "PAST",
-    "empty": "You have no reservations yet.",
-    "cancel": "Cancel",
-    "cancelling": "Cancelling…",
-    "unknownStation": "Unknown station",
-    "unknownTime": "Time not set",
-    "notGuaranteed": "A reservation reserves your plan, not the port itself — another driver can still be plugged in when you arrive.",
-    "status": {
-      "active": "Reserved",
-      "cancelled": "Cancelled",
-      "expired": "Passed"
-    }
+    "update": "Update password",
+    "saving": "Saving…"
   }
 }

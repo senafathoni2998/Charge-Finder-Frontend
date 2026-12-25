@@ -9,14 +9,6 @@ describe('EditStationNotFoundState', () => {
         expect(screen.getByText('Station not found.')).toBeInTheDocument();
     });
 
-    it('should render custom error message when provided', () => {
-        render(
-            <EditStationNotFoundState errorMessage="Custom error message" onBack={vi.fn()} />
-        );
-
-        expect(screen.getByText('Custom error message')).toBeInTheDocument();
-    });
-
     it('should render subtitle message', () => {
         render(<EditStationNotFoundState onBack={vi.fn()} />);
 

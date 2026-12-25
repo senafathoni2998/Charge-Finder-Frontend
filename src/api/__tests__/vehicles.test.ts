@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fetchVehicleById } from '../vehicles';
+import { fetchMyVehicles } from '../vehicles';
 
 describe('vehicles API', () => {
   const baseUrl = 'http://localhost:3000';
@@ -14,34 +14,31 @@ describe('vehicles API', () => {
     vi.restoreAllMocks();
   });
 
-  describe('fetchVehicleById', () => {
-    const vehicleId = 'vehicle-123';
-
-    it('should return error if vehicleId is missing', async () => {
-      const result = await fetchVehicleById('');
-      expect(result).toEqual({ ok: false, vehicle: null, error: "Vehicle is missing." });
-    });
-
-    it('should fetch vehicle successfully', async () => {
-      const mockVehicle = { id: vehicleId, model: 'Tesla' };
+  describe('fetchMyVehicles', () => {
+    it('returns the list, or an error without one', async () => {
       (global.fetch as any).mockResolvedValue({
         ok: true,
-        json: async () => ({ vehicle: mockVehicle }),
+        json: async () => ({ vehicles: [{ id: 'v1' }] }),
       });
+      expect(await fetchMyVehicles()).toEqual({ ok: true, vehicles: [{ id: 'v1' }] });
+      expect(fetch).toHaveBeenCalledWith(`${baseUrl}/vehicles`, expect.objectContaining({ method: 'GET' }));
 
-      const result = await fetchVehicleById(vehicleId);
-      expect(result).toEqual({ ok: true, vehicle: mockVehicle });
-      expect(fetch).toHaveBeenCalledWith(`${baseUrl}/vehicles/${vehicleId}`, expect.objectContaining({ method: 'GET' }));
+      (global.fetch as any).mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ message: 'Not authenticated.' }),
+      });
+      expect(await fetchMyVehicles()).toEqual({ ok: false, vehicles: [], error: 'Not authenticated.' });
     });
 
-    it('should handle vehicle not found', async () => {
-        (global.fetch as any).mockResolvedValue({
-            ok: true,
-            json: async () => null,
-        });
-
-        const result = await fetchVehicleById(vehicleId);
-        expect(result).toEqual({ ok: false, vehicle: null, error: "Vehicle not found." });
+    // Taken for a failure, a car deleted on another device stayed around here.
+    it('understands that the server has nothing to list', async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => ({ message: 'Could not find vehicles for the provided user id.' }),
+      });
+      expect(await fetchMyVehicles()).toEqual({ ok: true, vehicles: [] });
     });
   });
 });

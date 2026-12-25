@@ -14,15 +14,6 @@ describe('updateProfileRequest', () => {
         expect(result).toEqual({ ok: false, error: 'User session is missing.' });
     });
 
-    it('rejects a non-image file', async () => {
-        const bad = new File(['x'], 'doc.pdf', { type: 'application/pdf' });
-        const result = await updateProfileRequest({ ...base, image: bad });
-        expect(result).toEqual({
-            ok: false,
-            error: 'Profile photo must be an image file.',
-        });
-    });
-
     it('errors when the backend URL is not configured', async () => {
         import.meta.env.VITE_APP_BACKEND_URL = '';
         const result = await updateProfileRequest(base);

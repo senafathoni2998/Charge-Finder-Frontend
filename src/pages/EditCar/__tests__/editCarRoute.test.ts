@@ -55,14 +55,15 @@ describe('editCarRequest', () => {
         expect(result).toEqual({ ok: true });
     });
 
-    it('defaults the name and omits an empty battery capacity', async () => {
+    // Left out, the server keeps what it had: the old number was back after a reload.
+    it('defaults the name and forgets an emptied battery capacity', async () => {
         vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({}) } as Response);
 
         await editCarRequest({ ...base, name: '', batteryCapacity: '' });
 
         const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
         expect(body.name).toBe('My EV');
-        expect(body).not.toHaveProperty('batteryCapacity');
+        expect(body.batteryCapacity).toBe(0);
     });
 
     it('returns the API error', async () => {
@@ -81,6 +82,9 @@ describe('editCarRequest', () => {
 
         const result = await editCarRequest(base);
 
-        expect(result).toEqual({ ok: false, error: 'Network fail' });
+        expect(result).toEqual({
+            ok: false,
+            error: 'No connection. Check your internet, then try again.',
+        });
     });
 });

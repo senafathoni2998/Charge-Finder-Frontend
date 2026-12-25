@@ -7,11 +7,37 @@ type ReverseGeocodeResult = {
   error?: string;
 };
 
+export type Place = { lat: number; lng: number; label: string };
+
+type SearchPlacesResult =
+  | { ok: true; places: Place[] }
+  | { ok: false; error: string };
+
+/** Asks Nominatim, the place search of OpenStreetMap. */
+const askNominatim = <T>(
+  path: "search" | "reverse",
+  params: Record<string, string>,
+  fallbackError: string,
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({
+    format: "jsonv2",
+    "accept-language": i18n.language,
+    ...params,
+  });
+  return apiRequest<T>(`https://nominatim.openstreetmap.org/${path}?${query}`, {
+    absolute: true,
+    headers: { Accept: "application/json" },
+    signal,
+    fallbackError,
+  });
+};
+
 // Resolves an address for a latitude/longitude using OpenStreetMap Nominatim.
 export const reverseGeocode = async (
   lat: number,
   lng: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<ReverseGeocodeResult> => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return {
@@ -21,20 +47,12 @@ export const reverseGeocode = async (
     };
   }
 
-  const url = new URL("https://nominatim.openstreetmap.org/reverse");
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("lat", String(lat));
-  url.searchParams.set("lon", String(lng));
-  url.searchParams.set("zoom", "18");
-  url.searchParams.set("addressdetails", "1");
-
-  const res = await apiRequest<{ display_name?: string }>(url.toString(), {
-    method: "GET",
-    absolute: true,
-    headers: { Accept: "application/json" },
+  const res = await askNominatim<{ display_name?: string }>(
+    "reverse",
+    { lat: String(lat), lon: String(lng), zoom: "18", addressdetails: "1" },
+    i18n.t("geocode.resolveFailed", { ns: "api" }),
     signal,
-    fallbackError: i18n.t("geocode.resolveFailed", { ns: "api" }),
-  });
+  );
   if (!res.ok) {
     return { ok: false, address: null, error: res.error };
   }
@@ -51,4 +69,38 @@ export const reverseGeocode = async (
     };
   }
   return { ok: true, address };
+};
+
+/**
+ * Finds places in Indonesia by name.
+ *
+ * Only for a search the person asks for. Nominatim's rules forbid looking things up
+ * on every key press: https://operations.osmfoundation.org/policies/nominatim/
+ */
+export const searchPlaces = async (
+  text: string,
+  signal?: AbortSignal,
+): Promise<SearchPlacesResult> => {
+  const res = await askNominatim<
+    { lat?: string; lon?: string; display_name?: string }[]
+  >(
+    "search",
+    { q: text, countrycodes: "id", limit: "5" },
+    i18n.t("geocode.searchFailed", { ns: "api" }),
+    signal,
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  return {
+    ok: true,
+    places: (Array.isArray(res.data) ? res.data : [])
+      .map((place) => ({
+        lat: Number(place.lat),
+        lng: Number(place.lon),
+        label: place.display_name ?? "",
+      }))
+      .filter(
+        (place) =>
+          place.label && Number.isFinite(place.lat) && Number.isFinite(place.lng),
+      ),
+  };
 };

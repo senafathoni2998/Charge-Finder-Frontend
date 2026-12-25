@@ -52,22 +52,6 @@ export type TripPlan = {
   legs: PlanLeg[];
 };
 
-// A saved trip's stops are stored FLAT (name/lat/lng at the top level; `station` is
-// an id or absent) — unlike a fresh plan's nested `station` object.
-export type SavedTripStop = {
-  station?: string;
-  name?: string;
-  address?: string;
-  lat?: number;
-  lng?: number;
-  connectorType?: string;
-  powerKW?: number;
-  distanceFromPrevKm?: number;
-  cumulativeKm?: number;
-  arrivalBatteryPercent?: number;
-  departBatteryPercent?: number;
-};
-
 export type SavedTrip = {
   id: string;
   user: string;
@@ -86,7 +70,6 @@ export type SavedTrip = {
   directDistanceKm?: number;
   totalDistanceKm?: number;
   totalStops: number;
-  stops: SavedTripStop[];
   createdAt: string;
   updatedAt: string;
 };
@@ -105,44 +88,6 @@ export type PlanInput = {
   maxDetourKm?: number;
   connectorTypes?: ConnectorType[];
   efficiencyKwhPer100Km?: number;
-};
-
-// A single stop shape both a fresh plan and a saved trip normalize to, so the UI can
-// render either uniformly.
-export type NormalizedStop = {
-  name: string | null;
-  address: string | null;
-  lat: number | null;
-  lng: number | null;
-  connectorType: string | null;
-  powerKW: number | null;
-  distanceFromPrevKm: number | null;
-  cumulativeKm: number | null;
-  arrivalBatteryPercent: number | null;
-  departBatteryPercent: number | null;
-};
-
-const num = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) ? v : null;
-const str = (v: unknown): string | null =>
-  typeof v === "string" && v.trim() ? v : null;
-
-export const normalizeStop = (stop: PlanStop | SavedTripStop): NormalizedStop => {
-  const station = (stop as PlanStop).station;
-  const nested = station && typeof station === "object";
-  const flat = stop as SavedTripStop;
-  return {
-    name: nested ? str(station.name) : str(flat.name),
-    address: nested ? str(station.address) : str(flat.address),
-    lat: nested ? num(station.lat) : num(flat.lat),
-    lng: nested ? num(station.lng) : num(flat.lng),
-    connectorType: str(stop.connectorType),
-    powerKW: num(stop.powerKW),
-    distanceFromPrevKm: num(stop.distanceFromPrevKm),
-    cumulativeKm: num(stop.cumulativeKm),
-    arrivalBatteryPercent: num(stop.arrivalBatteryPercent),
-    departBatteryPercent: num(stop.departBatteryPercent),
-  };
 };
 
 // --- API ---
@@ -184,9 +129,8 @@ const buildBody = (input: PlanInput): Record<string, unknown> => {
       body[key] = value;
     }
   }
-  if (Array.isArray(input.connectorTypes) && input.connectorTypes.length > 0) {
-    body.connectorTypes = input.connectorTypes;
-  }
+  // An empty list means any type. Left out, the server takes the types of the car.
+  if (input.connectorTypes) body.connectorTypes = input.connectorTypes;
   return body;
 };
 

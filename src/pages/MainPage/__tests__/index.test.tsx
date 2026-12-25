@@ -6,7 +6,6 @@ import { configureStore } from '@reduxjs/toolkit';
 import MainPage from '../index';
 import * as mainPageStorage from '../mainPageStorage';
 import type { Station } from '../types';
-import appReducer from '../../../features/app/appSlice';
 import authReducer from '../../../features/auth/authSlice';
 
 // Mock react-router
@@ -17,6 +16,7 @@ vi.mock('react-router', async () => {
         ...actual,
         useNavigate: () => mockNavigate,
         useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+        useNavigation: () => ({ state: 'idle' }),
     };
 });
 
@@ -87,11 +87,9 @@ vi.mock('../components/MapPanel', () => ({
 function createTestStore() {
     return configureStore({
         reducer: {
-            app: appReducer,
             auth: authReducer,
         },
         preloadedState: {
-            app: { isSidebarOpen: false, mdMode: true },
             auth: {
                 isAuthenticated: false,
                 cars: [],
@@ -165,7 +163,7 @@ describe('MainPage', () => {
         const loginButton = screen.getByText('Login');
         loginButton.click();
 
-        expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2F');
+        expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2F', expect.anything());
     });
 
     it('should handle add car navigation', () => {
@@ -180,7 +178,8 @@ describe('MainPage', () => {
         const addCarButton = screen.getByText('Add Car');
         addCarButton.click();
 
-        expect(mockNavigate).toHaveBeenCalledWith('/profile/cars/new');
+        // Saving it leads back to the map, which then shows the stations that fit.
+        expect(mockNavigate).toHaveBeenCalledWith('/profile/cars/new?next=%2F', expect.anything());
     });
 
     it('should handle station selection', async () => {

@@ -1,6 +1,5 @@
 import {
   emailSchema,
-  nameSchema,
   passwordSchema,
   firstIssue,
 } from "../forms/schemas";
@@ -11,10 +10,6 @@ import {
 
 export function isValidEmail(input: string) {
   return emailSchema.safeParse(input).success;
-}
-
-export function isValidName(input: string) {
-  return nameSchema.safeParse(input).success;
 }
 
 export function passwordIssue(pw: string) {

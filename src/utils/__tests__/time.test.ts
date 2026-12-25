@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { minutesAgo } from '../time';
+import i18n from '../../i18n';
+import { formatSlot, formatTimeAgo, minutesAgo } from '../time';
 
 describe('time utils', () => {
 
@@ -39,6 +40,71 @@ describe('time utils', () => {
             expect(minutesAgo(null as unknown as string)).toBe(0);
             expect(minutesAgo('')).toBe(0);
             expect(minutesAgo('not-a-date')).toBe(0);
+        });
+    });
+
+    // The app only ever counted minutes, so a station last updated the day before
+    // read "Diperbarui 1440m lalu" — and "m" is also how Indonesians write metres.
+    describe('formatTimeAgo', () => {
+        const NOW = new Date('2026-12-25T12:00:00.000Z').getTime();
+        const ago = (ms: number) => new Date(NOW - ms).toISOString();
+        const MINUTE = 60_000;
+        const HOUR = 60 * MINUTE;
+        const DAY = 24 * HOUR;
+
+        it('picks the unit a person would use', async () => {
+            await i18n.changeLanguage('id');
+            expect(formatTimeAgo(ago(20_000), NOW)).toBe('baru saja');
+            expect(formatTimeAgo(ago(5 * MINUTE), NOW)).toBe('5 menit lalu');
+            expect(formatTimeAgo(ago(91 * MINUTE), NOW)).toBe('1 jam lalu');
+            expect(formatTimeAgo(ago(26 * HOUR), NOW)).toBe('1 hari lalu');
+            expect(formatTimeAgo(ago(3 * DAY), NOW)).toBe('3 hari lalu');
+        });
+
+        it('follows the active language, including plurals', async () => {
+            await i18n.changeLanguage('en');
+            expect(formatTimeAgo(ago(5 * MINUTE), NOW)).toBe('5 min ago');
+            expect(formatTimeAgo(ago(DAY), NOW)).toBe('1 day ago');
+            expect(formatTimeAgo(ago(2 * DAY), NOW)).toBe('2 days ago');
+        });
+
+        it('accepts a stored timestamp as well as a server date', async () => {
+            await i18n.changeLanguage('id');
+            expect(formatTimeAgo(NOW - 2 * HOUR, NOW)).toBe('2 jam lalu');
+        });
+
+        it('treats a clock that runs slightly ahead as just now', async () => {
+            await i18n.changeLanguage('id');
+            expect(formatTimeAgo(ago(-5 * MINUTE), NOW)).toBe('baru saja');
+        });
+
+        it('returns an empty string when there is no usable timestamp', () => {
+            expect(formatTimeAgo(undefined, NOW)).toBe('');
+            expect(formatTimeAgo('not-a-date', NOW)).toBe('');
+        });
+    });
+
+    describe('formatSlot', () => {
+        const NOW = new Date(2026, 11, 25, 12, 0);
+        const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
+
+        it('names the days around today', async () => {
+            await i18n.changeLanguage('id');
+            expect(formatSlot(at(25, 14), at(25, 15), NOW)).toBe('Hari ini, 14.00–15.00');
+            expect(formatSlot(at(26, 0), at(26, 1), NOW)).toBe('Besok, 00.00–01.00');
+            expect(formatSlot(at(24, 23), null, NOW)).toBe('Kemarin, 23.00');
+        });
+
+        it('gives the date for other days, in the active language', async () => {
+            await i18n.changeLanguage('id');
+            expect(formatSlot(at(28, 9), at(28, 10), NOW)).toBe('Sen, 28 Des, 09.00–10.00');
+            await i18n.changeLanguage('en');
+            expect(formatSlot(at(28, 9), null, NOW)).toMatch(/^Mon, Dec 28, 09:00\sAM$/);
+        });
+
+        it('returns an empty string when there is no usable time', () => {
+            expect(formatSlot(null)).toBe('');
+            expect(formatSlot('not-a-date', at(25, 15), NOW)).toBe('');
         });
     });
 });

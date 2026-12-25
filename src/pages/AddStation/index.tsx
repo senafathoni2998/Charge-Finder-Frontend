@@ -1,49 +1,37 @@
 import { useState } from "react";
 import { Box, Stack } from "@mui/material";
-import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../theme/theme";
-import { CONNECTOR_OPTIONS } from "../MainPage/constants";
+import { useNavigate } from "react-router";
 import type { StationFormValues } from "../../forms/schemas";
+import { UI } from "../../theme/theme";
 import { createStationRequest } from "./addStationRoute";
-import { createEmptyStationDefaults } from "./stationFormUtils";
+import StationFormCard from "./components/StationFormCard";
 import StationHeader from "./components/StationHeader";
-import StationFormCard, {
-  type StationImageSelection,
-} from "./components/StationFormCard";
+import type { StationPhotoChange } from "./components/StationPhoto";
+import { createEmptyStationDefaults } from "./stationFormUtils";
 
-// Add station page: owns the submit side-effect + navigation. The form state lives
-// in StationFormCard (react-hook-form).
 export default function AddStationPage() {
-  const navigate = useNavigate();
   const { t } = useTranslation("addStation");
+  const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
-  const defaultConnectorType = CONNECTOR_OPTIONS[0] ?? "CCS2";
-  const [defaultValues] = useState<StationFormValues>(() =>
-    createEmptyStationDefaults(defaultConnectorType)
-  );
+  const [defaultValues] = useState(createEmptyStationDefaults);
 
   const handleSubmit = async (
     values: StationFormValues,
-    image: StationImageSelection
+    photo: StationPhotoChange,
   ) => {
     setServerError(null);
-    const result = await createStationRequest(
-      values,
-      image.file,
-      t("errors.createStation")
-    );
+    const result = await createStationRequest(values, photo.file);
     if (result.ok) {
-      navigate("/admin");
+      navigate("/admin", { state: { saved: values.name.trim() } });
       return;
     }
-    setServerError(result.error);
+    setServerError(result.error ?? null);
   };
 
   return (
     <Box
       sx={{
-        minHeight: "calc(100dvh - 64px)",
         backgroundColor: UI.bg,
         px: { xs: 2, md: 3 },
         py: { xs: 2.5, md: 4 },
@@ -54,8 +42,6 @@ export default function AddStationPage() {
           <StationHeader />
           <StationFormCard
             defaultValues={defaultValues}
-            connectorOptions={CONNECTOR_OPTIONS}
-            defaultConnectorType={defaultConnectorType}
             serverError={serverError}
             onSubmit={handleSubmit}
             onCancel={() => navigate("/admin")}

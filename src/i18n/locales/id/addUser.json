@@ -1,7 +1,7 @@
 {
   "header": {
     "title": "Tambah pengguna",
-    "subtitle": "Undang rekan tim dan tetapkan tingkat aksesnya."
+    "subtitle": "Akunnya langsung aktif. Beri tahu pemiliknya email dan kata sandi ini."
   },
   "form": {
     "fullName": "Nama lengkap",
@@ -10,15 +10,17 @@
     "emailPlaceholder": "mis. nadia@chargefinder.app",
     "role": "Peran",
     "password": "Kata sandi",
-    "passwordPlaceholder": "Atur kata sandi sementara",
-    "showPassword": "Tampilkan kata sandi",
-    "hidePassword": "Sembunyikan kata sandi",
-    "region": "Wilayah",
+    "region": "Wilayah (opsional)",
     "regionPlaceholder": "mis. Jakarta, ID",
     "submit": "Buat pengguna",
-    "submitting": "Membuat..."
+    "submitting": "Membuat...",
+    "adminHelper": "Bisa mengubah stasiun dan pengguna."
   },
   "errors": {
     "createFailed": "Tidak dapat menambahkan pengguna."
+  },
+  "roles": {
+    "user": "Pengguna",
+    "admin": "Admin"
   }
 }

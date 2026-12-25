@@ -1,13 +1,24 @@
-import { formatCurrency } from "../../utils/distance";
+import i18n from "../../i18n";
 import type { Station } from "./types";
 
-// Builds a Google Maps query URL for a station coordinate.
-export const buildMapsUrl = (lat: number, lng: number) =>
-  `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-
-// Builds the payload used for native share.
-export const getSharePayload = (station: Station) => ({
+/** What is passed on when someone shares a station: its page in this app. */
+export const getSharePayload = (
+  station: Pick<Station, "id" | "name" | "address">,
+) => ({
   title: station.name,
-  text: `${station.name} \u2014 ${station.address}`,
-  url: buildMapsUrl(station.lat, station.lng),
+  text: [station.name, station.address].filter(Boolean).join(", "),
+  url: `${window.location.origin}/station/${station.id}`,
 });
+
+/** A number of kWh the way it is written in the active language: "12,5". */
+export const formatAmount = (kwh: number): string =>
+  kwh.toLocaleString(i18n.language || "id", {
+    maximumFractionDigits: 1,
+    useGrouping: false,
+  });
+
+export const formatKwh = (kwh: number): string => `${formatAmount(kwh)} kWh`;
+
+/** Reads a typed number, with a decimal comma or point. NaN when it is not one. */
+export const parseAmount = (text: string): number =>
+  text.trim() ? Number(text.trim().replace(",", ".")) : NaN;

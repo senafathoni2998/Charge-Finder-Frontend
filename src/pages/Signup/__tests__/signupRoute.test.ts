@@ -34,15 +34,6 @@ describe('signupRequest', () => {
         import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
     });
 
-    it('rejects a non-image profile photo', async () => {
-        const badFile = new File(['x'], 'doc.pdf', { type: 'application/pdf' });
-        const result = await signupRequest({ ...baseArgs, image: badFile });
-        expect(result).toEqual({
-            ok: false,
-            error: 'Profile photo must be an image file.',
-        });
-    });
-
     it('returns an error when the backend URL is not configured', async () => {
         import.meta.env.VITE_APP_BACKEND_URL = '';
         const result = await signupRequest(baseArgs);

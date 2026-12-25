@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-// NOTE: This page uses react-router for navigation in the full app.
-import { Alert, Box, Drawer, Snackbar, useMediaQuery } from "@mui/material";
-import { useLocation, useNavigate } from "react-router";
+import { Alert, Box, Button, Snackbar, Stack, useMediaQuery } from "@mui/material";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { fetchStationById, fetchStations } from "../../api/stations";
 import { UI } from "../../theme/theme";
-import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { setMdMode, setSidebarOpen } from "../../features/app/appSlice";
-import { setActiveCar } from "../../features/auth/authSlice";
+import { useAppSelector } from "../../app/hooks";
 import {
   boundsFromStations,
   filterStations,
   haversineKm,
 } from "../../utils/distance";
 import { useGeoLocation } from "../../hooks/geolocation-hook";
+import { useCars } from "../../hooks/useCars";
+import { useDetour } from "../../hooks/useDetour";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
 import {
   loadNearbyStations,
@@ -21,57 +20,46 @@ import {
 } from "../../utils/nearbyStationsCache";
 import { OfflineBanner } from "../../components";
 import type { ConnectorType } from "../../models/model";
-import type { FilterStatus, Station, StationWithDistance } from "./types";
-import {
-  hasSeenDemoHint,
-  markDemoHintSeen,
-  persistActiveCarId,
-} from "./mainPageStorage";
-import { buildMapsUrl, isDemoStation } from "./utils";
-import { DRAWER_WIDTH } from "./constants";
+import type {
+  FilterControlsProps,
+  MapView,
+  Station,
+  StationsState,
+  StationWithDistance,
+} from "./types";
+import { hasSeenDemoHint, markDemoHintSeen } from "./mainPageStorage";
+import { buildMapsUrl, isDemoStation, pointsToFrame } from "./utils";
+import { DRAWER_WIDTH, MAX_RADIUS_KM } from "./constants";
 import { useMainPageSearchState } from "./useSearchState";
-import FiltersPanel, {
-  type FiltersPanelActions,
-  type FiltersPanelAuthState,
-  type FiltersPanelCarState,
-  type FiltersPanelValues,
-} from "./components/FiltersPanel";
-import MapPanel, {
-  type MapPanelActions,
-  type MapPanelStationData,
-  type MapPanelViewState,
-} from "./components/MapPanel";
+import FilterControls from "./components/FilterControls";
+import FiltersPanel from "./components/FiltersPanel";
+import MapPanel from "./components/MapPanel";
+import NearbySummary from "./components/NearbySummary";
+import PhoneSearchBar from "./components/PhoneSearchBar";
+import PhoneSheet from "./components/PhoneSheet";
+import StationsList from "./components/StationsList";
 
 const CHARGING_STATION_REFRESH_MS = 60000;
 
+// Above the summary bar on a phone, so a notice never covers the results.
+const NOTICE_SX = { bottom: { xs: 112, md: 24 } };
+
+type LatLng = { lat: number; lng: number };
+
+// Where to look until the person's location is known, or if they don't share it.
+const DEFAULT_CENTER: LatLng = { lat: -6.2, lng: 106.8167 };
+
 export default function MainPage() {
-  // Filters are local state (canvas-safe). In your real app, sync them to URL query.
-  const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
+  const detour = useDetour();
   const { t } = useTranslation("mainPage");
 
   // Filters, the query and the selected station live in the URL. They used to be
   // component state, so navigating to a station and back threw all of it away —
   // and comparing options against each other is the core loop of this product.
   // It also makes a search linkable and shareable.
-  const {
-    q,
-    status,
-    connectorSet,
-    minKW,
-    radiusKm,
-    selectedId,
-    setQ,
-    setStatus,
-    setConnectorSet,
-    setMinKW,
-    setRadiusKm,
-    setSelectedId,
-    clearFilters,
-  } = useMainPageSearchState();
-  const [useCarFilter, setUseCarFilter] = useState(false);
-  const [carFilterTouched, setCarFilterTouched] = useState(false);
+  const [search, updateSearch] = useMainPageSearchState();
+  const { q, status, radiusKm, selectedId, view, matchCar } = search;
   const [stations, setStations] = useState<Station[]>([]);
   // Load status for the station list. Without these, an empty `stations` meant
   // "your filters matched nothing" whether the first request was still in flight,
@@ -79,6 +67,8 @@ export default function MainPage() {
   const [stationsLoading, setStationsLoading] = useState(true);
   const [stationsError, setStationsError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  // Counts finished loads, so the map can be framed again once new stations are in.
+  const [loadCount, setLoadCount] = useState(0);
   const [showDemoHint, setShowDemoHint] = useState(false);
   // Offline UX: whether the shown stations came from the last-known cache, and
   // when that snapshot was saved (drives the OfflineBanner's "saved N min ago").
@@ -86,45 +76,49 @@ export default function MainPage() {
   const [cachedSavedAt, setCachedSavedAt] = useState<number | null>(null);
   const isOnline = useOnlineStatus();
 
-  const drawerOpen = useAppSelector((state) => state.app.isSidebarOpen);
+  const [openSheet, setOpenSheet] = useState<"filters" | "stations" | null>(
+    null,
+  );
+  // Set once the person asks for their location, so that a failure is only reported
+  // to someone who is waiting for it.
+  const [locationRequested, setLocationRequested] = useState(false);
+
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const cars = useAppSelector((state) => state.auth.cars);
-  const activeCarId = useAppSelector((state) => state.auth.activeCarId);
+  const { cars, activeCar, setActive } = useCars();
+  const [carError, setCarError] = useState<string | null>(null);
 
   // SSR-safe: prevents MUI from touching matchMedia during non-browser rendering.
   const isMdUp = useMediaQuery("(min-width:900px)", {
     noSsr: true,
     defaultMatches: true,
   });
-
-  useEffect(() => {
-    dispatch(setMdMode(isMdUp));
-  }, [dispatch, isMdUp]);
+  // A phone on its side: too low for a search bar, a map and a station card in a column.
+  const isSideways = useMediaQuery(
+    "(min-width:600px) and (max-width:899.95px) and (max-height:480px)",
+    { noSsr: true },
+  );
 
   const geo = useGeoLocation();
-  const userCenter = geo.loc ?? { lat: -6.2, lng: 106.8167 };
-  // When the user pans the map, fetch + filter around the map view instead of their
-  // location (viewport-driven fetching). Cleared when they re-request their location.
-  const [mapView, setMapView] = useState<{ lat: number; lng: number } | null>(
-    null,
+  const { request: locate } = geo;
+  // The area being searched, once the person has chosen one by moving the map or
+  // picking a station. Until then it is null and the page follows their location.
+  // From then on nothing but the person moves the map.
+  const [area, setArea] = useState<LatLng | null>(
+    () => view && { lat: view.lat, lng: view.lng },
   );
-  const effectiveCenter = mapView ?? userCenter;
-  const lastFetchRef = useRef({
-    lat: effectiveCenter.lat,
-    lng: effectiveCenter.lng,
-  });
+  const center = area ?? geo.loc ?? DEFAULT_CENTER;
+  // Where the map is now, including moves the page made itself.
+  const currentViewRef = useRef<MapView | null>(view);
 
   useEffect(() => {
-    geo.request();
-  }, [geo.request]);
+    locate();
+  }, [locate]);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    const center = { lat: effectiveCenter.lat, lng: effectiveCenter.lng };
 
     const loadStations = async () => {
-      lastFetchRef.current = { lat: center.lat, lng: center.lng };
       setStationsLoading(true);
       setStationsError(null);
       const result = await fetchStations({
@@ -142,6 +136,7 @@ export default function MainPage() {
       if (result.ok) {
         setStations(result.stations);
         setStationsLoading(false);
+        setLoadCount((count) => count + 1);
         if (online) {
           // Fresh from the network — persist as the offline "last-known" snapshot
           // (no-ops on an empty list, so a barren area can't clobber good data).
@@ -178,6 +173,7 @@ export default function MainPage() {
         // A usable cache is not an error state — show the data and let the
         // OfflineBanner explain how old it is.
         setStations(snapshot.stations);
+        setLoadCount((count) => count + 1);
         setUsingCachedData(true);
         setCachedSavedAt(snapshot.savedAt);
       } else {
@@ -193,76 +189,43 @@ export default function MainPage() {
       active = false;
       controller.abort();
     };
-  }, [
-    geo.requestId,
-    effectiveCenter.lat,
-    effectiveCenter.lng,
-    radiusKm,
-    isOnline,
-    reloadToken,
-  ]);
-  const activeCar = useMemo(() => {
-    if (!isAuthenticated) return null;
-    return cars.find((c) => c.id === activeCarId) ?? null;
-  }, [cars, activeCarId, isAuthenticated]);
+  }, [center, radiusKm, isOnline, reloadToken]);
 
-  useEffect(() => {
-    if (!isAuthenticated || !activeCar || !activeCar.connectorTypes.length) {
-      setUseCarFilter(false);
-      setCarFilterTouched(false);
-      return;
-    }
-    if (!carFilterTouched) setUseCarFilter(true);
-  }, [activeCar, carFilterTouched, isAuthenticated]);
-
-  const carConnectorSet = useMemo(
-    () => new Set(activeCar?.connectorTypes ?? []),
-    [activeCar],
+  // On for anyone with a car until they switch it off. Worked out here rather than
+  // copied into the other filters, where it used to stay behind after switching off.
+  const useCarFilter =
+    Boolean(activeCar?.connectorTypes.length) && (matchCar ?? true);
+  const connectorSet = useMemo(
+    () =>
+      useCarFilter && activeCar
+        ? new Set(activeCar.connectorTypes)
+        : search.connectorSet,
+    [useCarFilter, activeCar, search.connectorSet],
   );
+  const minKW = useCarFilter && activeCar ? activeCar.minKW || 0 : search.minKW;
 
-  const effectiveConnectorSet = useMemo(() => {
-    if (useCarFilter && carConnectorSet.size) return carConnectorSet;
-    return connectorSet;
-  }, [useCarFilter, carConnectorSet, connectorSet]);
-
-  const effectiveMinKW = useMemo(() => {
-    const base = Number.isFinite(minKW) ? minKW : 0;
-    if (useCarFilter && activeCar && Number.isFinite(activeCar.minKW)) {
-      return Math.max(base, activeCar.minKW);
-    }
-    return base;
-  }, [minKW, useCarFilter, activeCar]);
-
-  const filtered = useMemo<StationWithDistance[]>(() => {
-    return filterStations(
-      stations,
-      {
-        q,
-        status,
-        connectorSet: effectiveConnectorSet,
-        minKW: effectiveMinKW,
-        radiusKm,
-      },
-      effectiveCenter,
-    );
-  }, [
-    stations,
-    q,
-    status,
-    effectiveConnectorSet,
-    effectiveMinKW,
-    radiusKm,
-    effectiveCenter,
-  ]);
+  const filtered = useMemo<StationWithDistance[]>(
+    () =>
+      filterStations(
+        stations,
+        { q, status, connectorSet, minKW, radiusKm },
+        center,
+        geo.loc,
+      ),
+    [stations, q, status, connectorSet, minKW, radiusKm, center, geo.loc],
+  );
 
   const selectedStation = useMemo(
     () => filtered.find((station) => station.id === selectedId) || null,
     [filtered, selectedId],
   );
 
+  // The page places the map only while it follows the person and they are not
+  // looking at a station.
+  const pageMovesMap = area === null && !selectedStation;
   const bounds = useMemo(
-    () => boundsFromStations(filtered.length ? filtered : stations),
-    [filtered, stations],
+    () => boundsFromStations(pointsToFrame(filtered, geo.loc)),
+    [filtered, geo.loc],
   );
   const activeChargingStationId = useMemo(
     () => stations.find((station) => station.isChargingHere)?.id ?? null,
@@ -280,10 +243,9 @@ export default function MainPage() {
       isLoading = true;
       const nextController = new AbortController();
       controller = nextController;
-      const result = await fetchStationById(
-        activeChargingStationId,
-        nextController.signal,
-      );
+      const result = await fetchStationById(activeChargingStationId, {
+        signal: nextController.signal,
+      });
       if (!active) return;
       if (result.ok && result.station) {
         setStations((prev) =>
@@ -307,43 +269,21 @@ export default function MainPage() {
     };
   }, [activeChargingStationId]);
 
-  const handleFocusStation = (station: StationWithDistance) => {
-    setSelectedId(station.id);
-    // Close sidebar on mobile when a station is selected
-    if (!isMdUp) {
-      dispatch(setSidebarOpen(false));
-    }
+  const handleSelectStation = (id: string) => {
+    setArea((current) => current ?? center);
+    // The view goes along so that coming back from the station shows the same map.
+    updateSearch({ selectedId: id, view: currentViewRef.current });
+    setOpenSheet(null);
   };
 
-  const handleSelectCar = (carId: string) => {
-    if (!carId) return;
-    dispatch(setActiveCar(carId));
-    persistActiveCarId(carId);
-  };
-
-  useEffect(() => {
-    if (useCarFilter && !activeCar) {
-      setUseCarFilter(false);
-    } else if (useCarFilter && activeCar && !activeCar.connectorTypes.length) {
-      setUseCarFilter(false);
-    } else if (useCarFilter && activeCar) {
-      setConnectorSet(new Set(activeCar.connectorTypes));
-      setMinKW(activeCar.minKW || 0);
-    }
-  }, [useCarFilter, activeCar]);
-
-  const handleToggleUseCarFilter = (checked: boolean) => {
-    setUseCarFilter(checked);
-    setCarFilterTouched(true);
-  };
+  const handleSelectCar = async (carId: string) =>
+    setCarError(await setActive(carId));
 
   const handleToggleConnector = (connector: ConnectorType) => {
-    setConnectorSet((prev) => {
-      const next = new Set(prev);
-      if (next.has(connector)) next.delete(connector);
-      else next.add(connector);
-      return next;
-    });
+    const next = new Set(search.connectorSet);
+    if (next.has(connector)) next.delete(connector);
+    else next.add(connector);
+    updateSearch({ connectorSet: next });
   };
 
   // Re-runs the station fetch without re-prompting for geolocation, which
@@ -352,39 +292,41 @@ export default function MainPage() {
 
   // Resets only the filters that can hide every station. Radius is left alone —
   // it drives what is fetched, not just what is shown.
-  const handleClearFilters = () => {
-    clearFilters();
-    setUseCarFilter(false);
-    setCarFilterTouched(true);
+  const handleClearFilters = () =>
+    updateSearch({
+      q: "",
+      status: "",
+      connectorSet: new Set(),
+      minKW: 0,
+      ...(useCarFilter && { matchCar: false }),
+    });
+
+  const handleRequestLocation = async () => {
+    setLocationRequested(true);
+    const found = locate();
+    // To where they were last, which may be off by a little. Without that the map stays
+    // as it is until they are found, because they may never be.
+    if (geo.loc || (await found)) {
+      setArea(null);
+      updateSearch({ view: null, selectedId: null });
+    }
   };
 
-  const handleLogin = () => {
-    const next = encodeURIComponent(
-      `${location.pathname}${location.search}${location.hash}`,
-    );
-    navigate(`/login?next=${next}`);
-  };
+  // Touching the map takes it over from the page.
+  const handleInteract = () => setArea((current) => current ?? center);
 
-  const handleAddCar = () => {
-    navigate("/profile/cars/new");
-  };
-
-  const handleRequestLocation = () => {
-    setMapView(null);
-    geo.request();
-    // if (!isMdUp) dispatch(setSidebarOpen(true));
-  };
-
-  // F2: refetch around the new map center when the user pans beyond ~40% of the
-  // current radius (a threshold + the debounce in MapCanvas prevent refetch loops).
   const handleViewportChange = useCallback(
-    (lat: number, lng: number) => {
-      const moved = haversineKm(lastFetchRef.current, { lat, lng });
-      if (moved > Math.max(2, radiusKm * 0.4)) {
-        setMapView({ lat, lng });
+    (lat: number, lng: number, _radiusKm: number, zoom: number) => {
+      currentViewRef.current = { lat, lng, zoom };
+      // Only an area the person chose is worth coming back to.
+      if (area === null) return;
+      updateSearch({ view: currentViewRef.current });
+      // Search again once the map has moved well away from the last search.
+      if (haversineKm(area, { lat, lng }) > Math.max(2, radiusKm * 0.4)) {
+        setArea({ lat, lng });
       }
     },
-    [radiusKm],
+    [area, radiusKm, updateSearch],
   );
 
   const openGoogleMaps = (station: StationWithDistance) => {
@@ -393,12 +335,50 @@ export default function MainPage() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const filters: FilterControlsProps = {
+    filterValues: {
+      query: q,
+      status,
+      connectorSet,
+      minKW,
+      radiusKm,
+      useCarFilter,
+    },
+    filterActions: {
+      onQueryChange: (next) => updateSearch({ q: next }),
+      onStatusChange: (next) => updateSearch({ status: next }),
+      onToggleConnector: handleToggleConnector,
+      onMinKWChange: (next) => updateSearch({ minKW: next }),
+      onRadiusKmChange: (next) => updateSearch({ radiusKm: next }),
+      onToggleUseCarFilter: (next) => updateSearch({ matchCar: next }),
+    },
+    authState: {
+      isAuthenticated,
+      onLogin: () => detour("/login"),
+      onAddCar: () => detour("/profile/cars/new"),
+    },
+    carState: {
+      activeCarId: activeCar?.id ?? null,
+      activeCar,
+      cars,
+      onSelectCar: handleSelectCar,
+    },
+  };
+  const stationsState: StationsState = {
+    totalCount: stations.length,
+    loading: stationsLoading,
+    error: stationsError,
+    onRetry: handleRetryStations,
+    onClearFilters: handleClearFilters,
+  };
+
   return (
     <Box
       sx={{
         display: "grid",
         gridTemplateColumns: isMdUp ? `${DRAWER_WIDTH}px 1fr` : "1fr",
-        height: "calc(100dvh - 64px)",
+        // The screen minus the app bar: its toolbar plus a 1px border.
+        height: { xs: "calc(100dvh - 57px)", sm: "calc(100dvh - 65px)" },
       }}
     >
       {isMdUp ? (
@@ -410,145 +390,119 @@ export default function MainPage() {
           }}
         >
           <FiltersPanel
-            filterValues={
-              {
-                query: q,
-                status,
-                connectorSet,
-                minKW,
-                radiusKm,
-                useCarFilter,
-              } satisfies FiltersPanelValues
-            }
-            filterActions={
-              {
-                onQueryChange: setQ,
-                onStatusChange: setStatus,
-                onToggleConnector: handleToggleConnector,
-                onMinKWChange: setMinKW,
-                onRadiusKmChange: setRadiusKm,
-                onToggleUseCarFilter: handleToggleUseCarFilter,
-              } satisfies FiltersPanelActions
-            }
-            authState={
-              {
-                isAuthenticated,
-                onLogin: handleLogin,
-                onAddCar: handleAddCar,
-              } satisfies FiltersPanelAuthState
-            }
-            carState={
-              {
-                activeCarId,
-                activeCar,
-                cars,
-                onSelectCar: handleSelectCar,
-              } satisfies FiltersPanelCarState
-            }
-            effectiveMinKW={effectiveMinKW}
+            {...filters}
             stations={filtered}
-            stationsState={{
-              totalCount: stations.length,
-              loading: stationsLoading,
-              error: stationsError,
-              onRetry: handleRetryStations,
-              onClearFilters: handleClearFilters,
-            }}
+            stationsState={stationsState}
             selectedId={selectedId}
-            onFocusStation={handleFocusStation}
+            onFocusStation={(station) => handleSelectStation(station.id)}
           />
         </Box>
-      ) : (
-        <Drawer
-          open={drawerOpen}
-          onClose={() => dispatch(setSidebarOpen(false))}
-          PaperProps={{
-            sx: {
-              width: "min(92vw, 420px)",
-              backgroundColor: UI.surface,
-              borderRight: `1px solid ${UI.border2}`,
-              color: UI.text,
-            },
-          }}
-        >
-          <FiltersPanel
-            filterValues={
-              {
-                query: q,
-                status,
-                connectorSet,
-                minKW,
-                radiusKm,
-                useCarFilter,
-              } satisfies FiltersPanelValues
-            }
-            filterActions={
-              {
-                onQueryChange: setQ,
-                onStatusChange: setStatus,
-                onToggleConnector: handleToggleConnector,
-                onMinKWChange: setMinKW,
-                onRadiusKmChange: setRadiusKm,
-                onToggleUseCarFilter: handleToggleUseCarFilter,
-              } satisfies FiltersPanelActions
-            }
-            authState={
-              {
-                isAuthenticated,
-                onLogin: handleLogin,
-                onAddCar: handleAddCar,
-              } satisfies FiltersPanelAuthState
-            }
-            carState={
-              {
-                activeCarId,
-                activeCar,
-                cars,
-                onSelectCar: handleSelectCar,
-              } satisfies FiltersPanelCarState
-            }
-            effectiveMinKW={effectiveMinKW}
-            stations={filtered}
-            stationsState={{
-              totalCount: stations.length,
-              loading: stationsLoading,
-              error: stationsError,
-              onRetry: handleRetryStations,
-              onClearFilters: handleClearFilters,
-            }}
-            selectedId={selectedId}
-            onFocusStation={handleFocusStation}
-          />
-        </Drawer>
-      )}
+      ) : null}
 
       <MapPanel
-        stationData={
-          {
-            stations: filtered,
-            bounds,
-            selectedId,
-            selectedStation,
-            onSelectStation: setSelectedId,
-          } satisfies MapPanelStationData
+        stationData={{
+          stations: filtered,
+          bounds,
+          selectedId,
+          selectedStation,
+          onSelectStation: handleSelectStation,
+          onClearSelection: () => updateSearch({ selectedId: null }),
+        }}
+        mapActions={{
+          onViewDetails: (stationId) => navigate(`/station/${stationId}`),
+          onOpenMaps: openGoogleMaps,
+        }}
+        viewState={{
+          isMdUp,
+          isSideways,
+          onRequestLocation: handleRequestLocation,
+          locationLoading: geo.loading,
+          userLoc: geo.loc,
+          initialView: view,
+          fitToken: pageMovesMap ? loadCount : null,
+          focusUserToken: pageMovesMap && geo.loc ? geo.requestId : 0,
+          onInteract: handleInteract,
+          onViewportChange: handleViewportChange,
+        }}
+        search={
+          isMdUp ? null : (
+            <PhoneSearchBar
+              {...filters}
+              onOpenFilters={() => setOpenSheet("filters")}
+            />
+          )
         }
-        mapActions={
-          {
-            onViewDetails: (stationId) => navigate(`/station/${stationId}`),
-            onOpenMaps: openGoogleMaps,
-          } satisfies MapPanelActions
-        }
-        viewState={
-          {
-            isMdUp,
-            onRequestLocation: handleRequestLocation,
-            locationLoading: geo.loading,
-            userLoc: geo.loc,
-            drawerOpen,
-            onViewportChange: handleViewportChange,
-          } satisfies MapPanelViewState
+        summary={
+          isMdUp ? null : (
+            <NearbySummary
+              {...stationsState}
+              stations={filtered}
+              radiusKm={radiusKm}
+              onOpenList={() => setOpenSheet("stations")}
+              onWiden={() => updateSearch({ radiusKm: MAX_RADIUS_KM })}
+            />
+          )
         }
       />
+
+      {isMdUp ? null : (
+        <>
+          <PhoneSheet
+            open={openSheet === "filters"}
+            title={t("filters.title")}
+            onClose={() => setOpenSheet(null)}
+            footer={
+              <Stack direction="row" spacing={1}>
+                <Button
+                  onClick={handleClearFilters}
+                  sx={{
+                    flexShrink: 0,
+                    textTransform: "none",
+                    color: UI.text2,
+                    fontWeight: 700,
+                  }}
+                >
+                  {t("stations.clearFilters")}
+                </Button>
+                <Button
+                  fullWidth
+                  variant="contained"
+                  onClick={() => setOpenSheet(null)}
+                  sx={{
+                    textTransform: "none",
+                    borderRadius: 3,
+                    fontWeight: 800,
+                    color: "white",
+                    background: UI.brandGradStrong,
+                    boxShadow: "none",
+                  }}
+                >
+                  {t("filters.show", { count: filtered.length })}
+                </Button>
+              </Stack>
+            }
+          >
+            <FilterControls {...filters} />
+          </PhoneSheet>
+
+          <PhoneSheet
+            open={openSheet === "stations"}
+            title={t("stations.within", {
+              count: filtered.length,
+              radius: radiusKm,
+            })}
+            onClose={() => setOpenSheet(null)}
+          >
+            <StationsList
+              {...stationsState}
+              hideHeading
+              stations={filtered}
+              selectedId={selectedId}
+              onFocusStation={(station) => handleSelectStation(station.id)}
+            />
+          </PhoneSheet>
+        </>
+      )}
 
       <OfflineBanner
         isOnline={isOnline}
@@ -563,14 +517,56 @@ export default function MainPage() {
           if (reason === "clickaway") return;
           setShowDemoHint(false);
         }}
+        sx={NOTICE_SX}
       >
         <Alert
           severity="info"
-          variant="filled"
           onClose={() => setShowDemoHint(false)}
-          sx={{ maxWidth: 460 }}
+          sx={{
+            maxWidth: 460,
+            borderRadius: 3,
+            backgroundColor: UI.surface,
+            color: UI.text,
+            border: `1px solid ${UI.border}`,
+            boxShadow: UI.shadow,
+            "& .MuiAlert-icon": { color: UI.brand },
+          }}
         >
           {t("demoHint")}
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={Boolean(carError)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        autoHideDuration={8000}
+        onClose={() => setCarError(null)}
+        sx={NOTICE_SX}
+      >
+        <Alert
+          severity="error"
+          variant="filled"
+          onClose={() => setCarError(null)}
+          sx={{ maxWidth: 460 }}
+        >
+          {carError}
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={locationRequested && !geo.loading && Boolean(geo.error)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        autoHideDuration={8000}
+        onClose={() => setLocationRequested(false)}
+        sx={NOTICE_SX}
+      >
+        <Alert
+          severity="warning"
+          variant="filled"
+          onClose={() => setLocationRequested(false)}
+          sx={{ maxWidth: 460 }}
+        >
+          {geo.error}
         </Alert>
       </Snackbar>
     </Box>

@@ -1,133 +1,76 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import SignupPage from '../index';
-import * as signupUtils from '../signupUtils';
-import { signupRequest } from '../signupRoute';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
-const mockUseNavigate = vi.fn();
-const mockUseSearchParams = vi.fn(() => [new URLSearchParams(), vi.fn()]);
-
-vi.mock('react-router', async () => {
-    const actual = await vi.importActual<typeof import('react-router')>('react-router');
-    return {
-        ...actual,
-        useNavigate: () => mockUseNavigate,
-        useSearchParams: () => mockUseSearchParams(),
-    };
-});
-
-vi.mock('../components/SignupAppBar', () => ({
-    default: () => <div data-testid="signup-appbar">SignupAppBar</div>,
-}));
-
-vi.mock('../components/SignupBackground', () => ({
-    default: () => <div data-testid="signup-background">SignupBackground</div>,
-}));
-
-// The card owns the form now; the page passes the submit handler + server error.
-vi.mock('../components/SignupFormCard', () => ({
-    default: ({ serverError, onDismissError, onSubmit, onNavigateToLogin }: any) => (
-        <div data-testid="signup-form-card">
-            <button onClick={onNavigateToLogin}>Navigate to Login</button>
-            <button
-                onClick={() =>
-                    onSubmit(
-                        {
-                            name: 'Test',
-                            region: 'JKT',
-                            email: 'test@example.com',
-                            password: 'password123',
-                            confirm: 'password123',
-                        },
-                        { remember: true, image: null }
-                    )
-                }
-            >
-                Submit
-            </button>
-            {serverError && <div>Error: {serverError}</div>}
-            <button onClick={onDismissError}>Dismiss</button>
-        </div>
-    ),
-}));
-
+const signupRequest = vi.fn();
 vi.mock('../signupRoute', () => ({
-    signupRequest: vi.fn(),
+    signupRequest: (...args: unknown[]) => signupRequest(...args),
 }));
 
-vi.mock('../signupUtils', () => ({
-    safeNextPath: vi.fn((path: string | null) => path || '/'),
-}));
+import SignupPage from '../index';
 
-const renderPage = () =>
-    render(
-        <MemoryRouter>
-            <SignupPage />
-        </MemoryRouter>
+const open = (path = '/signup') => {
+    const router = createMemoryRouter(
+        [
+            { path: '/signup', element: <SignupPage /> },
+            { path: '*', element: <p>Another page</p> },
+        ],
+        { initialEntries: [path] }
     );
+    render(<RouterProvider router={router} />);
+    return router;
+};
+
+const fill = () => {
+    const values = {
+        Name: 'Jane Doe',
+        Email: 'jane@example.com',
+        Password: 'password123',
+        'Confirm password': 'password123',
+    };
+    for (const [label, value] of Object.entries(values)) {
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+};
+const signUp = () => fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
 describe('SignupPage', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        mockUseSearchParams.mockReturnValue([new URLSearchParams(), vi.fn()]);
+        signupRequest.mockReset().mockResolvedValue({ ok: true });
     });
 
-    it('should render without crashing', () => {
-        renderPage();
-        expect(screen.getByTestId('signup-appbar')).toBeInTheDocument();
-        expect(screen.getByTestId('signup-background')).toBeInTheDocument();
-        expect(screen.getByTestId('signup-form-card')).toBeInTheDocument();
-    });
-
-    it('should navigate to login forwarding the next param', () => {
-        mockUseSearchParams.mockReturnValue([
-            new URLSearchParams('?next=/profile'),
-            vi.fn(),
-        ]);
-        vi.mocked(signupUtils.safeNextPath).mockReturnValue('/profile');
-
-        renderPage();
-        fireEvent.click(screen.getByText('Navigate to Login'));
-        expect(mockUseNavigate).toHaveBeenCalledWith('/login?next=%2Fprofile');
-    });
-
-    it('should navigate to the next path after a successful signup', async () => {
-        mockUseSearchParams.mockReturnValue([
-            new URLSearchParams('?next=/profile'),
-            vi.fn(),
-        ]);
-        vi.mocked(signupUtils.safeNextPath).mockReturnValue('/profile');
-        vi.mocked(signupRequest).mockResolvedValue({ ok: true });
-
-        renderPage();
-        fireEvent.click(screen.getByText('Submit'));
-
+    // Where to go after that is up to the guards. See router/__tests__/signIn.test.tsx.
+    it('should make an account from what was typed', async () => {
+        open();
+        fill();
+        signUp();
         await waitFor(() =>
-            expect(signupRequest).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    email: 'test@example.com',
-                    password: 'password123',
-                    remember: true,
-                    image: null,
-                })
-            )
+            expect(signupRequest).toHaveBeenCalledWith({
+                name: 'Jane Doe',
+                region: '',
+                email: 'jane@example.com',
+                password: 'password123',
+                remember: true,
+                image: null,
+            })
         );
-        expect(mockUseNavigate).toHaveBeenCalledWith('/profile');
     });
 
-    it('should show the server error when signup fails', async () => {
-        vi.mocked(signupRequest).mockResolvedValue({
-            ok: false,
-            error: 'Email already exists',
-        });
+    it('should stay and say why when signing up fails', async () => {
+        signupRequest.mockResolvedValue({ ok: false, error: 'Email already exists' });
+        const router = open();
+        fill();
+        signUp();
+        expect(await screen.findByText('Email already exists')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/signup');
+    });
 
-        renderPage();
-        fireEvent.click(screen.getByText('Submit'));
-
-        await waitFor(() =>
-            expect(screen.getByText('Error: Email already exists')).toBeInTheDocument()
+    it('should take somebody who has an account to signing in, and still know where they were heading', async () => {
+        const router = open('/signup?next=%2Fprofile');
+        fireEvent.click(screen.getByText('Sign in'));
+        expect(await screen.findByText('Another page')).toBeInTheDocument();
+        expect(router.state.location.pathname + router.state.location.search).toBe(
+            '/login?next=%2Fprofile'
         );
-        expect(mockUseNavigate).not.toHaveBeenCalled();
     });
 });

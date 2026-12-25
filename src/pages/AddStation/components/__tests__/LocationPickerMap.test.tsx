@@ -1,65 +1,62 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useMap, useMapEvents } from 'react-leaflet';
 import LocationPickerMap from '../LocationPickerMap';
-import { useMapEvents, useMap } from 'react-leaflet';
 
-// Mock react-leaflet
 vi.mock('react-leaflet', () => ({
     MapContainer: ({ children }: any) => <div>{children}</div>,
     TileLayer: () => <div>TileLayer</div>,
-    CircleMarker: () => <div>CircleMarker</div>,
+    CircleMarker: ({ center }: any) => <div>Pin at {center.lat}</div>,
     useMap: vi.fn(),
     useMapEvents: vi.fn(),
 }));
 
+const setView = vi.fn();
+const getZoom = vi.fn();
+const onPick = vi.fn();
+const show = (center: any, selected: any = null) => (
+    <LocationPickerMap center={center} selected={selected} onPick={onPick} />
+);
+
 describe('LocationPickerMap', () => {
-    const mockPick = vi.fn();
-    const center = { lat: 10, lng: 20 };
-    
-    it('should render map components', () => {
-        (useMap as any).mockReturnValue({ setView: vi.fn(), getZoom: vi.fn() });
-        (useMapEvents as any).mockImplementation((handlers: any) => { return null; });
-        
-        render(<LocationPickerMap center={center} onPick={mockPick} />);
-        
+    beforeEach(() => {
+        vi.clearAllMocks();
+        getZoom.mockReturnValue(11);
+        vi.mocked(useMap).mockReturnValue({ setView, getZoom } as never);
+    });
+
+    it('starts without a pin', () => {
+        render(show(null));
         expect(screen.getByText('TileLayer')).toBeInTheDocument();
+        expect(screen.queryByText(/Pin at/)).not.toBeInTheDocument();
+        expect(setView).not.toHaveBeenCalled();
     });
 
-    it('should update view on center change', () => {
-        const setView = vi.fn();
-        const getZoom = vi.fn().mockReturnValue(13);
-        (useMap as any).mockReturnValue({ setView, getZoom });
-        
-        const { rerender } = render(<LocationPickerMap center={center} onPick={mockPick} />);
-        
-        // Initial render calls setView via LocationUpdater effect
-        expect(setView).toHaveBeenCalledWith([10, 20], 13, { animate: false });
-        
-        rerender(<LocationPickerMap center={{ lat: 30, lng: 40 }} onPick={mockPick} />);
-        expect(setView).toHaveBeenCalledWith([30, 40], 13, { animate: false });
+    // From the whole of Jakarta it is impossible to tell whether a pin is right.
+    it('goes to a place that was found, close enough to see the street', () => {
+        const { rerender } = render(show({ lat: 10, lng: 20 }, { lat: 10, lng: 20 }));
+        expect(screen.getByText('Pin at 10')).toBeInTheDocument();
+        expect(setView).toHaveBeenLastCalledWith({ lat: 10, lng: 20 }, 16, { animate: false });
+        getZoom.mockReturnValue(18);
+        rerender(show({ lat: 30, lng: 40 }, { lat: 30, lng: 40 }));
+        expect(setView).toHaveBeenLastCalledWith({ lat: 30, lng: 40 }, 18, { animate: false });
     });
 
-    it('should handle click', () => {
-        // useMapEvents implementation simulation
-        let clickHandler: any;
-        (useMapEvents as any).mockImplementation((handlers: any) => {
-            if (handlers.click) clickHandler = handlers.click;
-            return null;
-        });
-        
-        render(<LocationPickerMap center={center} onPick={mockPick} />);
-        
-        // Configure logic is inside LocationClickHandler
-        // To test it, we need to inspect useMapEvents calls or simulating the hook
-        // Since we mocked useMapEvents, we can just call the captured handler
-        expect(clickHandler).toBeDefined();
-        clickHandler({ latlng: { lat: 50, lng: 60 } });
-        
-        expect(mockPick).toHaveBeenCalledWith(50, 60);
+    // Dragged away, there was no going back to the place that was just searched for.
+    it('goes there again when the same place is chosen again', () => {
+        const { rerender } = render(show({ lat: 10, lng: 20 }));
+        rerender(show({ lat: 10, lng: 20 }));
+        expect(setView).toHaveBeenCalledTimes(2);
     });
 
-    it('should render marker if selected', () => {
-        render(<LocationPickerMap center={center} selected={{ lat: 10, lng: 20 }} />);
-        expect(screen.getByText('CircleMarker')).toBeInTheDocument();
+    it('stays put when somebody taps on it', () => {
+        const center = { lat: 10, lng: 20 };
+        const { rerender } = render(show(center, { lat: 10, lng: 20 }));
+        const { click } = vi.mocked(useMapEvents).mock.lastCall?.[0] as any;
+        click({ latlng: { lat: 10.001, lng: 20.001 } });
+        expect(onPick).toHaveBeenCalledWith(10.001, 20.001);
+        rerender(show(center, { lat: 10.001, lng: 20.001 }));
+        expect(screen.getByText('Pin at 10.001')).toBeInTheDocument();
+        expect(setView).toHaveBeenCalledTimes(1);
     });
 });

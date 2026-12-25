@@ -1,4 +1,5 @@
 import store from "../../app/store";
+import { serverMessage, thrownMessage } from "../../api/messages";
 import i18n from "../../i18n";
 import { login } from "../../features/auth/authSlice";
 import { persistLoginSession } from "./loginStorage";
@@ -42,7 +43,7 @@ export async function loginRequest({
       return {
         ok: false,
         error:
-          responseData.message || i18n.t("errors.loginFailed", { ns: "login" }),
+          serverMessage(responseData, i18n.t("errors.loginFailed", { ns: "login" })),
       };
     }
 
@@ -94,9 +95,7 @@ export async function loginRequest({
     return {
       ok: false,
       error:
-        err instanceof Error
-          ? err.message
-          : i18n.t("errors.loginFailed", { ns: "login" }),
+        thrownMessage(err, i18n.t("errors.loginFailed", { ns: "login" })),
     };
   }
 }

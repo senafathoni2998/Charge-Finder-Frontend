@@ -3,7 +3,6 @@ import {
   AppBar,
   Box,
   Backdrop,
-  CircularProgress,
   Toolbar,
   Typography,
   IconButton,
@@ -11,15 +10,14 @@ import {
   Stack,
 } from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
-import FilterListIcon from "@mui/icons-material/FilterList";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import AltRouteIcon from "@mui/icons-material/AltRoute";
 import { useTranslation } from "react-i18next";
 import { UI } from "../theme/theme";
-import { useAppDispatch, useAppSelector } from "../app/hooks";
-import { setSidebarOpen } from "../features/app/appSlice";
+import { useAppSelector } from "../app/hooks";
 import { InstallAppButton, LanguageSwitcher } from "../components";
+import PageLoading from "./PageLoading";
 
 export default function RootLayout() {
   const location = useLocation();
@@ -28,13 +26,11 @@ export default function RootLayout() {
   const { t } = useTranslation("nav");
   const showBack = location.pathname !== "/";
   const isMapPage = location.pathname === "/";
-  const hideProfileButton = location.pathname.startsWith("/profile");
-  const isMdUp = useAppSelector((state) => state.app.isMdMode);
-  const isAdmin = useAppSelector(
-    (state) => state.auth.isAuthenticated && state.auth.role === "admin",
-  );
+  const showAdmin =
+    useAppSelector(
+      (state) => state.auth.isAuthenticated && state.auth.role === "admin",
+    ) && location.pathname !== "/admin";
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const dispatch = useAppDispatch();
   const isRouteLoading = navigation.state === "loading";
   const navTitle = (() => {
     const path = location.pathname;
@@ -47,16 +43,22 @@ export default function RootLayout() {
     if (path.startsWith("/admin/users/new")) return t("titles.addUser");
     if (path.startsWith("/admin")) return t("titles.admin");
     if (path.startsWith("/profile/cars/new")) return t("titles.addCar");
+    if (path.startsWith("/profile/cars/")) return t("titles.editCar");
     if (path.startsWith("/profile")) return t("titles.profile");
     if (path.startsWith("/trip")) return t("titles.trip");
     return t("titles.home");
   })();
   const navigateBack = () => {
-    const path = location.pathname;
-    if (path === "/profile") {
-      navigate("/");
-      return;
+    const [, section, page] = location.pathname.split("/");
+    // React Router numbers the pages of a tab. A shared link opens the first one, and
+    // so does signing in on the way there: going back would lead out of the app.
+    const isFirst = !window.history.state?.idx;
+    if (section === "profile" || section === "admin") {
+      // What came before either page is often the form that was just saved there.
+      if (!page) return navigate("/");
+      if (isFirst) return navigate(`/${section}`);
     }
+    if (isFirst) return navigate("/");
     navigate(-1);
   };
 
@@ -91,17 +93,11 @@ export default function RootLayout() {
       <Backdrop
         open={isRouteLoading}
         sx={{
-          color: UI.text,
           zIndex: (theme) => theme.zIndex.modal + 1,
           backgroundColor: "rgba(246,247,251,0.8)",
         }}
       >
-        <Stack spacing={1} alignItems="center">
-          <CircularProgress size={32} sx={{ color: "rgba(124,92,255,0.9)" }} />
-          <Typography sx={{ fontWeight: 700, color: UI.text }}>
-            {t("loading")}
-          </Typography>
-        </Stack>
+        <PageLoading />
       </Backdrop>
       <AppBar
         position="sticky"
@@ -113,7 +109,7 @@ export default function RootLayout() {
           color: UI.text,
         }}
       >
-        <Toolbar sx={{ gap: 1.25 }}>
+        <Toolbar sx={{ gap: { xs: 0.75, sm: 1.25 } }}>
           {showBack && (
             <Tooltip title={t("tooltips.back")}>
               <IconButton
@@ -134,6 +130,7 @@ export default function RootLayout() {
             sx={{
               width: 38,
               height: 38,
+              flexShrink: 0,
               borderRadius: 2.5,
               display: "grid",
               placeItems: "center",
@@ -151,93 +148,81 @@ export default function RootLayout() {
             />
           </Box>
           <Typography
+            // The other pages have a heading of their own.
+            component={isMapPage ? "h1" : "p"}
+            noWrap
             sx={{ fontWeight: 950, letterSpacing: 0.2, color: UI.text }}
           >
             {navTitle}
           </Typography>
 
-          <Box sx={{ flex: 1 }} />
+          {/* On a phone the padding of the buttons is all the space there is. */}
+          <Stack
+            direction="row"
+            sx={{ ml: "auto", flexShrink: 0, gap: { sm: 1.25 } }}
+          >
+            <LanguageSwitcher color={UI.text} />
 
-          <LanguageSwitcher color={UI.text} />
+            <InstallAppButton color={UI.text} />
 
-          <InstallAppButton color={UI.text} />
+            {showAdmin && (
+              <Tooltip title={t("tooltips.admin")}>
+                <IconButton
+                  onClick={() => navigate("/admin")}
+                  sx={{
+                    borderRadius: 3,
+                    color: UI.text,
+                    // backgroundColor: "rgba(124,92,255,0.08)",
+                    ":hover": {
+                      border: `1px solid ${UI.border2}`,
+                      backgroundColor: "rgba(10,10,16,0.03)",
+                    },
+                  }}
+                  aria-label={t("aria.admin")}
+                >
+                  <AdminPanelSettingsIcon />
+                </IconButton>
+              </Tooltip>
+            )}
 
-          {isAdmin && (
-            <Tooltip title={t("tooltips.admin")}>
-              <IconButton
-                onClick={() => navigate("/admin")}
-                sx={{
-                  borderRadius: 3,
-                  color: UI.text,
-                  // backgroundColor: "rgba(124,92,255,0.08)",
-                  ":hover": {
-                    border: `1px solid ${UI.border2}`,
-                    backgroundColor: "rgba(10,10,16,0.03)",
-                  },
-                }}
-                aria-label={t("aria.admin")}
-              >
-                <AdminPanelSettingsIcon />
-              </IconButton>
-            </Tooltip>
-          )}
+            {isMapPage && isAuthenticated && (
+              <Tooltip title={t("tooltips.trip")}>
+                <IconButton
+                  onClick={() => navigate("/trip")}
+                  sx={{
+                    borderRadius: 3,
+                    color: UI.text,
+                    ":hover": {
+                      border: `1px solid ${UI.border2}`,
+                      backgroundColor: "rgba(10,10,16,0.03)",
+                    },
+                  }}
+                  aria-label={t("aria.trip")}
+                >
+                  <AltRouteIcon />
+                </IconButton>
+              </Tooltip>
+            )}
 
-          {isMapPage && isAuthenticated && (
-            <Tooltip title={t("tooltips.trip")}>
-              <IconButton
-                onClick={() => navigate("/trip")}
-                sx={{
-                  borderRadius: 3,
-                  color: UI.text,
-                  ":hover": {
-                    border: `1px solid ${UI.border2}`,
-                    backgroundColor: "rgba(10,10,16,0.03)",
-                  },
-                }}
-                aria-label={t("aria.trip")}
-              >
-                <AltRouteIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-
-          {isMapPage && !hideProfileButton && (
-            <Tooltip title={t("tooltips.profile")}>
-              <IconButton
-                onClick={() => navigate("/profile")}
-                sx={{
-                  borderRadius: 3,
-                  color: UI.text,
-                  ":hover": {
-                    border: `1px solid ${UI.border2}`,
-                    backgroundColor: "rgba(10,10,16,0.03)",
-                  },
-                }}
-                aria-label={t("aria.profile")}
-              >
-                <PersonIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-
-          {isMapPage && !isMdUp && (
-            <Tooltip title={t("tooltips.filters")}>
-              <IconButton
-                onClick={() => dispatch(setSidebarOpen(true))}
-                sx={{
-                  borderRadius: 3,
-                  color: UI.text,
-                  ":hover": {
-                    border: `1px solid ${UI.border2}`,
-                    backgroundColor: "rgba(10,10,16,0.03)",
-                  },
-                }}
-                aria-label={t("aria.filters")}
-              >
-                <FilterListIcon />
-              </IconButton>
-            </Tooltip>
-          )}
+            {isMapPage && (
+              <Tooltip title={t("tooltips.profile")}>
+                <IconButton
+                  onClick={() => navigate("/profile")}
+                  sx={{
+                    borderRadius: 3,
+                    color: UI.text,
+                    ":hover": {
+                      border: `1px solid ${UI.border2}`,
+                      backgroundColor: "rgba(10,10,16,0.03)",
+                    },
+                  }}
+                  aria-label={t("aria.profile")}
+                >
+                  <PersonIcon />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Stack>
         </Toolbar>
       </AppBar>
 

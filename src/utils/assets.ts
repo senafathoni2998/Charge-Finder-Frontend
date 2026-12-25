@@ -1,13 +1,22 @@
 // Shared asset helpers for user- and station-uploaded images.
 
+/** The backend serves the uploads itself, next to its API. */
+const backendOrigin = (): string => {
+  try {
+    return new URL(import.meta.env.VITE_APP_BACKEND_URL).origin;
+  } catch {
+    return "";
+  }
+};
+
 const ASSET_BASE_URL =
-  import.meta.env.VITE_APP_ASSET_URL?.trim() || "";
+  import.meta.env.VITE_APP_ASSET_URL?.trim() || backendOrigin();
 
 /**
  * Resolves a stored image path (e.g. "uploads/images/2026/07/<uuid>.png") into a
  * URL usable as an <img src>. Absolute (http/data/blob) values pass through. A
- * relative path is prefixed with VITE_APP_ASSET_URL when configured; otherwise it
- * is made root-relative (leading slash) so it resolves against the site root on
+ * relative path is prefixed with VITE_APP_ASSET_URL, or else with the backend's
+ * address. Without either it is made root-relative (leading slash) so it resolves against the site root on
  * ANY route depth — a bare "uploads/…" would otherwise resolve against a nested
  * route path (e.g. /admin/stations/:id/) and 404. Returns null for empty input.
  */

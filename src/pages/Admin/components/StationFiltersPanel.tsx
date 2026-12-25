@@ -57,7 +57,7 @@ export default function StationFiltersPanel({
   };
 
   return (
-    <Collapse in={open}>
+    <Collapse in={open} unmountOnExit>
       <Box
         sx={{
           p: 2,
@@ -70,8 +70,7 @@ export default function StationFiltersPanel({
           <Stack
             direction="row"
             spacing={1}
-            alignItems="center"
-            justifyContent="space-between"
+            sx={{ alignItems: "center", justifyContent: "space-between" }}
           >
             <Typography variant="caption" sx={{ color: UI.text3 }}>
               {t("filters.title")}
@@ -106,14 +105,7 @@ export default function StationFiltersPanel({
               value={statusFilter}
               onChange={handleStatusChange}
               size="small"
-              sx={{
-                mt: 1,
-                flexWrap: "wrap",
-                "& .MuiToggleButton-root": {
-                  textTransform: "none",
-                  borderColor: UI.border2,
-                },
-              }}
+              sx={{ mt: 1 }}
             >
               <ToggleButton value="">{t("filters.all")}</ToggleButton>
               <ToggleButton value="AVAILABLE">
@@ -145,6 +137,7 @@ export default function StationFiltersPanel({
                   <Chip
                     key={connector}
                     clickable
+                    aria-pressed={active}
                     label={connector}
                     variant={active ? "filled" : "outlined"}
                     onClick={() => onToggleConnector(connector)}
@@ -164,8 +157,7 @@ export default function StationFiltersPanel({
           <Box>
             <Stack
               direction="row"
-              justifyContent="space-between"
-              alignItems="center"
+              sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
               <Typography variant="caption" sx={{ color: UI.text3 }}>
                 {t("filters.minimumPower")}
@@ -175,6 +167,7 @@ export default function StationFiltersPanel({
               </Typography>
             </Stack>
             <Slider
+              aria-label={t("filters.minimumPower")}
               value={Number.isFinite(minKW) ? minKW : 0}
               onChange={handleMinKWChange}
               step={10}

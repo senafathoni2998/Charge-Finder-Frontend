@@ -1,9 +1,23 @@
 import i18n from "../i18n";
 import { apiRequest } from "./client";
 
+/** A finished charging session, as the server keeps it. */
+export type ChargingHistoryEntry = {
+  _id: string;
+  /** Id of the station. */
+  station: string | null;
+  stationName: string;
+  vehicleName: string | null;
+  connectorType: string | null;
+  endedAt: string | null;
+  outcome: "COMPLETED" | "CANCELLED";
+  startingBatteryPercent: number | null;
+  batteryPercentage: number | null;
+};
+
 type FetchChargingHistoryResult = {
   ok: boolean;
-  history: Record<string, unknown>[];
+  history: ChargingHistoryEntry[];
   error?: string;
 };
 
@@ -11,7 +25,7 @@ type FetchChargingHistoryResult = {
 export const fetchChargingHistory = async (
   signal?: AbortSignal
 ): Promise<FetchChargingHistoryResult> => {
-  const res = await apiRequest<{ history?: Record<string, unknown>[] }>(
+  const res = await apiRequest<{ history?: ChargingHistoryEntry[] }>(
     "/profile/charging-history",
     {
       method: "GET",

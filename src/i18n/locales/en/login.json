@@ -1,7 +1,4 @@
 {
-  "appBar": {
-    "tagline": "Find compatible chargers faster"
-  },
   "heading": {
     "title": "Welcome back",
     "subtitle": "Sign in to access your car profile and tickets."
@@ -13,27 +10,23 @@
     },
     "password": {
       "label": "Password",
-      "placeholder": "Enter your password",
-      "show": "Show password",
-      "hide": "Hide password"
+      "placeholder": "Enter your password"
     }
   },
   "actions": {
     "forgotPassword": "Forgot password?",
-    "rememberMe": "Remember me",
+    "rememberMe": "Remember my email",
     "signIn": "Sign in",
-    "signingIn": "Signing in"
+    "signingIn": "Signing in…"
   },
   "signup": {
     "prompt": "New here?",
     "cta": "Create an account"
   },
   "terms": "By signing in, you agree to the demo Terms and Privacy.",
-  "toast": {
-    "forgotPassword": "Password reset isn't available yet — we're working on it."
-  },
   "errors": {
     "backendNotConfigured": "Backend URL is not configured.",
     "loginFailed": "Failed to log in."
-  }
+  },
+  "resetUnavailable": "Password reset isn't available yet. We're working on it."
 }

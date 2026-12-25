@@ -1,4 +1,5 @@
 import type { ConnectorType } from "../../models/model";
+import { serverMessage, thrownMessage } from "../../api/messages";
 import i18n from "../../i18n";
 import { persistActiveCarId } from "./addCarStorage";
 
@@ -62,7 +63,7 @@ export async function createCarRequest({
     });
     const vehicle = await response.json().catch(() => ({}));
     if (!response.ok) {
-      return { ok: false, error: vehicle.message || i18n.t("cars.saveFailed", { ns: "api" }) };
+      return { ok: false, error: serverMessage(vehicle, i18n.t("cars.saveFailed", { ns: "api" })) };
     }
 
     persistActiveCarId(vehicle?.id);
@@ -70,7 +71,7 @@ export async function createCarRequest({
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : i18n.t("cars.saveFailed", { ns: "api" }),
+      error: thrownMessage(err, i18n.t("cars.saveFailed", { ns: "api" })),
     };
   }
 }

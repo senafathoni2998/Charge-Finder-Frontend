@@ -1,27 +1,23 @@
 import { Box, Button, Chip, Skeleton, Stack, Typography } from "@mui/material";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import StationCard from "./StationCard";
-import type { StationWithDistance } from "../types";
+import type { StationsState, StationWithDistance } from "../types";
 
-type StationsListProps = {
+type StationsListProps = Partial<StationsState> & {
   stations: StationWithDistance[];
   selectedId: string | null;
   onFocusStation: (station: StationWithDistance) => void;
-  /** Stations loaded before filtering. Distinguishes "nothing nearby" from
-   *  "your filters hid everything" — two problems with different fixes. */
-  totalCount?: number;
-  loading?: boolean;
-  error?: string | null;
-  onRetry?: () => void;
-  onClearFilters?: () => void;
+  /** Leave the heading out where the surroundings already name the list. */
+  hideHeading?: boolean;
 };
 
 const SKELETON_COUNT = 4;
 
 // A bordered panel used by every non-list state, so loading, error and the two
 // empty cases share one shape and only their content differs.
-function StatePanel({ children }: { children: React.ReactNode }) {
+function StatePanel({ children }: { children: ReactNode }) {
   return (
     <Box
       sx={{
@@ -52,36 +48,45 @@ export default function StationsList({
   error = null,
   onRetry,
   onClearFilters,
+  hideHeading = false,
 }: StationsListProps) {
   const { t } = useTranslation("mainPage");
   const loadedCount = totalCount ?? stations.length;
   const filtersHidEverything = !stations.length && loadedCount > 0;
+  // Only the first load has nothing to show. Later ones happen on every pan of the
+  // map, and the current results stay readable until the new ones are in.
+  const firstLoad = loading && !stations.length;
 
   return (
     <Stack spacing={1.25}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
-        <Typography sx={{ fontWeight: 900, color: UI.text }}>
-          {t("stations.title")}
-        </Typography>
-        {/* A "0" while the first load is still running reads as a result, not as
-            progress — so the badge waits for the count to mean something. */}
-        {!loading && !error ? (
-          <Chip
-            size="small"
-            label={`${stations.length}`}
-            sx={{
-              borderRadius: 999,
-              backgroundColor: "rgba(10,10,16,0.04)",
-              border: `1px solid ${UI.border2}`,
-              color: UI.text2,
-              fontWeight: 750,
-            }}
-          />
-        ) : null}
-      </Stack>
+      {hideHeading ? null : (
+        <Stack
+          direction="row"
+          sx={{ justifyContent: "space-between", alignItems: "center" }}
+        >
+          <Typography sx={{ fontWeight: 900, color: UI.text }}>
+            {t("stations.title")}
+          </Typography>
+          {/* A "0" while the first load is still running reads as a result, not as
+              progress — so the badge waits for the count to mean something. */}
+          {!firstLoad && !error ? (
+            <Chip
+              size="small"
+              label={`${stations.length}`}
+              sx={{
+                borderRadius: 999,
+                backgroundColor: "rgba(10,10,16,0.04)",
+                border: `1px solid ${UI.border2}`,
+                color: UI.text2,
+                fontWeight: 750,
+              }}
+            />
+          ) : null}
+        </Stack>
+      )}
 
       <Stack spacing={1.2}>
-        {loading ? (
+        {firstLoad ? (
           <Stack
             spacing={1.2}
             data-testid="stations-loading"

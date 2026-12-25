@@ -112,26 +112,50 @@ describe('useTicketQuote', () => {
         expect(result.current.quote?.amountIdr).not.toBe(11111);
     });
 
-    it('keeps the last good quote when a refresh fails', async () => {
+    // For one frame the old price stood next to the new amount, with the buy button on.
+    it('never pairs an amount with the price of another one', async () => {
+        const seen: [number, number | undefined, boolean][] = [];
         const { result, rerender } = renderHook(
-            ({ kwh }) => useTicketQuote({ stationId: 's1', ticketKwh: kwh }),
+            ({ kwh }) => {
+                const state = useTicketQuote({ stationId: 's1', ticketKwh: kwh });
+                seen.push([kwh, state.quote?.amountIdr, state.loading]);
+                return state;
+            },
             { initialProps: { kwh: 20 } }
         );
-
         await act(async () => {
             vi.advanceTimersByTime(400);
         });
-        expect(result.current.quote?.amountIdr).toBe(50000);
+        expect(result.current).toMatchObject({ quote: { amountIdr: 50000 }, loading: false });
 
         mockFetchTicketQuote.mockResolvedValue({ ok: false, error: 'boom' });
         rerender({ kwh: 21 });
         await act(async () => {
             vi.advanceTimersByTime(400);
         });
+        expect(result.current).toMatchObject({ quote: null, loading: false, error: 'boom' });
+        const other = seen.filter(([kwh]) => kwh === 21);
+        expect(other.every(([, amount]) => amount === undefined)).toBe(true);
+        expect(other[0][2]).toBe(true);
+    });
 
-        // A stale-but-real figure beats an em dash; the user cannot act on it
-        // without a fresh request anyway.
+    it('can try again after a failure', async () => {
+        mockFetchTicketQuote.mockResolvedValueOnce({ ok: false, error: 'boom' });
+        const { result } = renderHook(() =>
+            useTicketQuote({ stationId: 's1', ticketKwh: 20 })
+        );
+        await act(async () => {
+            vi.advanceTimersByTime(400);
+        });
         expect(result.current.error).toBe('boom');
+
+        await act(async () => {
+            result.current.retry();
+        });
+        await act(async () => {
+            vi.advanceTimersByTime(400);
+        });
+        expect(result.current.error).toBeNull();
         expect(result.current.quote?.amountIdr).toBe(50000);
     });
 });

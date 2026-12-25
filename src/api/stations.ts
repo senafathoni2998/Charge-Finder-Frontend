@@ -19,11 +19,17 @@ type FetchStationsParams = {
   lng?: number;
   radiusKm?: number;
   signal?: AbortSignal;
+  /** Browsers keep the list for a while. Set this to see a change right away. */
+  fresh?: boolean;
 };
+
+type FetchStationOptions = Pick<FetchStationsParams, "signal" | "fresh">;
 
 type FetchStationResult = {
   ok: boolean;
   station: Station | null;
+  /** The server answered that there is no such station, so trying again is no use. */
+  notFound?: boolean;
   error?: string;
 };
 
@@ -31,7 +37,7 @@ type FetchStationResult = {
 export const fetchStations = async (
   params: FetchStationsParams = {}
 ): Promise<FetchStationsResult> => {
-  const { lat, lng, radiusKm, signal } = params;
+  const { lat, lng, radiusKm, signal, fresh } = params;
   const query = new URLSearchParams();
   const hasLat = Number.isFinite(lat);
   const hasLng = Number.isFinite(lng);
@@ -48,6 +54,7 @@ export const fetchStations = async (
   const res = await apiRequest<{ stations?: Station[] }>(path, {
     method: "GET",
     signal,
+    ...(fresh ? { cache: "no-store" } : {}),
     fallbackError: i18n.t("stations.loadFailed", { ns: "api" }),
   });
   if (!res.ok) {
@@ -60,7 +67,7 @@ export const fetchStations = async (
 // Loads a single station by id.
 export const fetchStationById = async (
   stationId: string,
-  signal?: AbortSignal
+  { signal, fresh }: FetchStationOptions = {}
 ): Promise<FetchStationResult> => {
   if (!stationId) {
     return {
@@ -75,11 +82,18 @@ export const fetchStationById = async (
     {
       method: "GET",
       signal,
+      ...(fresh ? { cache: "no-store" } : {}),
       fallbackError: i18n.t("stations.loadOneFailed", { ns: "api" }),
     }
   );
   if (!res.ok) {
-    return { ok: false, station: null, error: res.error };
+    return {
+      ok: false,
+      station: null,
+      error: res.error,
+      // 422 is what a malformed id gets, for example from a cut-off link.
+      ...(res.status === 404 || res.status === 422 ? { notFound: true } : {}),
+    };
   }
 
   const data = res.data;

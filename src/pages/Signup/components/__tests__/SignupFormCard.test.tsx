@@ -1,5 +1,16 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+
+const small = new File(["x"], "photo.jpg", { type: "image/jpeg" });
+const shrinkPhoto = vi.fn(async () => small);
+vi.mock("../../../../utils/photo", () => ({ shrinkPhoto: () => shrinkPhoto() }));
+
 import SignupFormCard from "../SignupFormCard";
 
 type Overrides = Partial<React.ComponentProps<typeof SignupFormCard>>;
@@ -36,35 +47,97 @@ describe("SignupFormCard", () => {
     renderCard();
     expect(screen.getByText("Create your account")).toBeInTheDocument();
     expect(
-      screen.getByText("Save your car profile and personalize stations."),
+      screen.getByText("Save your cars, book a slot and buy charging tickets."),
     ).toBeInTheDocument();
   });
 
   it("should render all the fields", () => {
     renderCard();
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
-    expect(screen.getByLabelText("Region")).toBeInTheDocument();
+    expect(screen.getByLabelText("Region (optional)")).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.getByLabelText("Confirm password")).toBeInTheDocument();
   });
 
-  it("should render the profile photo section + upload button + hidden file input", () => {
-    renderCard();
-    expect(screen.getByText("Profile photo (optional)")).toBeInTheDocument();
-    expect(screen.getByText("Upload photo")).toBeInTheDocument();
-    const fileInput = document.querySelector('input[type="file"]');
-    expect(fileInput).toHaveAttribute("hidden");
+  it("should send along a photo that is small enough to upload", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    const props = renderCard();
+    fillValid();
+    fireEvent.change(screen.getByLabelText("Profile photo (optional)"), {
+      target: { files: [new File(["x"], "me.heic")] },
+    });
+    await act(async () => {});
+    fireEvent.click(screen.getByText("Create account"));
+    await waitFor(() =>
+      expect(props.onSubmit).toHaveBeenCalledWith(expect.anything(), {
+        remember: true,
+        image: small,
+      }),
+    );
   });
 
-  it("should render the (live) strength chip", () => {
+  it("should wait for a photo that is still being made smaller", async () => {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    let ready: (photo: File) => void = () => {};
+    shrinkPhoto.mockReturnValueOnce(new Promise((resolve) => (ready = resolve)));
     renderCard();
-    expect(screen.getByText(/Strength:/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Profile photo (optional)"), {
+      target: { files: [new File(["x"], "me.heic")] },
+    });
+    expect(screen.getByText("Create account")).toBeDisabled();
+    await act(async () => ready(small));
+    expect(screen.getByText("Create account")).toBeEnabled();
   });
 
-  it("should render the Remember me checkbox, submit button, sign-in link and terms", () => {
+  it("should not judge a password before there is one", () => {
     renderCard();
-    expect(screen.getByText("Remember me")).toBeInTheDocument();
+    expect(screen.queryByText(/Strength:/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "Password123" },
+    });
+    expect(screen.getByText("Strength: Strong")).toBeInTheDocument();
+  });
+
+  it("should say what a password needs before it is refused", () => {
+    renderCard();
+    expect(
+      screen.getByText("At least 7 characters, including a number"),
+    ).toBeInTheDocument();
+  });
+
+  // The server refuses an account without a name, with a message that does not say so.
+  it("should ask for a name", async () => {
+    const props = renderCard();
+    fillValid();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: " " } });
+    fireEvent.click(screen.getByText("Create account"));
+    expect(await screen.findByText("Name is required.")).toBeInTheDocument();
+    expect(props.onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("should bring up the keyboard with the @ on it", () => {
+    renderCard();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+  });
+
+  // The form is taller than a phone. At the top, a message was out of sight.
+  it("should show why it failed next to the button that was just pressed", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderCard({ serverError: "Email already exists" });
+    expect(
+      screen
+        .getByLabelText("Confirm password")
+        .compareDocumentPosition(screen.getByText("Email already exists")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole("alert")]);
+  });
+
+  it("should render the remember checkbox, submit button, sign-in link and terms", () => {
+    renderCard();
+    expect(screen.getByText("Remember my email")).toBeInTheDocument();
     expect(screen.getByText("Create account")).toBeInTheDocument();
     expect(screen.getByText("Already have an account?")).toBeInTheDocument();
     expect(screen.getByText("Sign in")).toBeInTheDocument();
@@ -92,7 +165,7 @@ describe("SignupFormCard", () => {
     renderCard();
     const passwordField = screen.getByLabelText("Password");
     expect(passwordField).toHaveAttribute("type", "password");
-    fireEvent.click(screen.getByLabelText("Show password"));
+    fireEvent.click(screen.getAllByLabelText("Show password")[0]);
     expect(passwordField).toHaveAttribute("type", "text");
   });
 

@@ -1,49 +1,51 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CONNECTOR_OPTIONS } from "../MainPage/constants";
+import { useNavigate, useParams } from "react-router";
+import { fetchStationById } from "../../api/stations";
+import { LoadError } from "../../components";
 import type { StationFormValues } from "../../forms/schemas";
-import type { StationImageSelection } from "../AddStation/components/StationFormCard";
+import { useRequest } from "../../hooks/useRequest";
+import type { Station } from "../../models/model";
 import { resolveAssetUrl } from "../../utils/assets";
-import { updateStationRequest } from "./editStationRoute";
-import { buildEditStationDefaults } from "./utils";
-import EditStationFormSection from "./components/EditStationFormSection";
+import StationFormCard from "../AddStation/components/StationFormCard";
+import type { StationPhotoChange } from "../AddStation/components/StationPhoto";
+import EditStationHeader from "./components/EditStationHeader";
 import EditStationLayout from "./components/EditStationLayout";
 import EditStationLoadingState from "./components/EditStationLoadingState";
 import EditStationNotFoundState from "./components/EditStationNotFoundState";
-import useEditStationLoader from "./hooks/useEditStationLoader";
+import { updateStationRequest } from "./editStationRoute";
+import { buildEditStationDefaults } from "./utils";
 
-// Edit station page: loads the station, owns the submit side-effect + navigation.
-// The form state lives in StationFormCard (react-hook-form).
 export default function EditStationPage() {
-  const navigate = useNavigate();
-  const { stationId } = useParams();
   const { t } = useTranslation("editStation");
+  const navigate = useNavigate();
+  const { stationId = "" } = useParams();
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const defaultConnectorType = CONNECTOR_OPTIONS[0] ?? "CCS2";
-  const { station, loading, error } = useEditStationLoader(stationId);
+  const load = useCallback(
+    (signal?: AbortSignal) =>
+      fetchStationById(stationId, { signal, fresh: true }),
+    [stationId],
+  );
+  const { result, reload } = useRequest(load);
 
-  // Navigates back to the admin dashboard.
-  const handleBackToAdmin = () => {
-    navigate("/admin");
-  };
+  const handleBack = () => navigate("/admin");
 
   const handleSubmit = async (
+    station: Station,
     values: StationFormValues,
-    image: StationImageSelection
+    photo: StationPhotoChange,
   ) => {
-    if (!station) return;
     setServerError(null);
-    const result = await updateStationRequest(station.id, values, image, t);
-    if (result.ok) {
-      navigate("/admin");
+    const answer = await updateStationRequest(station, values, photo);
+    if (answer.ok) {
+      navigate("/admin", { state: { saved: values.name.trim() } });
       return;
     }
-    setServerError(result.error);
+    setServerError(answer.error ?? null);
   };
 
-  if (loading) {
+  if (!result) {
     return (
       <EditStationLayout>
         <EditStationLoadingState />
@@ -51,12 +53,20 @@ export default function EditStationPage() {
     );
   }
 
-  if (!station) {
+  const { station, notFound, error } = result;
+  if (station) {
     return (
       <EditStationLayout>
-        <EditStationNotFoundState
-          errorMessage={error}
-          onBack={handleBackToAdmin}
+        <EditStationHeader />
+        <StationFormCard
+          key={station.id}
+          defaultValues={buildEditStationDefaults(station)}
+          photoUrl={resolveAssetUrl(station.featuredImage)}
+          serverError={serverError}
+          onSubmit={(values, photo) => handleSubmit(station, values, photo)}
+          onCancel={handleBack}
+          submitLabel={t("form.submit")}
+          submittingLabel={t("form.submitting")}
         />
       </EditStationLayout>
     );
@@ -64,14 +74,14 @@ export default function EditStationPage() {
 
   return (
     <EditStationLayout>
-      <EditStationFormSection
-        key={station.id}
-        defaultValues={buildEditStationDefaults(station, defaultConnectorType)}
-        initialImageUrl={resolveAssetUrl(station.featuredImage)}
-        serverError={serverError}
-        onSubmit={handleSubmit}
-        onCancel={handleBackToAdmin}
-      />
+      {error && !notFound ? (
+        <>
+          <EditStationHeader />
+          <LoadError message={error} onRetry={() => void reload()} />
+        </>
+      ) : (
+        <EditStationNotFoundState onBack={handleBack} />
+      )}
     </EditStationLayout>
   );
 }

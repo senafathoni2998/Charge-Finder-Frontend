@@ -6,16 +6,16 @@
   "passwordRequired": "Masukkan kata sandi Anda.",
   "passwordsNoMatch": "Kata sandi tidak cocok.",
   "nameRequired": "Nama wajib diisi.",
+  "regionStays": "Wilayah bisa diganti, tetapi tidak bisa dihapus.",
   "currentPasswordRequired": "Masukkan kata sandi Anda saat ini.",
   "newPasswordDifferent": "Kata sandi baru harus berbeda.",
   "nameLength": "Nama harus 2-50 karakter.",
-  "regionRequired": "Wilayah wajib diisi.",
   "connectorRequired": "Pilih setidaknya satu jenis konektor.",
   "stationNameRequired": "Nama stasiun wajib diisi.",
   "addressRequired": "Alamat wajib diisi.",
-  "latLngInvalid": "Lintang dan bujur harus berupa angka yang valid.",
-  "connectorEntryInvalid": "Tambahkan setidaknya satu entri konektor yang valid.",
-  "pricingRequired": "Mata uang dan tarif per kWh wajib diisi.",
-  "Fast charging rate must be a non-negative number.": "Tarif pengisian cepat tidak boleh negatif.",
-  "Ultra-fast charging rate must be a non-negative number.": "Tarif pengisian sangat cepat tidak boleh negatif."
+  "placeRequired": "Pilih lokasi stasiunnya.",
+  "aboveZero": "Isi angka di atas 0.",
+  "freePorts": "Isi 0 sampai jumlah port.",
+  "priceRequired": "Isi harga di atas 0.",
+  "priceOptional": "Isi harganya, atau kosongkan."
 }

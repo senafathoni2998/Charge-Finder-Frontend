@@ -4,6 +4,7 @@
 // shape the response.
 
 import i18n from "../i18n";
+import { serverMessage, thrownMessage } from "./messages";
 
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }
@@ -23,6 +24,8 @@ export type ApiRequestOptions = {
   timeoutMs?: number;
   headers?: Record<string, string>;
   credentials?: RequestCredentials;
+  /** "no-store" asks the server itself, not the browser's copy. */
+  cache?: "no-store";
   /** When true, `path` is treated as a full URL; no base URL or credentials are applied. */
   absolute?: boolean;
   /** Error message used when neither the response nor the thrown error has its own. */
@@ -42,6 +45,7 @@ export async function apiRequest<T = unknown>(
     timeoutMs = DEFAULT_TIMEOUT_MS,
     headers,
     credentials = "include",
+    cache,
     absolute = false,
     fallbackError = i18n.t("client.requestFailed", { ns: "api" }),
   } = options;
@@ -95,18 +99,18 @@ export async function apiRequest<T = unknown>(
         ...headers,
       },
       ...(absolute ? {} : { credentials }),
+      ...(cache ? { cache } : {}),
       signal: controller.signal,
     });
 
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      const message =
-        data && typeof data === "object" &&
-        typeof (data as { message?: unknown }).message === "string"
-          ? (data as { message: string }).message
-          : fallbackError;
-      return { ok: false, status: response.status, error: message };
+      return {
+        ok: false,
+        status: response.status,
+        error: serverMessage(data, fallbackError),
+      };
     }
 
     return { ok: true, status: response.status, data: data as T };
@@ -130,7 +134,7 @@ export async function apiRequest<T = unknown>(
     return {
       ok: false,
       status: 0,
-      error: err instanceof Error ? err.message : fallbackError,
+      error: thrownMessage(err, fallbackError),
     };
   } finally {
     if (timeoutId) clearTimeout(timeoutId);

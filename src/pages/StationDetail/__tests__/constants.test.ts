@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { TFunction } from 'i18next';
-import {
-    getPaymentMethods,
-    getReportIssueTypes,
-    TICKET_KWH,
-    TOTAL_CHARGE_MINUTES,
-} from '../constants';
+import { getPaymentMethods } from '../constants';
 
 // Fake translator that returns the exact English strings so the assertions can
 // keep verifying the display text produced by the getters.
@@ -13,11 +8,6 @@ const EN: Record<string, string> = {
     'constants.payment.simulatedLabel': 'Simulated payment',
     'constants.payment.simulatedHelper':
         'No payment is taken — this session is a demonstration.',
-    'constants.report.brokenConnector': 'Broken connector',
-    'constants.report.occupied': 'Occupied but shown available',
-    'constants.report.paymentProblem': 'Payment problem',
-    'constants.report.stationOffline': 'Station offline',
-    'constants.report.other': 'Other',
 };
 
 const t = ((key: string) => EN[key] ?? key) as unknown as TFunction;
@@ -42,20 +32,5 @@ describe('StationDetail constants', () => {
             .flatMap((m) => [m.label, m.helper])
             .join(' ');
         expect(labels).not.toMatch(/visa|mastercard|gopay|ovo|dana|bca|\*{4}/i);
-    });
-
-    it('defines report issue types', () => {
-        expect(getReportIssueTypes(t)).toEqual([
-            'Broken connector',
-            'Occupied but shown available',
-            'Payment problem',
-            'Station offline',
-            'Other',
-        ]);
-    });
-
-    it('defines ticket defaults', () => {
-        expect(TICKET_KWH).toBe(20);
-        expect(TOTAL_CHARGE_MINUTES).toBe(0);
     });
 });

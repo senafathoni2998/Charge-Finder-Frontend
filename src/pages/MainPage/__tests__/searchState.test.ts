@@ -136,4 +136,51 @@ describe('main page search state', () => {
             ).toBe(false);
         });
     });
+
+    // The box is controlled by this value, so trimming on every keystroke deleted
+    // the space a person had just typed: "Central Plaza" became "CentralPlaza".
+    it('keeps the spaces a person types in the search box', () => {
+        const typed = 'Central ';
+        const restored = parseSearchState(
+            serializeSearchState({ ...DEFAULT_SEARCH_STATE, q: typed })
+        );
+        expect(restored.q).toBe(typed);
+    });
+
+    // Leaving the map for a station and coming back used to drop the area the
+    // person had panned to.
+    describe('map area', () => {
+        it('round-trips the centre and zoom', () => {
+            const view = { lat: -6.5971, lng: 106.806, zoom: 13 };
+            const params = serializeSearchState({ ...DEFAULT_SEARCH_STATE, view });
+            expect(params.get('map')).toBe('13/-6.5971/106.8060');
+            expect(parseSearchState(params).view).toEqual(view);
+        });
+
+        it('ignores a map area that does not exist on earth', () => {
+            expect(parse('map=13/-96/106.8').view).toBeNull();
+            expect(parse('map=13/-6.2').view).toBeNull();
+            expect(parse('map=abc').view).toBeNull();
+        });
+
+        it('leaves the parameter out when there is no saved area', () => {
+            expect(serializeSearchState(DEFAULT_SEARCH_STATE).has('map')).toBe(false);
+        });
+    });
+
+    // "Match my car" is one choice. It used to be copied into the connector and
+    // power filters, where it stayed behind after being switched off.
+    describe('match my car', () => {
+        it('is undecided until the person chooses', () => {
+            expect(parse('').matchCar).toBeNull();
+            expect(serializeSearchState(DEFAULT_SEARCH_STATE).has('car')).toBe(false);
+        });
+
+        it('remembers both answers', () => {
+            for (const matchCar of [true, false]) {
+                const params = serializeSearchState({ ...DEFAULT_SEARCH_STATE, matchCar });
+                expect(parseSearchState(params).matchCar).toBe(matchCar);
+            }
+        });
+    });
 });

@@ -1,243 +1,188 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState, type ComponentProps } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fetchTicketQuote = vi.fn();
+vi.mock('../../../../api/tickets', () => ({
+    fetchTicketQuote: (...args: unknown[]) => fetchTicketQuote(...args),
+}));
+
+import { makeCar, makeStation } from '../../__tests__/fixtures';
+import { buildTicketFromServer } from '../../parsing';
 import PaymentDialog from '../PaymentDialog';
-import type { PaymentMethod } from '../../../types';
-import type { ChargingSpeed } from '../../../../models/model';
 
-// Mock dependencies
-vi.mock('../../../../utils/distance', () => ({
-    formatCurrency: (currency: string, amount: number) => `£${amount.toFixed(2)}`,
-}));
-
-vi.mock('../InfoRow', () => ({
-    default: ({ label, value }: any) => (
-        <div><span>{label}:</span> <span>{value}</span></div>
-    ),
-}));
-
-// Helper function to create default props
-function createMockProps(overrides = {}) {
-    const mockPaymentMethods: PaymentMethod[] = [
-        { id: 'pm1', label: 'Visa •••• 4242', helper: 'Expires 12/25' },
-        { id: 'pm2', label: 'Mastercard •••• 8888', helper: 'Expires 06/26' },
-    ];
-
-    const defaultProps = {
-        dialogState: {
-            open: true,
-            onClose: vi.fn(),
-            onConfirm: vi.fn(),
-            canSubmit: true,
-            hasTicket: false,
-            submitError: null as string | null,
-            isSubmitting: false,
-        },
-        ticketConfig: {
-            ticketKwh: 50,
-            ticketKwhInput: '50',
-            ticketKwhSuggested: 45,
-            ticketKwhValid: true,
-            onTicketKwhChange: vi.fn(),
-            chargingSpeed: 'FAST' as ChargingSpeed,
-            onChargingSpeedChange: vi.fn(),
-        },
-        pricing: {
-            pricePerKwh: 0.35,
-            currency: 'GBP',
-            ticketPriceLabel: '£17.50',
-        },
-        paymentSelection: {
-            selectedPaymentId: 'pm1',
-            onPaymentChange: vi.fn(),
-            paymentMethods: mockPaymentMethods,
-        },
+const setup = (over: Partial<ComponentProps<typeof PaymentDialog>> = {}) => {
+    const onBuy = vi.fn().mockResolvedValue({ ok: true });
+    const onClose = vi.fn();
+    const cars = over.cars ?? [makeCar()];
+    const Page = () => {
+        const [carId, setCarId] = useState<string | null>(over.carId ?? cars[0]?.id ?? null);
+        return (
+            <PaymentDialog
+                open
+                station={makeStation()}
+                ticket={null}
+                onClose={onClose}
+                onBuy={onBuy}
+                {...over}
+                cars={cars}
+                carId={carId}
+                onCarChange={setCarId}
+            />
+        );
     };
-
-    return { ...defaultProps, ...overrides };
-}
+    render(<Page />);
+    return { onBuy: (over.onBuy as typeof onBuy) ?? onBuy, onClose };
+};
+const amount = () => screen.getByRole('textbox', { name: 'Energy' });
+const buyButton = () => screen.getByRole('button', { name: 'Buy ticket' });
 
 describe('PaymentDialog', () => {
-    it('should render without crashing', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Charging ticket')).toBeInTheDocument();
+    beforeEach(() => {
+        fetchTicketQuote.mockReset().mockImplementation(({ ticketKwh, chargingSpeed }) =>
+            Promise.resolve({
+                ok: true,
+                quote: {
+                    amountIdr: Math.round(ticketKwh * 2700),
+                    currency: 'IDR',
+                    exponent: 0,
+                    pricePerKwhIdr: 2700,
+                    ticketKwh,
+                    chargingSpeed,
+                    tier: 'base',
+                },
+            })
+        );
     });
 
-    it('should not render when open is false', () => {
-        const props = createMockProps({
-            dialogState: { ...createMockProps().dialogState, open: false },
+    it('suggests what fills the battery and buys at the quoted price', async () => {
+        const { onBuy, onClose } = setup();
+        // 60 kWh battery at 40%.
+        expect(amount()).toHaveValue('36');
+        expect(buyButton()).toBeDisabled();
+        expect(await screen.findByText(/97,200/)).toBeInTheDocument();
+
+        fireEvent.click(buyButton());
+        expect(onBuy).toHaveBeenCalledWith({
+            connectorType: 'CCS2',
+            chargingSpeed: 'NORMAL',
+            ticketKwh: 36,
         });
-        render(<PaymentDialog {...props} />);
-        expect(screen.queryByText('Charging ticket')).not.toBeInTheDocument();
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     });
 
-    it('should render ticket size input', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByLabelText('Ticket size (kWh)')).toBeInTheDocument();
+    // The total was the previous amount's while the new one was being worked out, and
+    // the button could already be pressed.
+    it('does not sell before the price of the chosen amount is known', async () => {
+        setup();
+        await screen.findByText(/97,200/);
+        fireEvent.change(amount(), { target: { value: '10' } });
+        expect(screen.queryByText(/97,200/)).not.toBeInTheDocument();
+        expect(screen.getByText('Working out the price…')).toBeInTheDocument();
+        expect(buyButton()).toBeDisabled();
+        expect(await screen.findByText(/27,000/)).toBeInTheDocument();
+        expect(buyButton()).toBeEnabled();
     });
 
-    it('should render charging speed options', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getAllByText('Normal').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Fast').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Ultra fast').length).toBeGreaterThan(0);
+    it('understands a decimal comma and turns down amounts that cannot be sold', async () => {
+        const { onBuy } = setup();
+        for (const wrong of ['0', 'abc', '501', '']) {
+            fireEvent.change(amount(), { target: { value: wrong } });
+            expect(screen.getByText('Enter a number from 0.1 to 500 kWh.')).toBeInTheDocument();
+            expect(buyButton()).toBeDisabled();
+        }
+        fireEvent.change(amount(), { target: { value: '12,5' } });
+        await screen.findByText(/33,750/);
+        fireEvent.click(buyButton());
+        expect(onBuy.mock.calls[0][0].ticketKwh).toBe(12.5);
+        await act(async () => {});
     });
 
-    it('should render payment methods', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Visa •••• 4242')).toBeInTheDocument();
-        expect(screen.getByText('Mastercard •••• 8888')).toBeInTheDocument();
+    it('fills in an amount with one tap', async () => {
+        setup();
+        fireEvent.click(screen.getByRole('button', { name: '20 kWh' }));
+        expect(amount()).toHaveValue('20');
+        fireEvent.click(screen.getByRole('button', { name: /Until full/ }));
+        expect(amount()).toHaveValue('36');
+        await act(async () => {});
     });
 
-    it('should render ticket details', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Ticket size:')).toBeInTheDocument();
-        expect(screen.getByText('Speed:')).toBeInTheDocument();
-        expect(screen.getByText('Per kWh:')).toBeInTheDocument();
-        expect(screen.getByText('Total:')).toBeInTheDocument();
+    // A station without a fast charger offered "Ultra fast", quoted a price for it,
+    // and then the purchase was refused.
+    it('offers only the speeds this car can get here', () => {
+        setup();
+        expect(screen.getByRole('radio', { name: /Normal/ })).toBeChecked();
+        expect(screen.getByRole('radio', { name: /^Fast/ })).toBeInTheDocument();
+        expect(screen.queryByRole('radio', { name: /Ultra fast/ })).not.toBeInTheDocument();
     });
 
-    it('should render cancel and confirm buttons', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeInTheDocument();
-    });
-
-    it('should render update payment button when has ticket', () => {
-        const props = createMockProps({
-            dialogState: { ...createMockProps().dialogState, hasTicket: true },
+    it('shows the listed rate next to each speed that has one', () => {
+        setup({
+            station: makeStation({
+                pricing: { currency: 'IDR', perKwh: 2700, fastPerKwh: 3500 },
+            }),
         });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByRole('button', { name: 'Update payment' })).toBeInTheDocument();
+        expect(screen.getByText(/3,500\/kWh/)).toBeInTheDocument();
     });
 
-    it('should render processing button when isSubmitting', () => {
-        const props = createMockProps({
-            dialogState: { ...createMockProps().dialogState, isSubmitting: true },
+    it('can price again after a failure', async () => {
+        fetchTicketQuote.mockResolvedValueOnce({ ok: false, error: 'No price right now' });
+        setup();
+        expect(await screen.findByText('No price right now')).toBeInTheDocument();
+        expect(buyButton()).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(await screen.findByText(/97,200/)).toBeInTheDocument();
+        expect(screen.queryByText('No price right now')).not.toBeInTheDocument();
+    });
+
+    it('stays open and says why when the purchase fails', async () => {
+        const { onClose } = setup({
+            onBuy: vi.fn().mockResolvedValue({ ok: false, error: 'Not possible now' }),
         });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByRole('button', { name: 'Processing...' })).toBeInTheDocument();
+        await screen.findByText(/97,200/);
+        fireEvent.click(buyButton());
+        expect(await screen.findByText('Not possible now')).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
     });
 
-    it('should disable confirm button when cannot submit', () => {
-        const props = createMockProps({
-            dialogState: { ...createMockProps().dialogState, canSubmit: false },
+    // Pressed away while it was being bought, nobody saw that it was refused.
+    it('stays open until the purchase is through', async () => {
+        const { onClose } = setup({ onBuy: vi.fn(() => new Promise(() => {})) });
+        await screen.findByText(/97,200/);
+        fireEvent.click(buyButton());
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('lets a driver with several cars say which one it is for', async () => {
+        setup({
+            cars: [
+                makeCar(),
+                makeCar({ id: 'v2', name: 'Kona', batteryPercent: 90 }),
+                makeCar({ id: 'v3', name: 'Leaf', connectorTypes: ['CHAdeMO'] }),
+            ],
         });
-        render(<PaymentDialog {...props} />);
-        const button = screen.getByRole('button', { name: 'Buy ticket' });
-        expect(button).toBeDisabled();
+        fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Car/ }));
+        expect(screen.queryByRole('option', { name: 'Leaf' })).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('option', { name: 'Kona' }));
+        expect(amount()).toHaveValue('6');
+        await act(async () => {});
     });
 
-    it('should disable confirm button when ticketKwh is invalid', () => {
-        const props = createMockProps({
-            ticketConfig: { ...createMockProps().ticketConfig, ticketKwhValid: false },
+    // The server keeps the first ticket. It said that this one would replace it.
+    it('starts from the current ticket when buying another', async () => {
+        setup({
+            ticket: buildTicketFromServer({ id: 't1', ticketKwh: 15, chargingSpeed: 'FAST' }),
         });
-        render(<PaymentDialog {...props} />);
-        const button = screen.getByRole('button', { name: 'Buy ticket' });
-        expect(button).toBeDisabled();
+        expect(screen.getByRole('heading', { name: 'Buy another ticket' })).toBeInTheDocument();
+        expect(amount()).toHaveValue('15');
+        expect(screen.getByRole('radio', { name: /^Fast/ })).toBeChecked();
+        expect(screen.getByText(/The one you have now is kept for later/)).toBeInTheDocument();
+        await act(async () => {});
     });
 
-    it('should call onTicketKwhChange when input changes', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        const input = screen.getByLabelText('Ticket size (kWh)');
-        fireEvent.change(input, { target: { value: '60' } });
-        expect(props.ticketConfig.onTicketKwhChange).toHaveBeenCalledWith('60');
-    });
-
-    it('should call onChargingSpeedChange when speed is changed', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        fireEvent.click(screen.getAllByText('Normal')[0]);
-        expect(props.ticketConfig.onChargingSpeedChange).toHaveBeenCalledWith('NORMAL');
-    });
-
-    it('should call onPaymentChange when payment method is changed', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        fireEvent.click(screen.getAllByText('Mastercard •••• 8888')[0]);
-        expect(props.paymentSelection.onPaymentChange).toHaveBeenCalledWith('pm2');
-    });
-
-    it('should call onClose when cancel button is clicked', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-        expect(props.dialogState.onClose).toHaveBeenCalled();
-    });
-
-    it('should call onConfirm when confirm button is clicked', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Buy ticket' }));
-        expect(props.dialogState.onConfirm).toHaveBeenCalled();
-    });
-
-    it('should show helper text when input is empty', () => {
-        const props = createMockProps({
-            ticketConfig: { ...createMockProps().ticketConfig, ticketKwhInput: '' },
-        });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText(/Suggested: 45 kWh/)).toBeInTheDocument();
-    });
-
-    it('should show error message when ticketKwh is invalid', () => {
-        const props = createMockProps({
-            ticketConfig: { ...createMockProps().ticketConfig, ticketKwhValid: false },
-        });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Enter a valid kWh amount.')).toBeInTheDocument();
-    });
-
-    it('should render submit error when present', () => {
-        const props = createMockProps({
-            dialogState: { ...createMockProps().dialogState, submitError: 'Payment failed' },
-        });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Payment failed')).toBeInTheDocument();
-    });
-
-    it('should render price breakdown', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('£0.35')).toBeInTheDocument();
-        expect(screen.getByText('£17.50')).toBeInTheDocument();
-    });
-
-    it('should render dash when pricePerKwh is null', () => {
-        const props = createMockProps({
-            pricing: { ...createMockProps().pricing, pricePerKwh: null },
-        });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Per kWh:')).toBeInTheDocument();
-        expect(screen.getByText('—')).toBeInTheDocument();
-    });
-
-    it('should render dash when currency is null', () => {
-        const props = createMockProps({
-            pricing: { ...createMockProps().pricing, currency: null },
-        });
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('—')).toBeInTheDocument();
-    });
-
-    it('should render helper text for charging speeds', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Standard charging speed.')).toBeInTheDocument();
-        expect(screen.getByText('Higher power delivery.')).toBeInTheDocument();
-        expect(screen.getByText('Highest power option.')).toBeInTheDocument();
-    });
-
-    it('should render helper text for payment methods', () => {
-        const props = createMockProps();
-        render(<PaymentDialog {...props} />);
-        expect(screen.getByText('Expires 12/25')).toBeInTheDocument();
-        expect(screen.getByText('Expires 06/26')).toBeInTheDocument();
+    it('is open about the payment not being real', () => {
+        setup();
+        expect(screen.getByText(/No payment is taken/)).toBeInTheDocument();
     });
 });

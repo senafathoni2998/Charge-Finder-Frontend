@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ReviewsSection from "../ReviewsSection";
 import { useStationReviews } from "../../hooks/useStationReviews";
 
@@ -99,7 +99,7 @@ describe("ReviewsSection", () => {
     mockedHook.mockReturnValue(hookState() as any);
     render(<ReviewsSection {...baseProps} isAuthenticated={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(navigateMock).toHaveBeenCalledWith("/login?next=%2Fstation%2Fs1");
+    expect(navigateMock.mock.calls[0][0]).toBe("/login?next=%2Fstation%2Fs1");
   });
 
   it("shows the review form for authenticated users", () => {
@@ -139,7 +139,15 @@ describe("ReviewsSection", () => {
     expect(loadMore).toHaveBeenCalled();
   });
 
-  it("lets an admin moderate (delete) another user's review", () => {
+  const confirmDelete = () =>
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Delete this review?" })).getByRole(
+        "button",
+        { name: "Delete" }
+      )
+    );
+
+  it("lets an admin moderate (delete) another user's review, after asking", async () => {
     const moderateRemove = vi.fn().mockResolvedValue({ ok: true });
     mockedHook.mockReturnValue(
       hookState({
@@ -150,7 +158,29 @@ describe("ReviewsSection", () => {
     );
     render(<ReviewsSection {...baseProps} isAdmin />);
     fireEvent.click(screen.getByRole("button", { name: "del-r2" }));
+    expect(moderateRemove).not.toHaveBeenCalled();
+    confirmDelete();
     expect(moderateRemove).toHaveBeenCalledWith("r2");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  // One tap next to "Update review" erased it for good.
+  it("asks before deleting the driver's own review", async () => {
+    const remove = vi.fn().mockResolvedValue({ ok: false, error: "Not now" });
+    mockedHook.mockReturnValue(
+      hookState({
+        reviews: [{ id: "r1", user: { id: "u1", name: "Me" } }] as any,
+        myReview: { id: "r1", user: { id: "u1", name: "Me" } } as any,
+        summary: { average: 4, count: 1, distribution: {} },
+        remove,
+      }) as any
+    );
+    render(<ReviewsSection {...baseProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "form-delete" }));
+    expect(remove).not.toHaveBeenCalled();
+    confirmDelete();
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Not now")).toBeInTheDocument();
   });
 
   it("surfaces a submit error from the hook", async () => {

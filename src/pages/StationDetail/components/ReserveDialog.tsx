@@ -6,45 +6,48 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   MenuItem,
-  Radio,
-  RadioGroup,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { UI } from "../../../theme/theme";
-import type { ConnectorType } from "../../../models/model";
-import type { UserCar } from "../../../features/auth/authSlice";
 import {
   fetchReservationAvailability,
   type ReservationAvailability,
 } from "../../../api/reservations";
+import type { BusyProps } from "../../../components";
+import type { UserCar } from "../../../features/auth/authSlice";
+import type { ConnectorType } from "../../../models/model";
+import { UI } from "../../../theme/theme";
+import { carFits } from "../../../utils/cars";
+import type { Result } from "../hooks/useChargingSession";
 import {
   DURATION_OPTIONS_MINUTES,
+  RESERVATION_LIMITS,
   buildReservationWindow,
   nextTimeSlot,
   toDateTimeLocalValue,
-  type ReservationWindowError,
 } from "../reservationWindow";
+import type { Station } from "../types";
+import ChoiceList from "./ChoiceList";
+
+export type ReservationRequest = {
+  connectorType: ConnectorType;
+  startTime: string;
+  endTime: string;
+  vehicleId: string | null;
+};
 
 type ReserveDialogProps = {
   open: boolean;
-  stationId: string;
-  connectorTypes: ConnectorType[];
-  vehicles: UserCar[];
+  station: Station;
+  cars: UserCar[];
+  /** The car to start from. */
+  carId: string | null;
   onClose: () => void;
-  onConfirm: (args: {
-    connectorType: ConnectorType;
-    startTime: string;
-    endTime: string;
-    vehicleId: string | null;
-  }) => void;
-  isSubmitting?: boolean;
-  submitError?: string | null;
+  onConfirm: (request: ReservationRequest) => Promise<Result>;
 };
 
 /**
@@ -60,17 +63,19 @@ type ReserveDialogProps = {
  * never consults `availablePorts`, so walk-up drivers can still occupy every port.
  */
 export default function ReserveDialog(props: ReserveDialogProps) {
+  const [busy, setBusy] = useState(false);
   const { t } = useTranslation("stationDetail");
 
   return (
     <Dialog
       open={props.open}
-      onClose={props.onClose}
+      // Closed too soon, nobody sees how it went.
+      onClose={busy ? undefined : props.onClose}
       fullWidth
       maxWidth="xs"
       aria-labelledby="reserve-dialog-title"
     >
-      <DialogTitle id="reserve-dialog-title" sx={{ fontWeight: 900 }}>
+      <DialogTitle id="reserve-dialog-title">
         {t("reserveDialog.title")}
       </DialogTitle>
       {/* Remounted on every open rather than reset by an effect. The default
@@ -78,30 +83,54 @@ export default function ReserveDialog(props: ReserveDialogProps) {
           the moment the dialog opens — an effect would either recompute on
           unrelated renders or leave a stale value from a previous attempt that
           has since fallen into the past. */}
-      {props.open ? <ReserveDialogBody {...props} /> : null}
+      {props.open ? (
+        <ReserveDialogBody {...props} busy={busy} onBusy={setBusy} />
+      ) : null}
     </Dialog>
   );
 }
 
 function ReserveDialogBody({
-  stationId,
-  connectorTypes,
-  vehicles,
+  station,
+  cars,
+  carId,
   onClose,
   onConfirm,
-  isSubmitting = false,
-  submitError = null,
-}: ReserveDialogProps) {
+  busy,
+  onBusy,
+}: ReserveDialogProps & BusyProps) {
   const { t } = useTranslation("stationDetail");
 
-  const [connectorType, setConnectorType] = useState<ConnectorType | null>(
-    connectorTypes[0] ?? null,
+  // Only what can be used here: a slot on a connector that does not fit the car is
+  // of no use to anyone.
+  const fittingCars = cars.filter((car) => carFits(car, station.connectors));
+  const [chosenCarId, setChosenCarId] = useState(carId);
+  const car =
+    fittingCars.find((item) => item.id === chosenCarId) ?? fittingCars[0] ?? null;
+
+  const connectorTypes = [
+    ...new Set(station.connectors.map((connector) => connector.type)),
+  ].filter(
+    (type) => !car?.connectorTypes.length || car.connectorTypes.includes(type),
   );
+  const [chosenType, setChosenType] = useState<ConnectorType | null>(null);
+  const connectorType =
+    chosenType && connectorTypes.includes(chosenType)
+      ? chosenType
+      : (connectorTypes[0] ?? null);
+
   const [startLocal, setStartLocal] = useState(() =>
     toDateTimeLocalValue(nextTimeSlot(new Date())),
   );
   const [durationMinutes, setDurationMinutes] = useState<number>(60);
-  const [vehicleId, setVehicleId] = useState<string>(vehicles[0]?.id ?? "");
+  // What the phone's own date picker lets people choose from.
+  const [bookable] = useState(() => ({
+    min: toDateTimeLocalValue(new Date()),
+    max: toDateTimeLocalValue(
+      new Date(Date.now() + RESERVATION_LIMITS.MAX_LEAD_MS),
+    ),
+  }));
+
   // Tagged with the window it describes. Nulling it from the effect when the
   // window turns invalid would be a synchronous setState (an extra render), and
   // worse, an untagged value can be shown for a window it was never fetched for.
@@ -110,7 +139,6 @@ function ReserveDialogBody({
     key: string;
     data: ReservationAvailability | null;
   } | null>(null);
-
 
   const window = useMemo(
     () => buildReservationWindow({ startLocal, durationMinutes }),
@@ -131,7 +159,7 @@ function ReserveDialogBody({
     let active = true;
 
     void fetchReservationAvailability({
-      stationId,
+      stationId: station.id,
       connectorType,
       startTime: window.startTime,
       endTime: window.endTime,
@@ -151,10 +179,7 @@ function ReserveDialogBody({
       active = false;
       controller.abort();
     };
-  }, [stationId, connectorType, window, windowKey]);
-
-  const windowErrorKey = (reason: ReservationWindowError) =>
-    t(`reserveDialog.errors.${reason}`);
+  }, [station.id, connectorType, window, windowKey]);
 
   // Derived, not stored: "we have a valid window but no answer for it yet" IS
   // the loading condition, so a separate flag would be a second source of truth
@@ -168,59 +193,68 @@ function ReserveDialogBody({
       ? availability.data
       : null;
   const isFull = currentAvailability ? currentAvailability.available <= 0 : false;
-  const canSubmit =
-    !isSubmitting && Boolean(connectorType) && window.ok && !isFull;
 
-  const handleConfirm = () => {
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const handleConfirm = async () => {
     if (!connectorType || !window.ok) return;
-    onConfirm({
+    onBusy(true);
+    setProblem(null);
+    const result = await onConfirm({
       connectorType,
       startTime: window.startTime,
       endTime: window.endTime,
-      vehicleId: vehicleId || null,
+      vehicleId: car?.id ?? null,
     });
+    onBusy(false);
+    if (result.ok) onClose();
+    else setProblem(result.error ?? t("reserveDialog.failed"));
   };
 
   return (
     <>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ pt: 0.5 }}>
+        <Stack spacing={2.5}>
           {/* Stated up front, before any choices are made — this is what the user
               is actually agreeing to, and burying it under the button would be
               the product implying a slot it cannot hold. */}
-          <Alert severity="info" sx={{ borderRadius: 2.5 }}>
+          <Alert severity="info" sx={{ borderRadius: 3 }}>
             {t("reserveDialog.notGuaranteed")}
           </Alert>
 
-          <Stack spacing={1}>
-            <Typography variant="caption" sx={{ fontWeight: 800, color: UI.text2 }}>
-              {t("reserveDialog.connector")}
-            </Typography>
-            <RadioGroup
-              value={connectorType ?? ""}
-              onChange={(event) =>
-                setConnectorType(event.target.value as ConnectorType)
-              }
+          {fittingCars.length > 1 && car ? (
+            <TextField
+              select
+              fullWidth
+              label={t("reserveDialog.vehicle")}
+              value={car.id}
+              onChange={(event) => setChosenCarId(event.target.value)}
             >
-              {connectorTypes.map((type) => (
-                <FormControlLabel
-                  key={type}
-                  value={type}
-                  control={<Radio size="small" />}
-                  label={type}
-                />
+              {fittingCars.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.name}
+                </MenuItem>
               ))}
-            </RadioGroup>
-          </Stack>
+            </TextField>
+          ) : null}
+
+          <ChoiceList
+            label={t("reserveDialog.connector")}
+            value={connectorType}
+            onChange={setChosenType}
+            choices={connectorTypes.map((type) => ({ value: type, label: type }))}
+          />
 
           <TextField
             type="datetime-local"
             label={t("reserveDialog.startTime")}
             value={startLocal}
             onChange={(event) => setStartLocal(event.target.value)}
-            slotProps={{ inputLabel: { shrink: true } }}
-            error={!window.ok && window.reason !== "start-invalid"}
-            helperText={!window.ok ? windowErrorKey(window.reason) : " "}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: bookable }}
+            error={!window.ok}
+            helperText={
+              window.ok ? null : t(`reserveDialog.errors.${window.reason}`)
+            }
             fullWidth
           />
 
@@ -233,64 +267,48 @@ function ReserveDialogBody({
           >
             {DURATION_OPTIONS_MINUTES.map((minutes) => (
               <MenuItem key={minutes} value={minutes}>
-                {t("reserveDialog.durationOption", { minutes })}
+                {minutes < 60
+                  ? t("reserveDialog.minutes", { count: minutes })
+                  : t("reserveDialog.hours", { count: minutes / 60 })}
               </MenuItem>
             ))}
           </TextField>
 
-          {vehicles.length ? (
-            <TextField
-              select
-              label={t("reserveDialog.vehicle")}
-              value={vehicleId}
-              onChange={(event) => setVehicleId(event.target.value)}
-              fullWidth
-            >
-              {vehicles.map((vehicle) => (
-                <MenuItem key={vehicle.id} value={vehicle.id}>
-                  {vehicle.name}
-                </MenuItem>
-              ))}
-            </TextField>
-          ) : null}
+          <Typography
+            role="status"
+            variant="body2"
+            sx={{ color: isFull ? "error.main" : UI.text2, minHeight: 20 }}
+          >
+            {availabilityLoading
+              ? t("reserveDialog.checking")
+              : !currentAvailability
+                ? null
+                : isFull
+                  ? t("reserveDialog.full")
+                  : t("reserveDialog.available", {
+                      available: currentAvailability.available,
+                      ports: currentAvailability.ports,
+                    })}
+          </Typography>
 
-          {availabilityLoading ? (
-            <Typography variant="body2" sx={{ color: UI.text3 }}>
-              {t("reserveDialog.checking")}
-            </Typography>
-          ) : currentAvailability ? (
-            <Typography
-              variant="body2"
-              sx={{ color: isFull ? "#B3261E" : UI.text2 }}
-            >
-              {isFull
-                ? t("reserveDialog.full")
-                : t("reserveDialog.available", {
-                    available: currentAvailability.available,
-                    ports: currentAvailability.ports,
-                  })}
-            </Typography>
-          ) : null}
-
-          {submitError ? (
-            <Alert severity="error" sx={{ borderRadius: 2.5 }}>
-              {submitError}
+          {problem ? (
+            <Alert severity="error" sx={{ borderRadius: 3 }}>
+              {problem}
             </Alert>
           ) : null}
         </Stack>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} sx={{ textTransform: "none" }}>
+      <DialogActions>
+        <Button variant="outlined" onClick={onClose} disabled={busy}>
           {t("reserveDialog.cancel")}
         </Button>
         <Button
           variant="contained"
-          onClick={handleConfirm}
-          disabled={!canSubmit}
-          sx={{ textTransform: "none", borderRadius: 2.5 }}
+          onClick={() => void handleConfirm()}
+          disabled={busy || !connectorType || !window.ok || isFull}
         >
-          {isSubmitting ? t("reserveDialog.reserving") : t("reserveDialog.reserve")}
+          {busy ? t("reserveDialog.reserving") : t("reserveDialog.reserve")}
         </Button>
       </DialogActions>
     </>

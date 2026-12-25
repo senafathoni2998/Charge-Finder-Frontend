@@ -4,7 +4,6 @@ import store from '../store';
 describe('Redux Store', () => {
   it('should be created with the correct initial state', () => {
     const state = store.getState();
-    expect(state).toHaveProperty('app');
     expect(state).toHaveProperty('auth');
   });
 

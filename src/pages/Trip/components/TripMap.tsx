@@ -1,126 +1,195 @@
-import { useEffect } from "react";
-import { Box } from "@mui/material";
+import { useEffect, useMemo } from "react";
+import { Box, Typography } from "@mui/material";
+import { divIcon, latLngBounds } from "leaflet";
 import {
-  CircleMarker,
   MapContainer,
+  Marker,
   Polyline,
-  TileLayer,
   Tooltip,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import { useTranslation } from "react-i18next";
+import type { TripPoint } from "../../../api/trips";
+import BaseTiles from "../../../components/Map/BaseTiles";
 import { UI } from "../../../theme/theme";
+import { pointLabel } from "../../../utils/places";
+import { TRIP_COLORS } from "../colors";
+import type { TripEnd } from "./TripForm";
 import "leaflet/dist/leaflet.css";
 
-export type MapPoint = { lat: number; lng: number };
 export type MapStop = { lat: number; lng: number; label: string };
 
 type TripMapProps = {
-  origin: MapPoint | null;
-  destination: MapPoint | null;
-  stops?: MapStop[];
-  /** Called with the clicked coordinates so the page can set origin/destination. */
-  onMapClick?: (lat: number, lng: number) => void;
+  origin: TripPoint | null;
+  destination: TripPoint | null;
+  /** The planned route goes through these. Null while there is no plan. */
+  stops: MapStop[] | null;
+  /** The end that a tap on the map places. Null leaves taps alone. */
+  placing: TripEnd | null;
+  onPick: (lat: number, lng: number) => void;
 };
 
-const DEFAULT_CENTER: [number, number] = [-6.2, 106.8167];
-const LL = (p: MapPoint): [number, number] => [p.lat, p.lng];
+const JAKARTA: [number, number] = [-6.2, 106.8167];
 
-// Keeps the whole route (origin, stops, destination) in view whenever it changes.
-function FitToRoute({ points }: { points: [number, number][] }) {
+// Moves the map only when part of the trip is out of sight, so that placing a point
+// by hand does not send the map somewhere else.
+function KeepInView({ points }: { points: [number, number][] }) {
   const map = useMap();
+  const key = JSON.stringify(points);
   useEffect(() => {
-    if (points.length === 1) {
-      map.setView(points[0], 12, { animate: false });
-    } else if (points.length > 1) {
-      map.fitBounds(points, { padding: [40, 40], animate: false });
-    }
-  }, [map, points]);
+    const wanted = JSON.parse(key) as [number, number][];
+    if (!wanted.length || map.getBounds().contains(latLngBounds(wanted))) return;
+    if (wanted.length === 1) map.setView(wanted[0], 12, { animate: false });
+    else map.fitBounds(wanted, { padding: [40, 40], animate: false });
+  }, [map, key]);
   return null;
 }
 
-function ClickHandler({ onMapClick }: { onMapClick?: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click(event) {
-      onMapClick?.(event.latlng.lat, event.latlng.lng);
-    },
-  });
+function TapToPlace({ onPick }: Pick<TripMapProps, "onPick">) {
+  const handlers = useMemo(
+    () => ({
+      click: (event: { latlng: { lat: number; lng: number } }) =>
+        onPick(event.latlng.lat, event.latlng.lng),
+    }),
+    [onPick],
+  );
+  useMapEvents(handlers);
   return null;
 }
 
-// Interactive route map: origin (green), destination (red), numbered charging stops
-// (purple), with a polyline through the whole route. Clicking reports coordinates.
+function Pin({
+  at,
+  text,
+  color,
+  label,
+}: {
+  at: [number, number];
+  text: string;
+  color: string;
+  label: string;
+}) {
+  const icon = useMemo(
+    () =>
+      divIcon({
+        className: "",
+        iconSize: [28, 28],
+        html: `<span style="display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:${color};color:#fff;font:800 13px/1 Helvetica,Arial,sans-serif;box-shadow:0 2px 8px rgba(10,10,16,.35)">${text}</span>`,
+      }),
+    [text, color],
+  );
+  return (
+    // The plan next to the map says the same in words, so the pins stay out of the
+    // way of the keyboard.
+    <Marker position={at} icon={icon} keyboard={false}>
+      <Tooltip>{label}</Tooltip>
+    </Marker>
+  );
+}
+
+/** The trip on a map: A, the numbered charging stops, and B. */
 export default function TripMap({
   origin,
   destination,
-  stops = [],
-  onMapClick,
+  stops,
+  placing,
+  onPick,
 }: TripMapProps) {
   const { t } = useTranslation("trip");
-  const routePoints: [number, number][] = [];
-  if (origin) routePoints.push(LL(origin));
-  for (const stop of stops) routePoints.push([stop.lat, stop.lng]);
-  if (destination) routePoints.push(LL(destination));
+  const points = [origin, ...(stops ?? []), destination]
+    .filter((point) => point !== null)
+    .map(({ lat, lng }): [number, number] => [lat, lng]);
 
   return (
     <Box
+      role="region"
+      aria-label={t("map.label")}
       sx={{
-        height: 340,
-        borderRadius: 3,
+        position: "relative",
+        // Keeps the map's own layers under the app bar.
+        zIndex: 0,
+        height: { xs: 280, md: 420 },
+        borderRadius: 4,
         overflow: "hidden",
         border: `1px solid ${UI.border2}`,
-        "& .leaflet-container": { height: "100%", width: "100%" },
+        "& .leaflet-container": {
+          height: "100%",
+          width: "100%",
+          ...(placing && { cursor: "crosshair" }),
+        },
       }}
     >
-      <MapContainer center={origin ? LL(origin) : DEFAULT_CENTER} zoom={11}>
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        <FitToRoute points={routePoints} />
-        <ClickHandler onMapClick={onMapClick} />
-
-        {routePoints.length >= 2 ? (
+      <MapContainer
+        center={points[0] ?? JAKARTA}
+        zoom={11}
+        // The page scrolls past the map.
+        scrollWheelZoom={false}
+      >
+        <BaseTiles />
+        <KeepInView points={points} />
+        {placing ? <TapToPlace onPick={onPick} /> : null}
+        {/* Dashed: this connects the stops, it does not follow the roads. */}
+        {stops ? (
           <Polyline
-            positions={routePoints}
-            pathOptions={{ color: "rgba(124,92,255,0.85)", weight: 4 }}
+            positions={points}
+            pathOptions={{ color: UI.brand, weight: 4, dashArray: "2 10" }}
           />
         ) : null}
-
         {origin ? (
-          <CircleMarker
-            center={LL(origin)}
-            radius={9}
-            pathOptions={{ color: "#2e7d32", fillColor: "#2e7d32", fillOpacity: 0.9, weight: 2 }}
-          >
-            <Tooltip>{t("map.origin")}</Tooltip>
-          </CircleMarker>
+          <Pin
+            at={[origin.lat, origin.lng]}
+            text="A"
+            color={TRIP_COLORS.origin}
+            label={pointLabel(origin)}
+          />
         ) : null}
-
-        {stops.map((stop, index) => (
-          <CircleMarker
-            key={`${stop.lat},${stop.lng},${index}`}
-            center={[stop.lat, stop.lng]}
-            radius={8}
-            pathOptions={{
-              color: "rgba(124,92,255,0.95)",
-              fillColor: "rgba(124,92,255,0.95)",
-              fillOpacity: 0.9,
-              weight: 2,
-            }}
-          >
-            <Tooltip>{`${index + 1}. ${stop.label}`}</Tooltip>
-          </CircleMarker>
+        {stops?.map((stop, index) => (
+          <Pin
+            key={index}
+            at={[stop.lat, stop.lng]}
+            text={String(index + 1)}
+            color={TRIP_COLORS.stop}
+            label={stop.label}
+          />
         ))}
-
         {destination ? (
-          <CircleMarker
-            center={LL(destination)}
-            radius={9}
-            pathOptions={{ color: "#d32f2f", fillColor: "#d32f2f", fillOpacity: 0.9, weight: 2 }}
-          >
-            <Tooltip>{t("map.destination")}</Tooltip>
-          </CircleMarker>
+          <Pin
+            at={[destination.lat, destination.lng]}
+            text="B"
+            color={TRIP_COLORS.destination}
+            label={pointLabel(destination)}
+          />
         ) : null}
       </MapContainer>
+      {placing ? (
+        <Box
+          sx={{
+            position: "absolute",
+            zIndex: 1000,
+            top: 12,
+            left: 56,
+            right: 12,
+            display: "flex",
+            justifyContent: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <Typography
+            variant="body2"
+            sx={{
+              px: 1.5,
+              py: 0.75,
+              borderRadius: 3,
+              backgroundColor: UI.surface,
+              boxShadow: UI.shadow,
+              color: UI.text,
+              fontWeight: 700,
+            }}
+          >
+            {t(placing === "origin" ? "map.placeOrigin" : "map.placeDestination")}
+          </Typography>
+        </Box>
+      ) : null}
     </Box>
   );
 }

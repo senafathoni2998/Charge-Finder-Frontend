@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { 
     isValidEmail, 
-    isValidName, 
     passwordIssue, 
     strengthLabel, 
     toneChipSx 
@@ -20,20 +19,6 @@ describe('validate utils', () => {
             expect(isValidEmail('@example.com')).toBe(false);
             expect(isValidEmail('')).toBe(false);
             expect(isValidEmail(null as any)).toBe(false);
-        });
-    });
-
-    describe('isValidName', () => {
-        it('should return true for valid names (2-50 chars)', () => {
-            expect(isValidName('Jo')).toBe(true);
-            expect(isValidName('John Doe')).toBe(true);
-            expect(isValidName('A'.repeat(50))).toBe(true);
-        });
-
-        it('should return false for invalid names', () => {
-            expect(isValidName('A')).toBe(false); // too short
-            expect(isValidName('A'.repeat(51))).toBe(false); // too long
-            expect(isValidName('')).toBe(false);
         });
     });
 

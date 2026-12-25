@@ -1,16 +1,8 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type ElementType,
-} from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Alert,
-  Avatar,
-  Box,
   Button,
   Dialog,
   DialogActions,
@@ -18,14 +10,14 @@ import {
   DialogTitle,
   Stack,
   TextField,
-  Typography,
 } from "@mui/material";
-import PersonIcon from "@mui/icons-material/Person";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../../theme/theme";
+import { PhotoPicker, type BusyProps } from "../../../components";
+import { usePhoto } from "../../../hooks/usePhoto";
 import { tValidation } from "../../../i18n/validation";
 import {
   editProfileFormSchema,
+  editProfileWithRegionSchema,
   type EditProfileValues,
 } from "../../../forms/schemas";
 
@@ -35,6 +27,7 @@ type EditProfileDialogProps = {
   email: string | null;
   initialName: string;
   initialRegion: string;
+  avatarUrl?: string | null;
   serverError: string | null;
   onDismissError: () => void;
   onSubmit: (
@@ -43,232 +36,119 @@ type EditProfileDialogProps = {
   ) => void | Promise<void>;
 };
 
-// Profile editing dialog. Owns the form via react-hook-form + zodResolver; the
-// page provides the submit handler (API call + side-effects) and any server error.
-export default function EditProfileDialog({
-  open,
+/** Edits the profile. The page saves it and says what went wrong. */
+export default function EditProfileDialog(props: EditProfileDialogProps) {
+  const { t } = useTranslation("profile");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog
+      open={props.open}
+      // Closed too soon, nobody sees how it went.
+      onClose={busy ? undefined : props.onClose}
+      fullWidth
+      maxWidth="xs"
+      aria-labelledby="edit-profile-title"
+    >
+      <DialogTitle id="edit-profile-title">{t("editDialog.title")}</DialogTitle>
+      {/* Only there while open, so it starts from the profile every time. */}
+      <EditProfileForm {...props} busy={busy} onBusy={setBusy} />
+    </Dialog>
+  );
+}
+
+function EditProfileForm({
   onClose,
   email,
   initialName,
   initialRegion,
+  avatarUrl,
   serverError,
   onDismissError,
   onSubmit,
-}: EditProfileDialogProps) {
+  busy,
+  onBusy,
+}: EditProfileDialogProps & BusyProps) {
   const { t } = useTranslation("profile");
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const photoPreviewRef = useRef<string | null>(null);
-
+  const photo = usePhoto();
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<EditProfileValues>({
-    resolver: zodResolver(editProfileFormSchema),
+    resolver: zodResolver(
+      initialRegion ? editProfileWithRegionSchema : editProfileFormSchema,
+    ),
     defaultValues: { name: initialName, region: initialRegion },
   });
-
   const { ref: nameRef, ...nameField } = register("name");
   const { ref: regionRef, ...regionField } = register("region");
 
-  // Re-sync the form to the current profile each time the dialog opens.
-  useEffect(() => {
-    if (open) reset({ name: initialName, region: initialRegion });
-  }, [open, initialName, initialRegion, reset]);
-
-  useEffect(() => {
-    return () => {
-      if (photoPreviewRef.current) {
-        URL.revokeObjectURL(photoPreviewRef.current);
-        photoPreviewRef.current = null;
-      }
-    };
-  }, []);
-
-  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
-    setPhotoFile(file);
-    if (photoPreviewRef.current) {
-      URL.revokeObjectURL(photoPreviewRef.current);
-      photoPreviewRef.current = null;
-    }
-    if (file) {
-      const objectUrl = URL.createObjectURL(file);
-      photoPreviewRef.current = objectUrl;
-      setPhotoPreview(objectUrl);
-    } else {
-      setPhotoPreview(null);
-    }
-  };
-
-  const handlePhotoClear = () => {
-    setPhotoFile(null);
-    if (photoPreviewRef.current) {
-      URL.revokeObjectURL(photoPreviewRef.current);
-      photoPreviewRef.current = null;
-    }
-    setPhotoPreview(null);
-    if (photoInputRef.current) photoInputRef.current.value = "";
-  };
-
-  const handleDialogClose = () => {
-    handlePhotoClear();
-    onClose();
-  };
-
-  const submit = handleSubmit((values) => onSubmit(values, photoFile));
+  const submit = handleSubmit(async (values) => {
+    onBusy(true);
+    await onSubmit(values, photo.file);
+    onBusy(false);
+  });
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleDialogClose}
-      TransitionProps={{ onExited: handlePhotoClear }}
-      fullWidth
-      maxWidth="sm"
-      PaperProps={{
-        sx: {
-          borderRadius: 4,
-          backgroundColor: UI.surface,
-          border: `1px solid ${UI.border}`,
-          color: UI.text,
-          boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
-        },
-      }}
+    <form
+      noValidate
+      onSubmit={submit}
+      style={{ display: "contents" }}
     >
-      <DialogTitle sx={{ fontWeight: 950 }}>{t("editDialog.title")}</DialogTitle>
-      <DialogContent dividers sx={{ borderColor: UI.border2 }}>
-        <Box component="form" id="profile-form" onSubmit={submit} noValidate>
-          <Stack spacing={2}>
-            {serverError ? (
-              <Alert severity="error" onClose={onDismissError}>
-                {serverError}
-              </Alert>
-            ) : null}
-            <TextField
-              label={t("editDialog.fullName")}
-              inputRef={nameRef}
-              {...nameField}
-              fullWidth
-              required
-              error={!!errors.name}
-              helperText={
-                tValidation(t, errors.name?.message) || t("editDialog.nameHelper")
-              }
-            />
-            <TextField
-              label={t("editDialog.email")}
-              value={email || ""}
-              fullWidth
-              disabled
-            />
-            <Box>
-              <Typography
-                sx={{
-                  color: UI.text2,
-                  fontWeight: 800,
-                  fontSize: 13,
-                  letterSpacing: 0.2,
-                  mb: 1,
-                }}
-              >
-                {t("editDialog.photoLabel")}
-              </Typography>
-              <Stack direction="row" spacing={2} alignItems="center">
-                <Avatar
-                  src={photoPreview ?? undefined}
-                  sx={{
-                    width: 56,
-                    height: 56,
-                    background: UI.brandGrad,
-                    color: "white",
-                    fontWeight: 900,
-                  }}
-                >
-                  <PersonIcon />
-                </Avatar>
-                <Stack spacing={0.25} sx={{ flex: 1, minWidth: 0 }}>
-                  <Button
-                    component={"label" as ElementType}
-                    variant="outlined"
-                    type="button"
-                    size="small"
-                    sx={{
-                      textTransform: "none",
-                      borderRadius: 999,
-                      alignSelf: "flex-start",
-                      borderColor: UI.border2,
-                      color: UI.text,
-                    }}
-                  >
-                    {photoFile
-                      ? t("editDialog.changePhoto")
-                      : t("editDialog.uploadPhoto")}
-                    <input
-                      ref={photoInputRef}
-                      hidden
-                      accept="image/*"
-                      name="image"
-                      type="file"
-                      onChange={handlePhotoChange}
-                    />
-                  </Button>
-                  <Typography variant="caption" sx={{ color: UI.text3 }}>
-                    {photoFile ? photoFile.name : t("editDialog.photoHint")}
-                  </Typography>
-                </Stack>
-                {photoFile ? (
-                  <Button
-                    type="button"
-                    size="small"
-                    onClick={handlePhotoClear}
-                    sx={{ textTransform: "none", color: UI.text2 }}
-                  >
-                    {t("editDialog.remove")}
-                  </Button>
-                ) : null}
-              </Stack>
-            </Box>
-            <TextField
-              label={t("editDialog.region")}
-              inputRef={regionRef}
-              {...regionField}
-              fullWidth
-              placeholder={t("editDialog.regionPlaceholder")}
-              helperText={t("editDialog.regionHelper")}
-            />
-          </Stack>
-        </Box>
+      <DialogContent>
+        <Stack spacing={2}>
+          {serverError ? (
+            <Alert
+              severity="error"
+              onClose={onDismissError}
+              sx={{ borderRadius: 3 }}
+            >
+              {serverError}
+            </Alert>
+          ) : null}
+          <PhotoPicker current={avatarUrl} photo={photo} />
+          <TextField
+            label={t("editDialog.fullName")}
+            inputRef={nameRef}
+            {...nameField}
+            autoComplete="name"
+            fullWidth
+            required
+            error={!!errors.name}
+            helperText={tValidation(t, errors.name?.message)}
+          />
+          <TextField
+            label={t("editDialog.email")}
+            value={email || ""}
+            fullWidth
+            disabled
+          />
+          <TextField
+            label={t("editDialog.region")}
+            inputRef={regionRef}
+            {...regionField}
+            fullWidth
+            placeholder={t("editDialog.regionPlaceholder")}
+            error={!!errors.region}
+            helperText={
+              tValidation(t, errors.region?.message) ||
+              t("editDialog.regionHelper")
+            }
+          />
+        </Stack>
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button
-          variant="outlined"
-          onClick={handleDialogClose}
-          sx={{
-            textTransform: "none",
-            borderRadius: 3,
-            borderColor: UI.border,
-            color: UI.text,
-          }}
-        >
+      <DialogActions>
+        <Button variant="outlined" onClick={onClose} disabled={busy}>
           {t("actions.cancel", { ns: "common" })}
         </Button>
         <Button
           variant="contained"
           type="submit"
-          form="profile-form"
-          sx={{
-            textTransform: "none",
-            borderRadius: 3,
-            background: UI.brandGradStrong,
-            color: "white",
-          }}
+          disabled={busy || photo.preparing}
         >
-          {t("editDialog.save")}
+          {busy ? t("editDialog.saving") : t("editDialog.save")}
         </Button>
       </DialogActions>
-    </Dialog>
+    </form>
   );
 }

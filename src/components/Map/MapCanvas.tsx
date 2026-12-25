@@ -1,22 +1,38 @@
 import { Box, Stack, Typography } from "@mui/material";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   CircleMarker,
   MapContainer,
-  TileLayer,
+  Marker,
   Tooltip,
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import type { LatLngBoundsExpression, Map as LeafletMap } from "leaflet";
+import { canvas, divIcon } from "leaflet";
+import type {
+  DivIcon,
+  FitBoundsOptions,
+  LatLngBoundsExpression,
+  Map as LeafletMap,
+} from "leaflet";
 import Supercluster from "supercluster";
+import BaseTiles from "./BaseTiles";
 import LegendRow from "./LegendRow";
 import type { Station as StationModel } from "../../models/model";
-import type { StationBounds } from "../../pages/MainPage/types";
+import type { MapView, StationBounds } from "../../pages/MainPage/types";
 import { UI } from "../../theme/theme";
-import { CHARGING_COLOR, statusColor } from "../../utils/map";
-import { haversineKm } from "../../utils/distance";
+import { CHARGING_COLOR, USER_COLOR, statusColor } from "../../utils/map";
+import { haversineKm, statusLabel } from "../../utils/distance";
 import "leaflet/dist/leaflet.css";
 
 // Use Leaflet's canvas renderer in real browsers (one <canvas> instead of an SVG
@@ -32,23 +48,54 @@ const PREFER_CANVAS = (() => {
   }
 })();
 
-// Map tiles: use MapTiler when VITE_MAPTILER_KEY is configured; otherwise fall back
-// to public OpenStreetMap tiles (dev only — OSM's tile policy disallows production
-// scale). Attribution is always shown, as required by both providers.
-const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY;
-const USING_MAPTILER = Boolean(MAPTILER_KEY);
-const TILE_URL = USING_MAPTILER
-  ? `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`
-  : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const TILE_ATTRIBUTION = USING_MAPTILER
-  ? '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noreferrer">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a>'
-  : '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
-// MapTiler raster tiles are 512px; Leaflet needs tileSize/zoomOffset to render them.
-const TILE_SIZE = USING_MAPTILER ? 512 : 256;
-const TILE_ZOOM_OFFSET = USING_MAPTILER ? -1 : 0;
-
 // Station as consumed by the map: the model plus an optional distance/charging flag.
-type MapStation = StationModel & { distanceKm?: number; isChargingHere?: boolean };
+type MapStation = StationModel & {
+  distanceKm?: number | null;
+  isChargingHere?: boolean;
+};
+
+const NO_STATIONS: MapStation[] = [];
+
+// Closest the map goes on its own. Fitting a single station would otherwise zoom
+// all the way in, to a view with no streets anyone recognises.
+const MAX_FIT_ZOOM = 15;
+const USER_ZOOM = 13;
+
+// A 7px dot is far smaller than a fingertip. This widens what counts as a hit
+// without making the dots themselves bigger.
+const TAP_TOLERANCE_PX = 8;
+
+// However low the screen is, this much of the map stays clear. Leaflet cannot fit
+// anything into less than nothing, and used to end up somewhere without any stations.
+const MIN_CLEAR_PX = 80;
+
+type MapLayout = Pick<MapCanvasProps, "compact" | "sideways">;
+
+/**
+ * Space the floating controls take from the map, so that what it moves to is not hidden
+ * underneath them. A phone has the search bar on top and the station card at the bottom,
+ * or on the right half when it is on its side. The wide layout has the hint on top and
+ * the legend on the right.
+ */
+function clearOfControls(
+  map: LeafletMap,
+  { compact, sideways }: MapLayout,
+  withCard = false
+): FitBoundsOptions {
+  const { x, y } = map.getSize();
+  const [left, top, right, bottom] = sideways
+    ? [36, 128, x / 2 + 36, 24]
+    : compact
+      ? [36, 128, 36, withCard ? 330 : 150]
+      : withCard
+        ? [60, 60, 60, 260]
+        : [70, 70, 160, 50];
+  const shrink = Math.min(1, Math.max(0, y - MIN_CLEAR_PX) / (top + bottom));
+  return {
+    paddingTopLeft: [left, top * shrink],
+    paddingBottomRight: [right, bottom * shrink],
+  };
+}
 
 // Reads the current map view: zoom, bbox (for supercluster), center and an
 // approximate radius (km) covering the viewport — used for viewport-driven fetch.
@@ -72,9 +119,44 @@ function readMapView(map: LeafletMap) {
   };
 }
 
+/**
+ * The zoom and visible area, kept in step with the map.
+ *
+ * Subscribing through React closes a gap: the map can be fitted to a new city
+ * before any listener exists, and then nothing said the visible area had changed.
+ * The markers stayed missing until someone dragged. React reads the area once more
+ * after subscribing, so that move is not lost.
+ */
+function useVisibleArea(map: LeafletMap) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      map.on("moveend zoomend resize", onChange);
+      return () => {
+        map.off("moveend zoomend resize", onChange);
+      };
+    },
+    [map]
+  );
+  // A string, because React compares snapshots by identity.
+  const key = useSyncExternalStore(subscribe, () => {
+    const { zoom, bbox } = readMapView(map);
+    return [zoom, ...bbox].join("|");
+  });
+  return useMemo(() => {
+    const [zoom, west, south, east, north] = key.split("|").map(Number);
+    return {
+      zoom,
+      bbox: [west, south, east, north] as [number, number, number, number],
+    };
+  }, [key]);
+}
+
 // Fits the map to the station bounds ONCE (on first valid bounds). After that the
 // view is user-controlled, so viewport-driven refetching can't fight auto-fitting.
-type FitBoundsProps = {
+// The page can ask for one more fit by changing `token`.
+type FitBoundsProps = MapLayout & {
+  /** Fit again when this changes. Null leaves the map where it is. */
+  token: number | null;
   bounds: StationBounds | null | undefined;
   // Whether `bounds` describes real stations. boundsFromStations falls back to a
   // FINITE default box (around Jakarta) when given an empty list, so finiteness
@@ -82,12 +164,18 @@ type FitBoundsProps = {
   hasStations: boolean;
 };
 
-function FitBounds({ bounds, hasStations }: FitBoundsProps) {
+function FitBounds({
+  bounds,
+  hasStations,
+  token,
+  compact,
+  sideways,
+}: FitBoundsProps) {
   const map = useMap();
-  const didFitRef = useRef(false);
+  const fittedTokenRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (didFitRef.current) return;
+    if (token === null || fittedTokenRef.current === token) return;
     // Without this, the very first render — stations still empty — fitted the map
     // to the fallback box and latched the one-shot ref, so the map never moved to
     // the user's actual results. Users outside that box saw a permanently empty
@@ -106,21 +194,56 @@ function FitBounds({ bounds, hasStations }: FitBoundsProps) {
         [bounds.minLat, bounds.minLng],
         [bounds.maxLat, bounds.maxLng],
       ],
-      { padding: [40, 40] }
+      { ...clearOfControls(map, { compact, sideways }), maxZoom: MAX_FIT_ZOOM }
     );
-    didFitRef.current = true;
-  }, [map, bounds, hasStations]);
+    fittedTokenRef.current = token;
+  }, [map, bounds, hasStations, token, compact, sideways]);
 
   return null;
 }
 
-type FocusStationProps = {
+type FocusUserProps = {
+  token: number;
+  userLoc: { lat: number; lng: number } | null | undefined;
+};
+
+// Brings the person into view each time `token` changes, unless it is zero. The
+// location button used to update the data around them while the map itself stayed
+// where it was.
+function FocusUser({ token, userLoc }: FocusUserProps) {
+  const map = useMap();
+  const handledTokenRef = useRef(0);
+
+  useEffect(() => {
+    if (!userLoc || !token || handledTokenRef.current === token) return;
+    handledTokenRef.current = token;
+    map.setView(
+      [userLoc.lat, userLoc.lng],
+      Math.max(map.getZoom(), USER_ZOOM),
+      { animate: false }
+    );
+  }, [map, token, userLoc]);
+
+  return null;
+}
+
+type FocusStationProps = MapLayout & {
   selectedId: string | null;
   stations: MapStation[];
+  /** A station that is on screen already: its marker was tapped, or it came with
+   *  the area the map opened on. */
+  onScreenIdRef: RefObject<string | null>;
   zoom?: number;
 };
 
-function FocusStation({ selectedId, stations, zoom = 15 }: FocusStationProps) {
+function FocusStation({
+  selectedId,
+  stations,
+  onScreenIdRef,
+  compact,
+  sideways,
+  zoom = 15,
+}: FocusStationProps) {
   const map = useMap();
   const lastIdRef = useRef<string | null>(null);
 
@@ -130,14 +253,21 @@ function FocusStation({ selectedId, stations, zoom = 15 }: FocusStationProps) {
       return;
     }
     if (lastIdRef.current === selectedId) return;
-    const target = stations.find((s) => s.id === selectedId);
-    if (!target) return;
-    if (!Number.isFinite(target.lat) || !Number.isFinite(target.lng)) return;
+    const station = stations.find((s) => s.id === selectedId);
+    if (!station) return;
+    if (!Number.isFinite(station.lat) || !Number.isFinite(station.lng)) return;
     lastIdRef.current = selectedId;
-    map.setView([target.lat, target.lng], Math.max(map.getZoom(), zoom), {
-      animate: false,
-    });
-  }, [map, selectedId, stations, zoom]);
+
+    // Keep the zoom for a station that is on screen already: jumping to street level
+    // threw away the neighbours the person was comparing it with.
+    const target = { lat: station.lat, lng: station.lng };
+    if (onScreenIdRef.current !== selectedId) {
+      map.setView(target, Math.max(map.getZoom(), zoom), { animate: false });
+    }
+    onScreenIdRef.current = null;
+    // Then slide it out from under the card that is about to open.
+    map.panInside(target, clearOfControls(map, { compact, sideways }, true));
+  }, [map, selectedId, stations, onScreenIdRef, compact, sideways, zoom]);
 
   return null;
 }
@@ -172,7 +302,7 @@ function StationMarkers({ station, isActive, onSelect }: StationMarkersProps) {
       ) : null}
       <CircleMarker
         center={[s.lat, s.lng]}
-        radius={isActive ? 18 : 14}
+        radius={isActive ? 20 : 14}
         interactive={false}
         pathOptions={{
           color,
@@ -184,7 +314,7 @@ function StationMarkers({ station, isActive, onSelect }: StationMarkersProps) {
       />
       <CircleMarker
         center={[s.lat, s.lng]}
-        radius={isActive ? 9 : 7}
+        radius={isActive ? 11 : 8}
         pathOptions={{
           color: "#ffffff",
           fillColor: color,
@@ -197,12 +327,29 @@ function StationMarkers({ station, isActive, onSelect }: StationMarkersProps) {
         }}
       >
         <Tooltip direction="top" offset={[0, -6]} opacity={0.9}>
-          {s.name} •{" "}
-          {isCharging ? t("map.tooltipCharging", { status: s.status }) : s.status}
+          {s.name} • {isCharging ? t("status.charging") : statusLabel(s.status)}
         </Tooltip>
       </CircleMarker>
     </Fragment>
   );
+}
+
+// Cluster bubbles are HTML rather than canvas circles, because a canvas circle
+// cannot hold text: the count was only in a hover tooltip, which a phone never
+// shows. There are few clusters at any zoom, so this stays cheap.
+const clusterIcons = new Map<number, DivIcon>();
+
+function clusterIcon(count: number): DivIcon {
+  const cached = clusterIcons.get(count);
+  if (cached) return cached;
+  const size = count < 10 ? 34 : count < 100 ? 42 : 52;
+  const icon = divIcon({
+    className: "cf-cluster",
+    html: `<span aria-hidden="true">${count}</span>`,
+    iconSize: [size, size],
+  });
+  clusterIcons.set(count, icon);
+  return icon;
 }
 
 // Clusters stations with supercluster and renders cluster bubbles (low zoom) or
@@ -211,34 +358,44 @@ function StationMarkers({ station, isActive, onSelect }: StationMarkersProps) {
 type StationLayerProps = {
   stations: MapStation[];
   selectedId: string | null;
+  onScreenIdRef: RefObject<string | null>;
   onSelect?: (id: string) => void;
-  onViewportChange?: (lat: number, lng: number, radiusKm: number) => void;
+  onViewportChange?: MapCanvasProps["onViewportChange"];
 };
 
 function StationLayer({
   stations,
   selectedId,
+  onScreenIdRef,
   onSelect,
   onViewportChange,
 }: StationLayerProps) {
   const { t } = useTranslation("mainPage");
   const map = useMap();
-  const [view, setView] = useState(() => readMapView(map));
+  const view = useVisibleArea(map);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The report goes out a moment after the move. By then the page may have rendered
+  // again, and the handler from before would work with the filters from before.
+  const reportRef = useRef(onViewportChange);
+  useEffect(() => {
+    reportRef.current = onViewportChange;
+  }, [onViewportChange]);
 
-  useMapEvents({
-    moveend: () => {
-      const next = readMapView(map);
-      setView(next);
-      if (onViewportChange) {
+  // Kept the same across renders. New handlers are only attached after a render's
+  // effects have run, so a move made by one of those effects would go unnoticed.
+  const mapEvents = useMemo(
+    () => ({
+      moveend: () => {
+        const { center, radiusKm, zoom } = readMapView(map);
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => {
-          onViewportChange(next.center.lat, next.center.lng, next.radiusKm);
+          reportRef.current?.(center.lat, center.lng, radiusKm, zoom);
         }, 400);
-      }
-    },
-    zoomend: () => setView(readMapView(map)),
-  });
+      },
+    }),
+    [map]
+  );
+  useMapEvents(mapEvents);
 
   useEffect(() => {
     return () => {
@@ -281,18 +438,14 @@ function StationLayer({
 
         if (props.cluster) {
           const count = props.point_count;
-          const size = count < 10 ? 16 : count < 100 ? 22 : 28;
+          const title = t("map.clusterStations", { total: count });
           return (
-            <CircleMarker
-              key={`cluster-${feature.id}`}
-              center={[lat, lng]}
-              radius={size}
-              pathOptions={{
-                color: "#ffffff",
-                fillColor: "rgba(124,92,255,0.92)",
-                fillOpacity: 0.92,
-                weight: 2,
-              }}
+            <Marker
+              // Leaflet only reads the title of a new marker.
+              key={`cluster-${feature.id} ${title}`}
+              position={[lat, lng]}
+              icon={clusterIcon(count)}
+              title={title}
               eventHandlers={{
                 click: () => {
                   const expansionZoom = Math.min(
@@ -302,11 +455,7 @@ function StationLayer({
                   map.setView([lat, lng], expansionZoom, { animate: true });
                 },
               }}
-            >
-              <Tooltip direction="top" offset={[0, -6]} opacity={0.9}>
-                {t("map.clusterStations", { total: count })}
-              </Tooltip>
-            </CircleMarker>
+            />
           );
         }
 
@@ -316,7 +465,10 @@ function StationLayer({
             key={station.id}
             station={station}
             isActive={selectedId === station.id}
-            onSelect={onSelect}
+            onSelect={(id) => {
+              onScreenIdRef.current = id;
+              onSelect?.(id);
+            }}
           />
         );
       })}
@@ -330,18 +482,48 @@ type MapCanvasProps = {
   selectedId: string | null;
   onSelect?: (id: string) => void;
   userLoc?: { lat: number; lng: number } | null;
-  onViewportChange?: (lat: number, lng: number, radiusKm: number) => void;
+  /** Area to open on, kept from an earlier visit. Without it the map fits `bounds`. */
+  initialView?: MapView | null;
+  /** Change this to fit the map to `bounds` once more, or pass null to leave the
+   *  map where it is. */
+  fitToken?: number | null;
+  /** Change this to bring `userLoc` into view. Zero leaves the map where it is. */
+  focusUserToken?: number;
+  /** Phone layout: other controls float over the map and explain the colours. */
+  compact?: boolean;
+  /** The phone layout on its side, where the station card is on the right half. */
+  sideways?: boolean;
+  /** Height covered at the bottom of the map. The credits stay above it. */
+  bottomInset?: number;
+  onViewportChange?: (
+    lat: number,
+    lng: number,
+    radiusKm: number,
+    zoom: number
+  ) => void;
 };
 
 export default function MapCanvas({
-  stations = [],
+  stations = NO_STATIONS,
   bounds,
   selectedId,
   onSelect,
   userLoc,
+  initialView = null,
+  fitToken = initialView ? null : 0,
+  focusUserToken = 0,
+  compact = false,
+  sideways = false,
+  bottomInset = 0,
   onViewportChange,
 }: MapCanvasProps) {
   const { t } = useTranslation("mainPage");
+  // Leaflet reads these once, when it creates the map.
+  const [openingView] = useState(initialView);
+  const onScreenIdRef = useRef<string | null>(openingView ? selectedId : null);
+  const [renderer] = useState(() =>
+    PREFER_CANVAS ? canvas({ tolerance: TAP_TOLERANCE_PX }) : undefined
+  );
   const mapBounds = useMemo<LatLngBoundsExpression>(() => {
     if (
       !bounds ||
@@ -366,6 +548,9 @@ export default function MapCanvas({
       sx={{
         position: "absolute",
         inset: 0,
+        // Leaflet stacks its panes and controls with z-index 400-1000. Keeping them
+        // in their own context means nothing outside the map has to outbid them.
+        zIndex: 0,
         overflow: "hidden",
         border: `1px solid ${UI.border2}`,
         borderRadius: 0,
@@ -373,6 +558,25 @@ export default function MapCanvas({
           height: "100%",
           width: "100%",
           fontFamily: "inherit",
+        },
+        // Below the search bar and the quick filters on a phone.
+        ...(compact ? { "& .leaflet-top": { top: 100 } } : null),
+        "& .leaflet-bottom": { bottom: bottomInset },
+        ...(sideways ? { "& .leaflet-right": { right: "50%" } } : null),
+        "& .cf-cluster": {
+          display: "grid",
+          placeItems: "center",
+          borderRadius: 999,
+          border: "2px solid #ffffff",
+          backgroundColor: UI.brand,
+          color: "#ffffff",
+          fontSize: 14,
+          fontWeight: 800,
+          boxShadow: "0 6px 16px rgba(10,10,16,0.22)",
+          "&:focus-visible": {
+            outline: "3px solid rgba(124,92,255,0.5)",
+            outlineOffset: 2,
+          },
         },
         "& .cf-marker-core, & .cf-user-core": {
           filter: "drop-shadow(0 6px 12px rgba(10,10,16,0.25))",
@@ -417,23 +621,42 @@ export default function MapCanvas({
     >
       {/* preferCanvas renders markers on a single <canvas> instead of one SVG node
           each — essential when many stations are visible. */}
-      <MapContainer bounds={mapBounds} preferCanvas={PREFER_CANVAS}>
-        <TileLayer
-          attribution={TILE_ATTRIBUTION}
-          url={TILE_URL}
-          tileSize={TILE_SIZE}
-          zoomOffset={TILE_ZOOM_OFFSET}
+      <MapContainer
+        {...(openingView
+          ? {
+              center: [openingView.lat, openingView.lng] as [number, number],
+              zoom: openingView.zoom,
+            }
+          : { bounds: mapBounds })}
+        preferCanvas={PREFER_CANVAS}
+        renderer={renderer}
+      >
+        <BaseTiles />
+        <FitBounds
+          bounds={bounds}
+          hasStations={stations.length > 0}
+          token={fitToken}
+          compact={compact}
+          sideways={sideways}
         />
-        <FitBounds bounds={bounds} hasStations={stations.length > 0} />
-        <FocusStation selectedId={selectedId} stations={stations} />
+        <FocusUser token={focusUserToken} userLoc={userLoc} />
+        <FocusStation
+          selectedId={selectedId}
+          stations={stations}
+          onScreenIdRef={onScreenIdRef}
+          compact={compact}
+          sideways={sideways}
+        />
 
         <StationLayer
           stations={stations}
           selectedId={selectedId}
+          onScreenIdRef={onScreenIdRef}
           onSelect={onSelect}
           onViewportChange={onViewportChange}
         />
 
+        {/* Taps go through it, to a station that somebody is standing at. */}
         {userLoc && (
           <>
             <CircleMarker
@@ -441,8 +664,9 @@ export default function MapCanvas({
               radius={16}
               interactive={false}
               pathOptions={{
-                color: "rgba(124,92,255,0.9)",
-                fillColor: "rgba(124,92,255,0.6)",
+                color: USER_COLOR,
+                opacity: 0.5,
+                fillColor: USER_COLOR,
                 fillOpacity: 0.12,
                 weight: 2,
                 className: "cf-user-halo",
@@ -450,90 +674,88 @@ export default function MapCanvas({
             />
             <CircleMarker
               center={[userLoc.lat, userLoc.lng]}
-              radius={6}
+              radius={7}
+              interactive={false}
               pathOptions={{
                 color: "#ffffff",
-                fillColor: "rgba(124,92,255,0.98)",
-                fillOpacity: 0.98,
+                fillColor: USER_COLOR,
+                fillOpacity: 1,
                 weight: 2,
                 className: "cf-user-core",
               }}
-            >
-              <Tooltip direction="top" offset={[0, -6]} opacity={0.9}>
-                {t("map.yourLocation")}
-              </Tooltip>
-            </CircleMarker>
+            />
           </>
         )}
       </MapContainer>
 
-      {/* Legend */}
-      <Box
-        sx={{
-          position: "absolute",
-          right: 12,
-          top: 12,
-          zIndex: 1000,
-          p: 1.25,
-          borderRadius: 3,
-          border: `1px solid ${UI.border}`,
-          backgroundColor: "rgba(255,255,255,0.82)",
-          backdropFilter: "blur(10px)",
-          boxShadow: "0 10px 24px rgba(10,10,16,0.08)",
-          "@media (max-width: 900px)": {
-            top: selectedId ? 12 : 60,
-          },
-        }}
-      >
-        <Stack spacing={0.75}>
-          <Typography sx={{ fontWeight: 950, fontSize: 13, color: UI.text }}>
-            {t("map.title")}
-          </Typography>
-          <LegendRow label={t("common:status.available")} color="rgba(0,229,255,0.95)" />
-          <LegendRow label={t("common:status.busy")} color="rgba(255,193,7,0.95)" />
-          <LegendRow label={t("common:status.offline")} color="rgba(244,67,54,0.95)" />
-          <LegendRow label={t("status.charging")} color={CHARGING_COLOR} />
-          <LegendRow label={t("map.legend.you")} color="rgba(124,92,255,0.98)" />
-        </Stack>
-      </Box>
-
-      {/* Hint overlay */}
-      {!selectedId && (
-        <Box
-          sx={{
-            position: "absolute",
-            top: 12,
-            left: 12,
-            right: 12,
-            zIndex: 1000,
-            display: "flex",
-            justifyContent: "center",
-            pointerEvents: "none",
-            "@media (max-width: 900px)": {
-              left: 8,
-              right: 72,
-            },
-          }}
-        >
+      {/* On a phone the coloured filter chips above the map are the legend, and the
+          bar below it says what to do next. Both would only cover the map here. */}
+      {compact ? null : (
+        <>
           <Box
             sx={{
+              position: "absolute",
+              right: 12,
+              top: 12,
+              zIndex: 1000,
               px: 1.5,
-              py: 0.75,
-              borderRadius: 999,
+              py: 1.25,
+              borderRadius: 3,
               border: `1px solid ${UI.border}`,
-              backgroundColor: "rgba(255,255,255,0.70)",
+              backgroundColor: "rgba(255,255,255,0.88)",
               backdropFilter: "blur(10px)",
-              boxShadow: "0 10px 24px rgba(10,10,16,0.06)",
+              boxShadow: "0 10px 24px rgba(10,10,16,0.08)",
             }}
           >
-            <Typography
-              variant="caption"
-              sx={{ color: UI.text2, fontWeight: 650 }}
-            >
-              {t("map.hint")}
-            </Typography>
+            <Stack spacing={0.75}>
+              <LegendRow
+                label={t("common:status.available")}
+                color={statusColor("AVAILABLE")}
+              />
+              <LegendRow label={t("common:status.busy")} color={statusColor("BUSY")} />
+              <LegendRow
+                label={t("common:status.offline")}
+                color={statusColor("OFFLINE")}
+              />
+              <LegendRow label={t("status.charging")} color={CHARGING_COLOR} />
+              <LegendRow label={t("map.legend.you")} color={USER_COLOR} />
+            </Stack>
           </Box>
-        </Box>
+
+          {!selectedId && (
+            <Box
+              sx={{
+                position: "absolute",
+                top: 12,
+                left: 12,
+                right: 12,
+                zIndex: 1000,
+                display: "flex",
+                justifyContent: "center",
+                pointerEvents: "none",
+              }}
+            >
+              <Box
+                sx={{
+                  px: 1.5,
+                  py: 0.75,
+                  borderRadius: 999,
+                  border: `1px solid ${UI.border}`,
+                  backgroundColor: "rgba(255,255,255,0.86)",
+                  backdropFilter: "blur(10px)",
+                  boxShadow: "0 10px 24px rgba(10,10,16,0.06)",
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{ color: UI.text2, fontWeight: 650 }}
+                >
+                  {t("map.hint")}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </>
       )}
     </Box>
   );

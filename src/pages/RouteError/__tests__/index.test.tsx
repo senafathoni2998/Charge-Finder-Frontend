@@ -1,126 +1,61 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
-import RouteErrorPage from "../index";
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mock React Router hooks
-const mockNavigate = vi.fn();
-vi.mock("react-router", async () => {
-  const actual =
-    await vi.importActual<typeof import("react-router")>("react-router");
-  return {
-    ...actual,
-    useRouteError: vi.fn(() => new Error("Test error")),
-    useLocation: vi.fn(() => ({ pathname: "/test-path" })),
-    useNavigate: vi.fn(() => mockNavigate),
-  };
-});
-
-// Mock the icon
-vi.mock("@mui/icons-material/ErrorOutline", () => ({
-  default: () => <div data-testid="error-icon">ErrorOutlineIcon</div>,
+const navigate = vi.fn();
+const useRouteError = vi.fn();
+vi.mock('react-router', async () => ({
+    ...(await vi.importActual<typeof import('react-router')>('react-router')),
+    useNavigate: () => navigate,
+    useRouteError: () => useRouteError(),
 }));
 
-describe("RouteErrorPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+import RouteErrorPage from '../index';
 
-  it("should render without crashing", () => {
+const show = (error: unknown) => {
+    useRouteError.mockReturnValue(error);
     render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
+        <MemoryRouter>
+            <RouteErrorPage />
+        </MemoryRouter>
     );
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
-  });
+};
 
-  it("should render the error icon", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByTestId("error-icon")).toBeInTheDocument();
-  });
+describe('RouteErrorPage', () => {
+    beforeEach(() => vi.clearAllMocks());
 
-  it("should render the default error title", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
-  });
+    // "Failed to fetch dynamically imported module" was all it said: without a
+    // connection, or in a tab that was open while a new version went live.
+    it('says what to do, and keeps the technical part small', () => {
+        show(new Error('Failed to fetch dynamically imported module'));
+        expect(
+            screen.getByRole('heading', { level: 1, name: "This page didn't load" })
+        ).toBeInTheDocument();
+        expect(screen.getByText('Check your connection, then try again.')).toBeInTheDocument();
+        expect(
+            screen.getByText('Details: Failed to fetch dynamically imported module')
+        ).toBeInTheDocument();
+    });
 
-  it("should render the error message from Error object", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    // The mocked error returns 'Test error' message
-    expect(screen.getByText("Test error")).toBeInTheDocument();
-  });
+    it('loads the page again', () => {
+        show(new Error('boom'));
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(navigate).toHaveBeenCalledWith(0);
+    });
 
-  it("should render the Go to home button", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Go to home")).toBeInTheDocument();
-  });
+    // React Router keeps what went wrong with a page until the app is loaded again. The
+    // station stayed broken for somebody who went on to the map and then back to it.
+    it('leads to the map as well, and loads the app again on the way', () => {
+        show(null);
+        const link = screen.getByRole('link', { name: 'Back to map' });
+        expect(link).toHaveAttribute('href', '/');
+        // Left to the browser, where the router would have stopped it.
+        expect(fireEvent.click(link)).toBe(true);
+        expect(screen.queryByText(/^Details/)).not.toBeInTheDocument();
+    });
 
-  it("should render the Go back button", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Go back")).toBeInTheDocument();
-  });
-
-  it("should display the current path", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Path: /test-path")).toBeInTheDocument();
-  });
-
-  it("should call navigate(-1) when Go back button is clicked", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    const goBackButton = screen.getByText("Go back");
-    fireEvent.click(goBackButton);
-    expect(mockNavigate).toHaveBeenCalledWith(-1);
-  });
-
-  it('should call navigate with "/" when Go to home button is clicked', () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    const goHomeButton = screen.getByText("Go to home");
-    fireEvent.click(goHomeButton);
-    expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
-  });
-
-  it("should render within a Card component", () => {
-    render(
-      <MemoryRouter>
-        <RouteErrorPage />
-      </MemoryRouter>,
-    );
-    const card = screen
-      .getByText("Something went wrong")
-      .closest(".MuiCard-root");
-    expect(card).toBeInTheDocument();
-  });
+    it('names the status of an answer that went wrong', () => {
+        show({ status: 405, statusText: 'Method Not Allowed', internal: true, data: '' });
+        expect(screen.getByText('Details: 405 Method Not Allowed')).toBeInTheDocument();
+    });
 });

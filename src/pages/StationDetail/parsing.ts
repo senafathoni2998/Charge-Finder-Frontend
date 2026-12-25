@@ -1,5 +1,5 @@
 import type { ChargingStatus, Ticket } from "./types";
-import type { ChargingSpeed } from "../../models/model";
+import type { ChargingSpeed, ConnectorType } from "../../models/model";
 
 // Pure parsing/normalization helpers for the station-detail charging flow.
 // Extracted from index.tsx so they can be unit-tested in isolation.
@@ -13,9 +13,11 @@ export const toCleanString = (value: unknown): string => {
 export const toChargingStatus = (value: unknown): ChargingStatus | null => {
   if (typeof value !== "string") return null;
   const normalized = value.trim().toLowerCase();
-  if (normalized === "charging") return "charging";
+  if (normalized === "charging" || normalized === "in_progress") {
+    return "charging";
+  }
   if (normalized === "done" || normalized === "completed") return "done";
-  if (normalized === "idle") return "idle";
+  if (normalized === "idle" || normalized === "not_started") return "idle";
   return null;
 };
 
@@ -52,12 +54,6 @@ export const toDateMs = (value: unknown): number | null => {
   return null;
 };
 
-export const isVehicleCharging = (vehicle: {
-  chargingStatus?: string | null;
-}) =>
-  typeof vehicle.chargingStatus === "string" &&
-  vehicle.chargingStatus.trim().toUpperCase() === "CHARGING";
-
 // Builds the WebSocket URL for charging progress updates.
 export const buildChargingSocketUrl = (stationId: string): string | null => {
   const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
@@ -78,56 +74,22 @@ export const buildChargingSocketUrl = (stationId: string): string | null => {
   return `${protocol}://${window.location.host}/ws/charging-progress?${query}`;
 };
 
-export const buildTicketFromServer = (
-  payload: Record<string, unknown>,
-  priceLabel: string,
-  accountLabel = "ChargeFinder account"
-): Ticket => {
-  const ticketId =
-    toCleanString(payload.id ?? payload._id) || `TICKET-${Date.now()}`;
-  const status = toCleanString(payload.status).toUpperCase();
-  const purchasedAt =
-    typeof payload.createdAt === "string"
-      ? payload.createdAt
-      : new Date().toISOString();
-  const methodLabel = accountLabel;
-  const chargingStatus =
-    toChargingStatus(payload.chargingStatus) ??
-    toChargingStatus(payload.charging_state) ??
-    null;
-  const progressPercent =
-    toProgressPercent(payload.progressPercent) ??
-    toProgressPercent(payload.progress_percent) ??
-    null;
-  const chargingStartedAt =
-    typeof payload.chargingStartedAt === "string"
-      ? payload.chargingStartedAt
-      : typeof payload.charging_started_at === "string"
-      ? payload.charging_started_at
-      : undefined;
-  const chargingUpdatedAt =
-    typeof payload.chargingUpdatedAt === "string"
-      ? payload.chargingUpdatedAt
-      : typeof payload.charging_updated_at === "string"
-      ? payload.charging_updated_at
-      : undefined;
-  const chargingCompletedAt =
-    typeof payload.chargingCompletedAt === "string"
-      ? payload.chargingCompletedAt
-      : typeof payload.charging_completed_at === "string"
-      ? payload.charging_completed_at
-      : undefined;
+const toPositiveNumber = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : null;
 
-  return {
-    id: ticketId,
-    methodId: status ? status.toLowerCase() : "ticket",
-    methodLabel,
-    priceLabel,
-    purchasedAt,
-    chargingStatus: chargingStatus ?? undefined,
-    progressPercent: progressPercent ?? undefined,
-    chargingStartedAt,
-    chargingUpdatedAt,
-    chargingCompletedAt,
-  };
-};
+const toConnectorType = (value: unknown): ConnectorType | null =>
+  value === "CCS2" || value === "Type2" || value === "CHAdeMO" ? value : null;
+
+export const buildTicketFromServer = (
+  payload: Record<string, unknown>
+): Ticket => ({
+  id: toCleanString(payload.id ?? payload._id),
+  purchasedAt: toCleanString(payload.createdAt),
+  chargingStatus: toChargingStatus(payload.chargingStatus) ?? "idle",
+  kwh: toPositiveNumber(payload.ticketKwh),
+  speed: toChargingSpeed(payload.chargingSpeed),
+  amountIdr: toPositiveNumber(payload.amountIdr),
+  connectorType: toConnectorType(payload.connectorType),
+});

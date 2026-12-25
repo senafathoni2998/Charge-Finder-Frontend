@@ -3,91 +3,71 @@ import { Box } from "@mui/material";
 import {
   CircleMarker,
   MapContainer,
-  TileLayer,
   useMap,
   useMapEvents,
 } from "react-leaflet";
+import BaseTiles from "../../../components/Map/BaseTiles";
 import { UI } from "../../../theme/theme";
+import type { Point } from "../../../utils/places";
 import "leaflet/dist/leaflet.css";
 
-type LocationPoint = {
-  lat: number;
-  lng: number;
-};
-
 type LocationPickerMapProps = {
-  center: LocationPoint;
-  selected?: LocationPoint | null;
-  onPick?: (lat: number, lng: number) => void;
+  /** What the map shows. It moves there with every new object. Jakarta if there is nothing. */
+  center: Point | null;
+  selected: Point | null;
+  onPick: (lat: number, lng: number) => void;
 };
 
-const toLatLng = (point: LocationPoint): [number, number] => [
-  point.lat,
-  point.lng,
-];
+const JAKARTA = { lat: -6.2, lng: 106.8167 };
 
-function LocationUpdater({
-  center,
-  selected,
-}: {
-  center: LocationPoint;
-  selected?: LocationPoint | null;
-}) {
+// Close enough to tell one side of the street from the other.
+const STREET_ZOOM = 16;
+
+function MapMover({ center }: { center: Point }) {
   const map = useMap();
-
+  // Also when it is the same place again: the map may have been dragged away since.
   useEffect(() => {
-    const target = selected ?? center;
-    map.setView(toLatLng(target), map.getZoom(), { animate: false });
-  }, [center, map, selected]);
-
+    map.setView(center, Math.max(map.getZoom(), STREET_ZOOM), {
+      animate: false,
+    });
+  }, [map, center]);
   return null;
 }
 
-function LocationClickHandler({
-  onPick,
-}: {
-  onPick?: (lat: number, lng: number) => void;
-}) {
+function TapHandler({ onPick }: Pick<LocationPickerMapProps, "onPick">) {
   useMapEvents({
-    click(event) {
-      onPick?.(event.latlng.lat, event.latlng.lng);
-    },
+    click: ({ latlng }) => onPick(latlng.lat, latlng.lng),
   });
   return null;
 }
 
-// Renders an interactive map for selecting station coordinates.
+/** A map to point out where a station is. */
 export default function LocationPickerMap({
   center,
   selected,
   onPick,
 }: LocationPickerMapProps) {
-  const initial = selected ?? center;
-
   return (
     <Box
       sx={{
-        height: 240,
+        height: { xs: 260, sm: 320 },
         borderRadius: 3,
         overflow: "hidden",
         border: `1px solid ${UI.border2}`,
-        "& .leaflet-container": {
-          height: "100%",
-          width: "100%",
-        },
+        "& .leaflet-container": { height: "100%", width: "100%" },
       }}
     >
-      <MapContainer center={toLatLng(initial)} zoom={selected ? 13 : 11}>
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-        <LocationUpdater center={center} selected={selected} />
-        <LocationClickHandler onPick={onPick} />
+      <MapContainer center={center ?? JAKARTA} zoom={11}>
+        <BaseTiles />
+        {center ? <MapMover center={center} /> : null}
+        <TapHandler onPick={onPick} />
         {selected ? (
           <CircleMarker
-            center={toLatLng(selected)}
+            center={selected}
             radius={8}
             pathOptions={{
-              color: "rgba(124,92,255,0.9)",
-              fillColor: "rgba(124,92,255,0.9)",
+              color: UI.brand,
+              fillColor: UI.brand,
               fillOpacity: 0.9,
               weight: 2,
             }}

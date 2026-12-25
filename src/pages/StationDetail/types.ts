@@ -1,22 +1,16 @@
-export type { Station, StationPhoto, StationPricing } from "../../models/model";
+import type { ChargingSpeed, ConnectorType } from "../../models/model";
 
-export type PaymentMethod = {
-  id: string;
-  label: string;
-  helper: string;
-};
+export type { Station, StationPricing } from "../../models/model";
 
 export type ChargingStatus = "idle" | "charging" | "done";
 
 export type Ticket = {
   id: string;
-  methodId: string;
-  methodLabel: string;
-  priceLabel: string;
   purchasedAt: string;
-  chargingStatus?: ChargingStatus;
-  progressPercent?: number;
-  chargingStartedAt?: string;
-  chargingUpdatedAt?: string;
-  chargingCompletedAt?: string;
+  chargingStatus: ChargingStatus;
+  /** Agreed when the ticket was bought. Null when the server did not say. */
+  kwh: number | null;
+  speed: ChargingSpeed | null;
+  amountIdr: number | null;
+  connectorType: ConnectorType | null;
 };

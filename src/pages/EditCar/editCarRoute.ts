@@ -1,4 +1,5 @@
 import type { ConnectorType } from "../../models/model";
+import { serverMessage, thrownMessage } from "../../api/messages";
 import i18n from "../../i18n";
 import {
   coerceBatteryCapacity,
@@ -38,8 +39,6 @@ export async function editCarRequest({
     return { ok: false, error: i18n.t("session.userMissing", { ns: "api" }) };
   }
 
-  const battery = coerceBatteryCapacity(batteryCapacity);
-
   try {
     const response = await fetch(`${baseUrl}/vehicles/update-vehicle`, {
       method: "PATCH",
@@ -49,20 +48,21 @@ export async function editCarRequest({
         name: name.trim() || i18n.t("cars.defaultName", { ns: "api" }),
         connector_type: connectorTypes,
         min_power: minKW,
-        ...(battery != null ? { batteryCapacity: battery } : {}),
+        // Left out, the server would keep the old one.
+        batteryCapacity: coerceBatteryCapacity(batteryCapacity) ?? 0,
       }),
       headers: { "Content-Type": "application/json" },
       credentials: "include",
     });
     const vehicle = await response.json().catch(() => ({}));
     if (!response.ok) {
-      return { ok: false, error: vehicle.message || i18n.t("cars.updateFailed", { ns: "api" }) };
+      return { ok: false, error: serverMessage(vehicle, i18n.t("cars.updateFailed", { ns: "api" })) };
     }
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : i18n.t("cars.updateFailed", { ns: "api" }),
+      error: thrownMessage(err, i18n.t("cars.updateFailed", { ns: "api" })),
     };
   }
 }

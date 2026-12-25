@@ -2,23 +2,31 @@ import { useState } from "react";
 import {
   Alert,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   MenuItem,
-  Radio,
-  RadioGroup,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { UI } from "../../../theme/theme";
-import type { ConnectorType } from "../../../models/model";
 import type { CheckInOutcome } from "../../../api/checkIns";
+import type { BusyProps } from "../../../components";
+import type { ConnectorType } from "../../../models/model";
+import { UI } from "../../../theme/theme";
+import { formatDistance } from "../../../utils/distance";
+import type { Result } from "../hooks/useChargingSession";
+import ChoiceList from "./ChoiceList";
+
+export type CheckInReport = {
+  outcome: CheckInOutcome;
+  connectorType: ConnectorType | null;
+  note: string;
+};
 
 type CheckInDialogProps = {
   open: boolean;
@@ -32,14 +40,13 @@ type CheckInDialogProps = {
    * those reports would move a score other drivers rely on.
    */
   userLocation: { lat: number; lng: number } | null;
+  /** The position is being read right now. */
+  locating: boolean;
+  /** From `userLocation` to the station. */
+  distanceKm: number | null;
+  onRetryLocation: () => void;
   onClose: () => void;
-  onSubmit: (args: {
-    outcome: CheckInOutcome;
-    connectorType: ConnectorType | null;
-    note: string;
-  }) => void;
-  isSubmitting?: boolean;
-  submitError?: string | null;
+  onSubmit: (report: CheckInReport) => Promise<Result>;
 };
 
 /**
@@ -59,23 +66,33 @@ const OUTCOMES: CheckInOutcome[] = [
   "INACCESSIBLE",
 ];
 
+/**
+ * From here on it is worth asking whether they are at the right place. The server has
+ * the last word (CHECK_IN_MAX_DISTANCE_KM), so this only warns.
+ */
+const FAR_AWAY_KM = 0.5;
+
 export default function CheckInDialog(props: CheckInDialogProps) {
+  const [busy, setBusy] = useState(false);
   const { t } = useTranslation("stationDetail");
 
   return (
     <Dialog
       open={props.open}
-      onClose={props.onClose}
+      // Closed too soon, nobody sees how it went.
+      onClose={busy ? undefined : props.onClose}
       fullWidth
       maxWidth="xs"
       aria-labelledby="check-in-dialog-title"
     >
-      <DialogTitle id="check-in-dialog-title" sx={{ fontWeight: 900 }}>
+      <DialogTitle id="check-in-dialog-title">
         {t("checkInDialog.title")}
       </DialogTitle>
       {/* Remounted per open so a previous attempt's outcome and note never carry
           over into an unrelated report. */}
-      {props.open ? <CheckInDialogBody {...props} /> : null}
+      {props.open ? (
+        <CheckInDialogBody {...props} busy={busy} onBusy={setBusy} />
+      ) : null}
     </Dialog>
   );
 }
@@ -83,48 +100,100 @@ export default function CheckInDialog(props: CheckInDialogProps) {
 function CheckInDialogBody({
   connectorTypes,
   userLocation,
+  locating,
+  distanceKm,
+  onRetryLocation,
   onClose,
   onSubmit,
-  isSubmitting = false,
-  submitError = null,
-}: CheckInDialogProps) {
+  busy,
+  onBusy,
+}: CheckInDialogProps & BusyProps) {
   const { t } = useTranslation("stationDetail");
 
   const [outcome, setOutcome] = useState<CheckInOutcome>("WORKING");
-  const [connectorType, setConnectorType] = useState<string>("");
+  const [connectorType, setConnectorType] = useState<ConnectorType | "">("");
   const [note, setNote] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
 
-  const canSubmit = !isSubmitting && Boolean(userLocation);
+  const handleSubmit = async () => {
+    onBusy(true);
+    setProblem(null);
+    const result = await onSubmit({
+      outcome,
+      connectorType: connectorType || null,
+      note,
+    });
+    onBusy(false);
+    if (result.ok) onClose();
+    else setProblem(result.error ?? t("checkInDialog.failed"));
+  };
+
+  const locationProblem = locating
+    ? null
+    : !userLocation
+      ? t("checkInDialog.locationRequired")
+      : distanceKm !== null && distanceKm > FAR_AWAY_KM
+        ? t("checkInDialog.tooFar", { distance: formatDistance(distanceKm) })
+        : null;
 
   return (
     <>
       <DialogContent>
-        <Stack spacing={2.5} sx={{ pt: 0.5 }}>
+        <Stack spacing={2.5}>
           <Typography variant="body2" sx={{ color: UI.text2 }}>
             {t("checkInDialog.intro")}
           </Typography>
 
-          <RadioGroup
-            value={outcome}
-            onChange={(event) => setOutcome(event.target.value as CheckInOutcome)}
-          >
-            {OUTCOMES.map((value) => (
-              <FormControlLabel
-                key={value}
-                value={value}
-                control={<Radio size="small" />}
-                label={t(`checkInDialog.outcome.${value.toLowerCase()}`)}
-              />
-            ))}
-          </RadioGroup>
+          {/* First, so nobody fills in a report that cannot be sent. */}
+          {locating ? (
+            <Stack
+              role="status"
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: "center", color: UI.text2 }}
+            >
+              <CircularProgress size={16} color="inherit" />
+              <Typography variant="body2">
+                {t("checkInDialog.locating")}
+              </Typography>
+            </Stack>
+          ) : locationProblem ? (
+            <Alert
+              severity="warning"
+              sx={{ borderRadius: 3 }}
+              action={
+                <Button color="inherit" size="small" onClick={onRetryLocation}>
+                  {t("checkInDialog.retryLocation")}
+                </Button>
+              }
+            >
+              {locationProblem}
+            </Alert>
+          ) : null}
 
-          {connectorTypes.length ? (
+          <ChoiceList
+            label={t("checkInDialog.question")}
+            value={outcome}
+            onChange={setOutcome}
+            choices={OUTCOMES.map((value) => ({
+              value,
+              label: t(`checkInDialog.outcome.${value.toLowerCase()}`),
+            }))}
+          />
+
+          {connectorTypes.length > 1 ? (
             <TextField
               select
+              fullWidth
               label={t("checkInDialog.connector")}
               value={connectorType}
-              onChange={(event) => setConnectorType(event.target.value)}
-              fullWidth
+              onChange={(event) =>
+                setConnectorType(event.target.value as ConnectorType | "")
+              }
+              slotProps={{
+                select: { displayEmpty: true },
+                inputLabel: { shrink: true },
+              }}
             >
               <MenuItem value="">{t("checkInDialog.anyConnector")}</MenuItem>
               {connectorTypes.map((type) => (
@@ -145,42 +214,24 @@ function CheckInDialogBody({
             fullWidth
           />
 
-          {/* Blocking, not a warning: without a real position the server rejects
-              the report anyway, and letting the user write one first would waste
-              their effort. */}
-          {!userLocation ? (
-            <Alert severity="warning" sx={{ borderRadius: 2.5 }}>
-              {t("checkInDialog.locationRequired")}
-            </Alert>
-          ) : null}
-
-          {submitError ? (
-            <Alert severity="error" sx={{ borderRadius: 2.5 }}>
-              {submitError}
+          {problem ? (
+            <Alert severity="error" sx={{ borderRadius: 3 }}>
+              {problem}
             </Alert>
           ) : null}
         </Stack>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} sx={{ textTransform: "none" }}>
+      <DialogActions>
+        <Button variant="outlined" onClick={onClose} disabled={busy}>
           {t("checkInDialog.cancel")}
         </Button>
         <Button
           variant="contained"
-          disabled={!canSubmit}
-          onClick={() =>
-            onSubmit({
-              outcome,
-              connectorType: (connectorType as ConnectorType) || null,
-              note,
-            })
-          }
-          sx={{ textTransform: "none", borderRadius: 2.5 }}
+          disabled={busy || locating || !userLocation}
+          onClick={() => void handleSubmit()}
         >
-          {isSubmitting
-            ? t("checkInDialog.submitting")
-            : t("checkInDialog.submit")}
+          {busy ? t("checkInDialog.submitting") : t("checkInDialog.submit")}
         </Button>
       </DialogActions>
     </>

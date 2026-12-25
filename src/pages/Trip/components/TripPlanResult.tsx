@@ -1,70 +1,114 @@
-import { useState } from "react";
-import { Box, Button, Chip, Stack, TextField, Typography } from "@mui/material";
+import { useState, type ReactNode } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
+import DirectionsIcon from "@mui/icons-material/Directions";
 import ErrorRoundedIcon from "@mui/icons-material/ErrorRounded";
-import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../../theme/theme";
-import { normalizeStop, type TripPlan } from "../../../api/trips";
+import { serverMessage } from "../../../api/messages";
+import type { TripPlan, TripPoint } from "../../../api/trips";
+import { StationLink } from "../../../components";
+import { CARD_SX, UI } from "../../../theme/theme";
+import { formatDistance } from "../../../utils/distance";
+import type { SaveState } from "../hooks/useTripPlanner";
+import { pointLabel } from "../../../utils/places";
+import { TRIP_COLORS } from "../colors";
 
 type TripPlanResultProps = {
   plan: TripPlan;
   onSave: (name: string) => void;
-  saving: boolean;
-  saveError: string | null;
-  saved: boolean;
+  saveState: SaveState;
 };
 
-const km = (v: number | null | undefined) =>
-  typeof v === "number" && Number.isFinite(v) ? `${Math.round(v * 10) / 10} km` : "—";
-const pct = (v: number | null | undefined) =>
-  typeof v === "number" && Number.isFinite(v) ? `${Math.round(v)}%` : "—";
+const roadUrl = (plan: TripPlan) => {
+  const at = ({ lat, lng }: TripPoint) => `${lat},${lng}`;
+  const query = new URLSearchParams({
+    api: "1",
+    travelmode: "driving",
+    origin: at(plan.origin),
+    destination: at(plan.destination),
+  });
+  if (plan.stops.length) {
+    query.set("waypoints", plan.stops.map((stop) => at(stop.station)).join("|"));
+  }
+  return `https://www.google.com/maps/dir/?${query}`;
+};
 
-function SummaryChip({ label, value }: { label: string; value: string }) {
+function Step({
+  pin,
+  color,
+  children,
+}: {
+  pin: string;
+  color: string;
+  children: ReactNode;
+}) {
   return (
-    <Box
-      sx={{
-        px: 1.25,
-        py: 0.75,
-        borderRadius: 3,
-        border: `1px solid ${UI.border2}`,
-        backgroundColor: "rgba(10,10,16,0.02)",
-        minWidth: 92,
-      }}
-    >
-      <Typography variant="caption" sx={{ color: UI.text3, display: "block" }}>
-        {label}
-      </Typography>
-      <Typography sx={{ fontWeight: 900, color: UI.text }}>{value}</Typography>
-    </Box>
+    <Stack component="li" direction="row" spacing={1.5}>
+      <Box
+        sx={{
+          width: 28,
+          height: 28,
+          borderRadius: "50%",
+          backgroundColor: color,
+          color: "white",
+          fontWeight: 800,
+          fontSize: 13,
+          display: "grid",
+          placeItems: "center",
+          flexShrink: 0,
+        }}
+      >
+        {pin}
+      </Box>
+      <Box sx={{ minWidth: 0, pt: 0.25 }}>{children}</Box>
+    </Stack>
   );
 }
 
+const Detail = ({ children }: { children: ReactNode }) => (
+  <Typography variant="body2" sx={{ color: UI.text2 }}>
+    {children}
+  </Typography>
+);
+
+/** The planned trip, or why there is none. */
 export default function TripPlanResult({
   plan,
   onSave,
-  saving,
-  saveError,
-  saved,
+  saveState,
 }: TripPlanResultProps) {
   const { t } = useTranslation("trip");
   const [name, setName] = useState("");
-  const stops = plan.stops.map(normalizeStop);
+  const percent = (value: number) => Math.round(value);
+  const lastLeg = plan.legs[plan.legs.length - 1];
 
   return (
-    <Stack spacing={2}>
-      {/* Feasibility banner */}
+    <Stack component={Card} variant="outlined" spacing={2} sx={{ ...CARD_SX, p: 2.25 }}>
       <Stack
         direction="row"
         spacing={1}
-        alignItems="center"
+        aria-live="polite"
         sx={{
+          alignItems: "center",
           p: 1.5,
           borderRadius: 3,
-          border: `1px solid ${plan.feasible ? "rgba(46,125,50,0.3)" : "rgba(211,47,47,0.3)"}`,
-          backgroundColor: plan.feasible
-            ? "rgba(46,125,50,0.08)"
-            : "rgba(211,47,47,0.08)",
+          ...(plan.feasible
+            ? {
+                border: "1px solid rgba(46,125,50,0.3)",
+                backgroundColor: "rgba(46,125,50,0.08)",
+              }
+            : {
+                border: "1px solid rgba(211,47,47,0.3)",
+                backgroundColor: "rgba(211,47,47,0.08)",
+              }),
         }}
       >
         {plan.feasible ? (
@@ -73,149 +117,133 @@ export default function TripPlanResult({
           <ErrorRoundedIcon sx={{ color: "#d32f2f" }} />
         )}
         <Box>
-          <Typography sx={{ fontWeight: 900, color: UI.text }}>
+          <Typography component="h2" sx={{ fontWeight: 900, color: UI.text }}>
             {plan.feasible
-              ? t("result.feasible", { count: plan.totalStops })
-              : t("result.infeasible")}
+              ? t("result.possible", { count: plan.totalStops })
+              : t("result.impossible")}
           </Typography>
           {!plan.feasible && plan.reason ? (
-            <Typography variant="body2" sx={{ color: UI.text2 }}>
-              {plan.reason}
-            </Typography>
+            <Detail>{serverMessage({ message: plan.reason }, "")}</Detail>
           ) : null}
         </Box>
       </Stack>
 
-      {/* Summary */}
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        <SummaryChip label={t("result.directDistance")} value={km(plan.directDistanceKm)} />
-        <SummaryChip label={t("result.totalDistance")} value={km(plan.totalDistanceKm)} />
-        <SummaryChip label={t("result.stops")} value={String(plan.totalStops)} />
-        <SummaryChip label={t("result.reserve")} value={km(plan.reserveKm)} />
-        <SummaryChip label={t("result.usableStart")} value={km(plan.usableStartKm)} />
-      </Stack>
-
-      {/* Stops */}
-      {stops.length > 0 ? (
-        <Stack spacing={1}>
-          <Typography sx={{ fontWeight: 800, color: UI.text }}>
-            {t("result.chargingStops")}
-          </Typography>
-          {stops.map((stop, index) => (
-            <Box
-              key={index}
-              sx={{
-                p: 1.5,
-                borderRadius: 3,
-                border: `1px solid ${UI.border2}`,
-                backgroundColor: "rgba(10,10,16,0.02)",
-              }}
-            >
-              <Stack direction="row" spacing={1.25} alignItems="flex-start">
-                <Box
-                  sx={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: "50%",
-                    background: UI.brandGrad,
-                    color: "white",
-                    fontWeight: 900,
-                    fontSize: 13,
-                    display: "grid",
-                    placeItems: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  {index + 1}
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                    <Typography sx={{ fontWeight: 800, color: UI.text }}>
-                      {stop.name ?? t("result.unnamedStation")}
-                    </Typography>
-                    {stop.connectorType ? (
-                      <Chip
-                        size="small"
-                        icon={<BoltRoundedIcon />}
-                        label={`${stop.connectorType}${
-                          stop.powerKW ? ` · ${stop.powerKW} kW` : ""
-                        }`}
-                        sx={{
-                          borderRadius: 999,
-                          backgroundColor: "rgba(10,10,16,0.04)",
-                          border: `1px solid ${UI.border2}`,
-                          color: UI.text2,
-                          fontWeight: 700,
-                        }}
-                      />
-                    ) : null}
-                  </Stack>
-                  {stop.address ? (
-                    <Typography variant="body2" sx={{ color: UI.text3 }}>
-                      {stop.address}
-                    </Typography>
-                  ) : null}
-                  <Typography variant="caption" sx={{ color: UI.text2, display: "block", mt: 0.5 }}>
-                    {t("result.stopDistance", {
-                      leg: km(stop.distanceFromPrevKm),
-                      cumulative: km(stop.cumulativeKm),
-                    })}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: UI.text2 }}>
-                    {t("result.stopBattery", {
-                      arrival: pct(stop.arrivalBatteryPercent),
-                      depart: pct(stop.departBatteryPercent),
-                    })}
-                  </Typography>
-                </Box>
-              </Stack>
-            </Box>
-          ))}
-        </Stack>
-      ) : plan.feasible ? (
-        <Typography variant="body2" sx={{ color: UI.text2 }}>
-          {t("result.noStopsNeeded")}
-        </Typography>
-      ) : null}
-
-      {/* Save */}
       {plan.feasible ? (
-        <Stack spacing={1}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-            <TextField
-              size="small"
-              label={t("result.tripName")}
-              value={name}
-              onChange={(e) => setName(e.target.value.slice(0, 120))}
-              fullWidth
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 3 } }}
-            />
+        <>
+          <Stack
+            component="ol"
+            role="list"
+            spacing={1.75}
+            sx={{ m: 0, p: 0, listStyle: "none" }}
+          >
+            <Step pin="A" color={TRIP_COLORS.origin}>
+              <Typography sx={{ fontWeight: 800, color: UI.text }}>
+                {pointLabel(plan.origin)}
+              </Typography>
+              <Detail>
+                {t("result.leave", {
+                  percent: percent(plan.params.startBatteryPercent),
+                })}
+              </Detail>
+            </Step>
+            {plan.stops.map((stop, index) => (
+              <Step
+                key={stop.station.id}
+                pin={String(index + 1)}
+                color={TRIP_COLORS.stop}
+              >
+                <StationLink
+                  id={stop.station.id}
+                  name={stop.station.name ?? t("result.station")}
+                />
+                <Detail>
+                  {t("result.stop", {
+                    distance: formatDistance(stop.distanceFromPrevKm),
+                    arrive: percent(stop.arrivalBatteryPercent),
+                    leave: percent(stop.departBatteryPercent),
+                  })}
+                </Detail>
+                <Detail>
+                  {stop.connectorType}, {stop.powerKW} kW
+                </Detail>
+              </Step>
+            ))}
+            <Step pin="B" color={TRIP_COLORS.destination}>
+              <Typography sx={{ fontWeight: 800, color: UI.text }}>
+                {pointLabel(plan.destination)}
+              </Typography>
+              {lastLeg ? (
+                <Detail>
+                  {t("result.arrive", {
+                    distance: formatDistance(lastLeg.distanceKm),
+                    percent: percent(lastLeg.arrivalBatteryPercent),
+                  })}
+                </Detail>
+              ) : null}
+            </Step>
+          </Stack>
+
+          <Stack spacing={1}>
+            <Detail>
+              {t("result.straightLine", {
+                distance: formatDistance(plan.totalDistanceKm),
+              })}
+            </Detail>
             <Button
+              component="a"
+              href={roadUrl(plan)}
+              target="_blank"
+              rel="noopener noreferrer"
               variant="outlined"
-              onClick={() => onSave(name)}
-              disabled={saving}
-              sx={{
-                textTransform: "none",
-                borderRadius: 3,
-                borderColor: UI.border,
-                color: UI.text,
-                whiteSpace: "nowrap",
-              }}
+              startIcon={<DirectionsIcon />}
             >
-              {saving ? t("result.saving") : t("result.saveTrip")}
+              {t("result.openMaps")}
             </Button>
           </Stack>
-          {saved ? (
-            <Typography variant="caption" sx={{ color: "#2e7d32", fontWeight: 700 }}>
+
+          {saveState.saved ? (
+            <Alert severity="success" sx={{ borderRadius: 3 }}>
               {t("result.saved")}
-            </Typography>
-          ) : null}
-          {saveError ? (
-            <Typography variant="caption" sx={{ color: "rgba(244,67,54,0.9)" }}>
-              {saveError}
-            </Typography>
-          ) : null}
-        </Stack>
+            </Alert>
+          ) : (
+            <Stack
+              component="form"
+              spacing={1}
+              onSubmit={(event) => {
+                event.preventDefault();
+                onSave(name.trim());
+              }}
+            >
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                sx={{ alignItems: { sm: "center" } }}
+              >
+                <TextField
+                  size="small"
+                  label={t("result.name")}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  fullWidth
+                  slotProps={{ htmlInput: { maxLength: 120 } }}
+                />
+                <Button
+                  type="submit"
+                  variant="outlined"
+                  disabled={saveState.saving}
+                  sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
+                >
+                  {saveState.saving ? t("result.saving") : t("result.save")}
+                </Button>
+              </Stack>
+              {saveState.error ? (
+                <Alert severity="error" sx={{ borderRadius: 3 }}>
+                  {saveState.error}
+                </Alert>
+              ) : null}
+            </Stack>
+          )}
+        </>
       ) : null}
     </Stack>
   );
