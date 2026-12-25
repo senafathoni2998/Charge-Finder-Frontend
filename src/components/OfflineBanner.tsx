@@ -29,7 +29,7 @@ export default function OfflineBanner({
       ? Math.max(1, Math.round((Date.now() - savedAt) / 60000))
       : null;
 
-  let severity: "warning" | "info" = "info";
+  let severity: "warning" | "info";
   let message: string;
   if (!isOnline) {
     severity = "warning";

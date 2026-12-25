@@ -169,7 +169,7 @@ export default function ChargingHistoryCard({
                     <Stack spacing={{ xs: 0.5, sm: 0.75, md: 1 }}>
                       <Stack
                         direction={{ xs: "column", sm: "row" }}
-                        alignItems={{ sm: "center" }}
+                        sx={{ alignItems: { sm: "center" } }}
                         spacing={{ xs: 0.5, sm: 0.75, md: 1 }}
                       >
                         <Typography sx={{ fontWeight: 900, color: UI.text, fontSize: { xs: 14, sm: 15, md: 16 } }}>

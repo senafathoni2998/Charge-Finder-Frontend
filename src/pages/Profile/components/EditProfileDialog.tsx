@@ -125,18 +125,20 @@ export default function EditProfileDialog({
     <Dialog
       open={open}
       onClose={handleDialogClose}
-      TransitionProps={{ onExited: handlePhotoClear }}
-      fullWidth
-      maxWidth="sm"
-      PaperProps={{
-        sx: {
-          borderRadius: 4,
-          backgroundColor: UI.surface,
-          border: `1px solid ${UI.border}`,
-          color: UI.text,
-          boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
+      slotProps={{
+        transition: { onExited: handlePhotoClear },
+        paper: {
+          sx: {
+            borderRadius: 4,
+            backgroundColor: UI.surface,
+            border: `1px solid ${UI.border}`,
+            color: UI.text,
+            boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
+          },
         },
       }}
+      fullWidth
+      maxWidth="sm"
     >
       <DialogTitle sx={{ fontWeight: 950 }}>{t("editDialog.title")}</DialogTitle>
       <DialogContent dividers sx={{ borderColor: UI.border2 }}>
@@ -176,7 +178,7 @@ export default function EditProfileDialog({
               >
                 {t("editDialog.photoLabel")}
               </Typography>
-              <Stack direction="row" spacing={2} alignItems="center">
+              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
                 <Avatar
                   src={photoPreview ?? undefined}
                   sx={{

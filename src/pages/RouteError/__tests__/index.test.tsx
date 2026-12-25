@@ -17,7 +17,7 @@ vi.mock("react-router", async () => {
 });
 
 // Mock the icon
-vi.mock("@mui/icons-material/ErrorOutline", () => ({
+vi.mock("@mui/icons-material/ErrorOutlineOutlined", () => ({
   default: () => <div data-testid="error-icon">ErrorOutlineIcon</div>,
 }));
 

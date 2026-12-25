@@ -13,9 +13,9 @@ import {
   Typography,
 } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import EditIcon from "@mui/icons-material/Edit";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import type { UserCar } from "../../../features/auth/authSlice";
@@ -82,7 +82,7 @@ export default function CarsCard({
           <Box>
             <Stack
               direction={{ xs: "column", sm: "row" }}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
               spacing={{ xs: 1, sm: 2 }}
             >
               <Box sx={{ flex: 1 }}>
@@ -141,7 +141,7 @@ export default function CarsCard({
                     <Stack spacing={{ xs: 0.75, sm: 1, md: 1.25 }}>
                       <Stack
                         direction="row"
-                        alignItems="center"
+                        sx={{ alignItems: "center" }}
                         spacing={{ xs: 0.5, sm: 0.75, md: 1 }}
                       >
                         <Typography
@@ -278,11 +278,13 @@ export default function CarsCard({
         onClose={handleCloseMenu}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        PaperProps={{
-          sx: {
-            borderRadius: 3,
-            border: `1px solid ${UI.border}`,
-            boxShadow: "0 16px 40px rgba(10,10,16,0.14)",
+        slotProps={{
+          paper: {
+            sx: {
+              borderRadius: 3,
+              border: `1px solid ${UI.border}`,
+              boxShadow: "0 16px 40px rgba(10,10,16,0.14)",
+            },
           },
         }}
       >

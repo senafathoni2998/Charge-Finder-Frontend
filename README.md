@@ -114,7 +114,7 @@ Each page folder follows a consistent convention: `index.tsx` (container), local
 ## Getting Started
 
 ### Prerequisites
-- Node.js 20 (matches CI)
+- Node.js 24 LTS (matches CI; 22.22.2+ also works)
 - npm
 - A running `Charge_Finder_Backend` instance for the API and WebSocket
 
@@ -212,7 +212,7 @@ npm test -- --run   # single non-watch run (as CI does)
 
 ### Continuous integration
 
-A single GitHub Actions workflow (`.github/workflows/unit-tests.yml`, **Unit Tests**) runs on pushes to `main` and all pull requests. On Node 20 it runs: `npm ci` → `npm run typecheck` → `npm test -- --run` → `npm run build`. Linting is intentionally not gated yet.
+A single GitHub Actions workflow (`.github/workflows/unit-tests.yml`, **Unit Tests**) runs on pushes to `main` and all pull requests. On Node 24 it runs: `npm ci` → `npm run typecheck` → `npm test -- --run` → `npm run build`. Linting is intentionally not gated yet.
 
 ## Deployment
 

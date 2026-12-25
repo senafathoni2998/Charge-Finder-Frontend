@@ -57,8 +57,8 @@ export default function TripPlanResult({
       <Stack
         direction="row"
         spacing={1}
-        alignItems="center"
         sx={{
+          alignItems: "center",
           p: 1.5,
           borderRadius: 3,
           border: `1px solid ${plan.feasible ? "rgba(46,125,50,0.3)" : "rgba(211,47,47,0.3)"}`,
@@ -87,7 +87,7 @@ export default function TripPlanResult({
       </Stack>
 
       {/* Summary */}
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
         <SummaryChip label={t("result.directDistance")} value={km(plan.directDistanceKm)} />
         <SummaryChip label={t("result.totalDistance")} value={km(plan.totalDistanceKm)} />
         <SummaryChip label={t("result.stops")} value={String(plan.totalStops)} />
@@ -111,7 +111,7 @@ export default function TripPlanResult({
                 backgroundColor: "rgba(10,10,16,0.02)",
               }}
             >
-              <Stack direction="row" spacing={1.25} alignItems="flex-start">
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
                 <Box
                   sx={{
                     width: 26,
@@ -129,7 +129,7 @@ export default function TripPlanResult({
                   {index + 1}
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
                     <Typography sx={{ fontWeight: 800, color: UI.text }}>
                       {stop.name ?? t("result.unnamedStation")}
                     </Typography>
@@ -181,7 +181,7 @@ export default function TripPlanResult({
       {/* Save */}
       {plan.feasible ? (
         <Stack spacing={1}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
             <TextField
               size="small"
               label={t("result.tripName")}

@@ -124,12 +124,14 @@ export default function LoginFormCard({
                 fullWidth
                 error={!!errors.email}
                 helperText={tValidation(t, errors.email?.message) || " "}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <EmailIcon sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <EmailIcon sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -149,31 +151,33 @@ export default function LoginFormCard({
                 type={showPw ? "text" : "password"}
                 error={!!errors.password}
                 helperText={tValidation(t, errors.password?.message) || " "}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockIcon sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPw((value) => !value)}
-                        edge="end"
-                        aria-label={
-                          showPw
-                            ? t("fields.password.hide")
-                            : t("fields.password.show")
-                        }
-                      >
-                        {showPw ? (
-                          <VisibilityOffIcon sx={{ color: UI.text3 }} />
-                        ) : (
-                          <VisibilityIcon sx={{ color: UI.text3 }} />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LockIcon sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowPw((value) => !value)}
+                          edge="end"
+                          aria-label={
+                            showPw
+                              ? t("fields.password.hide")
+                              : t("fields.password.show")
+                          }
+                        >
+                          {showPw ? (
+                            <VisibilityOffIcon sx={{ color: UI.text3 }} />
+                          ) : (
+                            <VisibilityIcon sx={{ color: UI.text3 }} />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -185,9 +189,8 @@ export default function LoginFormCard({
 
               <Stack
                 direction="row"
-                alignItems="center"
                 spacing={1}
-                sx={{ mt: -0.5 }}
+                sx={{ alignItems: "center", mt: -0.5 }}
               >
                 <Box sx={{ flex: 1 }} />
                 <Link
@@ -204,7 +207,7 @@ export default function LoginFormCard({
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1}
-                alignItems={{ sm: "center" }}
+                sx={{ alignItems: { sm: "center" } }}
               >
                 <FormControlLabel
                   control={

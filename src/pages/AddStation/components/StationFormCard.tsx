@@ -14,7 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
@@ -248,7 +248,7 @@ export default function StationFormCard({
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1}
-                alignItems={{ sm: "center" }}
+                sx={{ alignItems: { sm: "center" } }}
               >
                 <Typography sx={{ color: UI.text3, fontSize: 13 }}>
                   {t("location.hint")}
@@ -289,7 +289,7 @@ export default function StationFormCard({
             <Divider sx={{ borderColor: UI.border2 }} />
 
             <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <Typography sx={{ fontWeight: 800, color: UI.text }}>
                   {t("sections.connectors")}
                 </Typography>
@@ -324,7 +324,7 @@ export default function StationFormCard({
                     }}
                   >
                     <Stack spacing={1.5}>
-                      <Stack direction="row" spacing={1} alignItems="center">
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                         <Typography
                           sx={{ fontWeight: 700, color: UI.text2, fontSize: 14 }}
                         >
@@ -528,7 +528,7 @@ export default function StationFormCard({
                   </Typography>
                 </Box>
               )}
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <Button
                   component="label"
                   variant="outlined"
@@ -571,7 +571,7 @@ export default function StationFormCard({
             <Divider sx={{ borderColor: UI.border2 }} />
 
             <Stack spacing={1.5}>
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <Typography sx={{ fontWeight: 800, color: UI.text }}>
                   {t("sections.photos")}
                 </Typography>
@@ -604,7 +604,7 @@ export default function StationFormCard({
                       }}
                     >
                       <Stack spacing={1.5}>
-                        <Stack direction="row" spacing={1} alignItems="center">
+                        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                           <Typography
                             sx={{ fontWeight: 700, color: UI.text2, fontSize: 14 }}
                           >
@@ -674,7 +674,7 @@ export default function StationFormCard({
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
             >
               <Button
                 variant="outlined"

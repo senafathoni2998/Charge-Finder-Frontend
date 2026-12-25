@@ -60,8 +60,12 @@ vi.mock('../../pages/NotFound', () => ({ default: () => 'NotFound' }));
 // Import the router after mocks
 import '../route';
 
+// The router is built once, at import time. Vitest 5 clears mock call history
+// before every test (clearMocks defaults to true), so capture that call now.
+const createBrowserRouterCall = (router.createBrowserRouter as any).mock.calls[0];
+
 describe('Router Configuration', () => {
-    const getRouteConfig = () => (router.createBrowserRouter as any).mock.calls[0][0];
+    const getRouteConfig = () => createBrowserRouterCall[0];
 
     const findRoute = (routes: any[], path?: string) => {
         return routes.find(r => r.path === path);
@@ -76,7 +80,7 @@ describe('Router Configuration', () => {
     }
 
     it('should create browser router with correct configuration', () => {
-        expect(router.createBrowserRouter).toHaveBeenCalled();
+        expect(createBrowserRouterCall).toBeDefined();
         const routeConfig = getRouteConfig();
         expect(routeConfig).toHaveLength(3); // /, /login, /signup
     });

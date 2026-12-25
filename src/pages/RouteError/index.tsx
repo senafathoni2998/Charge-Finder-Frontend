@@ -1,5 +1,5 @@
 import { Box, Button, Card, CardContent, Stack, Typography } from "@mui/material";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import {
   isRouteErrorResponse,
   useLocation,

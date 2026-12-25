@@ -1,5 +1,5 @@
 import { ListItemIcon, Menu, MenuItem } from "@mui/material";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { useTranslation } from "react-i18next";
 import type { Station } from "../../../models/model";
@@ -42,7 +42,7 @@ export default function StationActionsMenu({
       anchorEl={anchorEl}
       open={open}
       onClose={onClose}
-      PaperProps={{ sx: { borderRadius: 2.5, minWidth: 160 } }}
+      slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 160 } } }}
     >
       <MenuItem onClick={handleEdit} disabled={!station}>
         <ListItemIcon>

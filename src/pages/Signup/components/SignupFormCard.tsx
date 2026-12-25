@@ -187,12 +187,14 @@ export default function SignupFormCard({
                 fullWidth
                 error={nameInvalid}
                 helperText={nameInvalid ? t("fields.name.invalid") : " "}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PersonIcon sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <PersonIcon sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -213,12 +215,14 @@ export default function SignupFormCard({
                 helperText={
                   regionInvalid ? t("fields.region.invalid") : " "
                 }
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LocationCity sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LocationCity sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -239,7 +243,7 @@ export default function SignupFormCard({
                 >
                   {t("photo.title")}
                 </Typography>
-                <Stack direction="row" spacing={1.5} alignItems="center">
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
                   <Avatar
                     src={photoPreview ?? undefined}
                     sx={{
@@ -302,12 +306,14 @@ export default function SignupFormCard({
                 fullWidth
                 error={!!errors.email}
                 helperText={tValidation(t, errors.email?.message) || " "}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <EmailIcon sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <EmailIcon sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -327,31 +333,33 @@ export default function SignupFormCard({
                 type={showPw ? "text" : "password"}
                 error={!!errors.password}
                 helperText={tValidation(t, errors.password?.message) || " "}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockIcon sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowPw((value) => !value)}
-                        edge="end"
-                        aria-label={
-                          showPw
-                            ? t("fields.password.hide")
-                            : t("fields.password.show")
-                        }
-                      >
-                        {showPw ? (
-                          <VisibilityOffIcon sx={{ color: UI.text3 }} />
-                        ) : (
-                          <VisibilityIcon sx={{ color: UI.text3 }} />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LockIcon sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowPw((value) => !value)}
+                          edge="end"
+                          aria-label={
+                            showPw
+                              ? t("fields.password.hide")
+                              : t("fields.password.show")
+                          }
+                        >
+                          {showPw ? (
+                            <VisibilityOffIcon sx={{ color: UI.text3 }} />
+                          ) : (
+                            <VisibilityIcon sx={{ color: UI.text3 }} />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -371,31 +379,33 @@ export default function SignupFormCard({
                 type={showConfirm ? "text" : "password"}
                 error={!!errors.confirm}
                 helperText={tValidation(t, errors.confirm?.message) || " "}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockIcon sx={{ color: UI.text3 }} />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        onClick={() => setShowConfirm((value) => !value)}
-                        edge="end"
-                        aria-label={
-                          showConfirm
-                            ? t("fields.confirm.hide")
-                            : t("fields.confirm.show")
-                        }
-                      >
-                        {showConfirm ? (
-                          <VisibilityOffIcon sx={{ color: UI.text3 }} />
-                        ) : (
-                          <VisibilityIcon sx={{ color: UI.text3 }} />
-                        )}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LockIcon sx={{ color: UI.text3 }} />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowConfirm((value) => !value)}
+                          edge="end"
+                          aria-label={
+                            showConfirm
+                              ? t("fields.confirm.hide")
+                              : t("fields.confirm.show")
+                          }
+                        >
+                          {showConfirm ? (
+                            <VisibilityOffIcon sx={{ color: UI.text3 }} />
+                          ) : (
+                            <VisibilityIcon sx={{ color: UI.text3 }} />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
@@ -407,9 +417,8 @@ export default function SignupFormCard({
 
               <Stack
                 direction="row"
-                alignItems="center"
                 spacing={1}
-                sx={{ mt: -0.5 }}
+                sx={{ alignItems: "center", mt: -0.5 }}
               >
                 <Chip
                   size="small"
@@ -430,7 +439,7 @@ export default function SignupFormCard({
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1}
-                alignItems={{ sm: "center" }}
+                sx={{ alignItems: { sm: "center" } }}
               >
                 <FormControlLabel
                   control={

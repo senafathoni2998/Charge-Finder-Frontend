@@ -18,8 +18,8 @@ function LiveIndicator() {
     <Stack
       direction="row"
       spacing={0.75}
-      alignItems="center"
       sx={{
+        alignItems: "center",
         px: 1,
         py: 0.25,
         borderRadius: 999,

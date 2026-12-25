@@ -21,7 +21,7 @@ export default function AddCarActions({
   const resolvedSubmittingLabel = submittingLabel ?? t("actions.saving");
 
   return (
-    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
+    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "center" } }}>
       <Button
         variant="outlined"
         onClick={onCancel}

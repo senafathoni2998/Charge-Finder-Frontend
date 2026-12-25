@@ -18,13 +18,13 @@ export default function AmenitiesSection({
   return (
     <SectionCard title={t("amenities.title")} subtitle={t("amenities.subtitle")}>
       {loading || !station ? (
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
           {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} variant="rounded" width={92} height={28} />
           ))}
         </Stack>
       ) : (
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
           {station.amenities.map((amenity) => (
             <Chip
               key={amenity}

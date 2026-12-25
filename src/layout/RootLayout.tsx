@@ -96,7 +96,7 @@ export default function RootLayout() {
           backgroundColor: "rgba(246,247,251,0.8)",
         }}
       >
-        <Stack spacing={1} alignItems="center">
+        <Stack spacing={1} sx={{ alignItems: "center" }}>
           <CircularProgress size={32} sx={{ color: "rgba(124,92,255,0.9)" }} />
           <Typography sx={{ fontWeight: 700, color: UI.text }}>
             {t("loading")}

@@ -107,8 +107,7 @@ export default function ReservationsCard({
       >
         <Stack
           direction="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
+          sx={{ justifyContent: "space-between", alignItems: "flex-start" }}
           spacing={1}
         >
           <Stack spacing={0.25} sx={{ minWidth: 0 }}>
@@ -130,7 +129,7 @@ export default function ReservationsCard({
             ) : null}
           </Stack>
 
-          <Stack spacing={0.75} alignItems="flex-end">
+          <Stack spacing={0.75} sx={{ alignItems: "flex-end" }}>
             <Chip
               size="small"
               label={t(

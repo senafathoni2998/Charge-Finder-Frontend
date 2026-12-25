@@ -70,8 +70,7 @@ export default function StationFiltersPanel({
           <Stack
             direction="row"
             spacing={1}
-            alignItems="center"
-            justifyContent="space-between"
+            sx={{ alignItems: "center", justifyContent: "space-between" }}
           >
             <Typography variant="caption" sx={{ color: UI.text3 }}>
               {t("filters.title")}
@@ -164,8 +163,7 @@ export default function StationFiltersPanel({
           <Box>
             <Stack
               direction="row"
-              justifyContent="space-between"
-              alignItems="center"
+              sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
               <Typography variant="caption" sx={{ color: UI.text3 }}>
                 {t("filters.minimumPower")}

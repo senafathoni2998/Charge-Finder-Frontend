@@ -25,7 +25,7 @@ const SectionCard = ({
     >
       <CardContent sx={{ p: 2.25 }}>
         <Stack spacing={1.5}>
-          <Stack direction="row" alignItems="flex-start" spacing={1}>
+          <Stack direction="row" sx={{ alignItems: "flex-start" }} spacing={1}>
             <Box sx={{ flex: 1 }}>
               <Typography sx={{ fontWeight: 950, color: UI.text }}>
                 {title}

@@ -57,7 +57,7 @@ export default function StationOverviewSection({
         loading ? (
           <Skeleton variant="rounded" width={90} height={28} />
         ) : station ? (
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <StatusChip
               status={station.status as Availability}
               isChargingHere={station.isChargingHere}
@@ -169,7 +169,7 @@ export default function StationOverviewSection({
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1}
-            alignItems={{ sm: "center" }}
+            sx={{ alignItems: { sm: "center" } }}
           >
             <Chip
               icon={<LaunchIcon />}

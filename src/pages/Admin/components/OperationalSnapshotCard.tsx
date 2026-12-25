@@ -22,7 +22,7 @@ export default function OperationalSnapshotCard() {
         <Stack
           direction={{ xs: "column", md: "row" }}
           spacing={2}
-          alignItems={{ md: "center" }}
+          sx={{ alignItems: { md: "center" } }}
         >
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontWeight: 800, color: UI.text, fontSize: 20 }}>
@@ -36,7 +36,7 @@ export default function OperationalSnapshotCard() {
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1}
-            alignItems={{ sm: "center" }}
+            sx={{ alignItems: { sm: "center" } }}
           >
             <Chip
               label={t("snapshot.chips.synced")}

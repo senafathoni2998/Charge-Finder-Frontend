@@ -181,7 +181,7 @@ export default function ActionsCard({
                   backgroundColor: "rgba(10,10,16,0.02)",
                 }}
               >
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <Box
                     sx={{
                       width: 10,

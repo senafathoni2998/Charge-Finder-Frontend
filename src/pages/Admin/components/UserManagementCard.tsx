@@ -55,7 +55,7 @@ export default function UserManagementCard({
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1.5}
-            alignItems={{ sm: "center" }}
+            sx={{ alignItems: { sm: "center" } }}
           >
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ fontWeight: 900, color: UI.text }}>
@@ -85,12 +85,14 @@ export default function UserManagementCard({
             placeholder={t("userCard.searchPlaceholder")}
             size="small"
             fullWidth
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+              },
             }}
           />
 

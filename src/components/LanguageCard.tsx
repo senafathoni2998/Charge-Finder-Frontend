@@ -40,10 +40,9 @@ export default function LanguageCard() {
         <Stack
           direction={{ xs: "column", sm: "row" }}
           spacing={2}
-          alignItems={{ xs: "flex-start", sm: "center" }}
-          justifyContent="space-between"
+          sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
         >
-          <Stack direction="row" spacing={1.5} alignItems="center">
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
             <Box
               sx={{
                 width: 44,

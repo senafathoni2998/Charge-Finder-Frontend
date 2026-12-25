@@ -22,7 +22,7 @@ export default function StarRating({
 }: StarRatingProps) {
   const safeValue = Number.isFinite(value) ? Number(value) : 0;
   return (
-    <Stack direction="row" spacing={0.5} alignItems="center">
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
       <Rating
         value={safeValue}
         precision={0.5}

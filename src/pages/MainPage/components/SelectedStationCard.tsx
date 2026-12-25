@@ -51,8 +51,7 @@ export default function SelectedStationCard({
         <Stack spacing={1.25}>
           <Stack
             direction="row"
-            justifyContent="space-between"
-            alignItems="flex-start"
+            sx={{ justifyContent: "space-between", alignItems: "flex-start" }}
             spacing={1}
           >
             <Box>
@@ -75,7 +74,7 @@ export default function SelectedStationCard({
             />
           </Stack>
 
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
             {station.connectors.map((connector, idx) => (
               <ConnectorChip
                 key={idx}
@@ -85,7 +84,7 @@ export default function SelectedStationCard({
             ))}
           </Stack>
 
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
+          <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
             <Typography variant="body2" sx={{ color: UI.text2 }}>
               {t("station.distanceAway", { distance: station.distanceKm.toFixed(1) })}
             </Typography>

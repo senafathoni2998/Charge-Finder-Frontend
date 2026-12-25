@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { beforeEach } from 'vitest';
 
 // Initialize i18next for the whole test run. Components use react-i18next's

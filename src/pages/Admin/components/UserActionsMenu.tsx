@@ -1,5 +1,5 @@
 import { ListItemIcon, Menu, MenuItem } from "@mui/material";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useTranslation } from "react-i18next";
 import type { AdminUser } from "../types";
 
@@ -33,7 +33,7 @@ export default function UserActionsMenu({
       anchorEl={anchorEl}
       open={open}
       onClose={onClose}
-      PaperProps={{ sx: { borderRadius: 2.5, minWidth: 160 } }}
+      slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 160 } } }}
     >
       <MenuItem
         onClick={handleDelete}

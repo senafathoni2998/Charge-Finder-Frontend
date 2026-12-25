@@ -69,8 +69,7 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
         <Stack spacing={1.25}>
           <Stack
             direction="row"
-            justifyContent="space-between"
-            alignItems="flex-start"
+            sx={{ justifyContent: "space-between", alignItems: "flex-start" }}
             spacing={1}
           >
             <Stack direction="row" spacing={1.25} sx={{ minWidth: 0 }}>
@@ -103,13 +102,13 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
             <StatusChip status={s.status} isChargingHere={s.isChargingHere} />
           </Stack>
 
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }} useFlexGap>
             {s.connectors.slice(0, 3).map((c: Connector, idx: number) => (
               <ConnectorChip key={idx} type={c.type} powerKW={c.powerKW} />
             ))}
           </Stack>
 
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>
             {totalPorts > 0 ? (
               <Box
                 sx={{
@@ -156,8 +155,7 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
 
           <Stack
             direction="row"
-            justifyContent="space-between"
-            alignItems="center"
+            sx={{ justifyContent: "space-between", alignItems: "center" }}
           >
             <Typography variant="body2" sx={{ color: UI.text2 }}>
               {t("station.distanceAway", { distance: s.distanceKm.toFixed(1) })}

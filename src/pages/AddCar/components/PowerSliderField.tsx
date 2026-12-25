@@ -23,7 +23,7 @@ export default function PowerSliderField({
 
   return (
     <Box>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
         <Typography variant="caption" sx={{ color: UI.text3 }}>
           {t("power.label")}
         </Typography>

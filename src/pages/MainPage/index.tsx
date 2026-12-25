@@ -462,12 +462,14 @@ export default function MainPage() {
         <Drawer
           open={drawerOpen}
           onClose={() => dispatch(setSidebarOpen(false))}
-          PaperProps={{
-            sx: {
-              width: "min(92vw, 420px)",
-              backgroundColor: UI.surface,
-              borderRight: `1px solid ${UI.border2}`,
-              color: UI.text,
+          slotProps={{
+            paper: {
+              sx: {
+                width: "min(92vw, 420px)",
+                backgroundColor: UI.surface,
+                borderRight: `1px solid ${UI.border2}`,
+                color: UI.text,
+              },
             },
           }}
         >

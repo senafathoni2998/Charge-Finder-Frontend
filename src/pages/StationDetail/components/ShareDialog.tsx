@@ -30,13 +30,15 @@ export default function ShareDialog({
       onClose={onClose}
       fullWidth
       maxWidth="sm"
-      PaperProps={{
-        sx: {
-          borderRadius: 4,
-          backgroundColor: UI.surface,
-          border: `1px solid ${UI.border}`,
-          color: UI.text,
-          boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 4,
+            backgroundColor: UI.surface,
+            border: `1px solid ${UI.border}`,
+            color: UI.text,
+            boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
+          },
         },
       }}
     >

@@ -3,7 +3,7 @@ import { UI } from "../../../theme/theme";
 
 const InfoRow = ({ label, value }: { label: string; value: string }) => {
   return (
-    <Stack direction="row" justifyContent="space-between" alignItems="center">
+    <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
       <Typography variant="body2" sx={{ color: UI.text3, fontWeight: 750 }}>
         {label}
       </Typography>

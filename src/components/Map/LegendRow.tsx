@@ -8,7 +8,7 @@ type LegendRowProps = {
 
 export default function LegendRow({ label, color }: LegendRowProps) {
   return (
-    <Stack direction="row" spacing={1} alignItems="center">
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
       <Box
         sx={{
           width: 10,

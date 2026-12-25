@@ -109,8 +109,7 @@ function ChargingProgressBar({
         {/* Header: progress % and delivered kWh */}
         <Stack
           direction="row"
-          justifyContent="space-between"
-          alignItems="center"
+          sx={{ justifyContent: "space-between", alignItems: "center" }}
         >
           <Typography sx={{ fontWeight: 900, color: UI.text }}>
             {t("chargingDialog.battery", { progress })}
@@ -190,8 +189,7 @@ function TicketInfo({ ticket }: { ticket: Ticket }) {
     <Box sx={TICKET_SECTION_SX}>
       <Stack
         direction="row"
-        alignItems="center"
-        justifyContent="space-between"
+        sx={{ alignItems: "center", justifyContent: "space-between" }}
       >
         <Typography variant="caption" sx={{ color: UI.text3 }}>
           {t("chargingDialog.ticketId")}
@@ -232,7 +230,7 @@ function StopConfirmDialog({
       onClose={onClose}
       fullWidth
       maxWidth="xs"
-      PaperProps={{ sx: DIALOG_PAPER_SX }}
+      slotProps={{ paper: { sx: DIALOG_PAPER_SX } }}
     >
       <DialogTitle sx={{ fontWeight: 950 }}>{t("chargingDialog.stopConfirmTitle")}</DialogTitle>
       <DialogContent dividers sx={{ borderColor: UI.border2 }}>
@@ -363,7 +361,7 @@ export default function ChargingDialog(props: ChargingDialogProps) {
       onClose={onClose}
       fullWidth
       maxWidth="sm"
-      PaperProps={{ sx: DIALOG_PAPER_SX }}
+      slotProps={{ paper: { sx: DIALOG_PAPER_SX } }}
     >
       {/* ===== DIALOG TITLE ===== */}
       <DialogTitle sx={{ fontWeight: 950 }}>{dialogTitle}</DialogTitle>

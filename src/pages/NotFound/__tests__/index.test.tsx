@@ -128,7 +128,9 @@ describe('NotFoundPage', () => {
         );
 
         const box = container.firstChild as HTMLElement;
-        expect(box).toHaveStyle({ minHeight: 'calc(100dvh - 64px)' });
+        // jsdom 29+ resolves computed lengths like a browser, so `calc(100dvh - 64px)`
+        // comes back as pixels: the viewport height minus the 64px app bar.
+        expect(box).toHaveStyle({ minHeight: `${window.innerHeight - 64}px` });
     });
 
     it('should render both buttons in a row on larger screens', () => {

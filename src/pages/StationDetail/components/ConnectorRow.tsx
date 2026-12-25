@@ -28,10 +28,9 @@ const ConnectorRow = ({ c }: { c: Connector }) => {
       <Stack spacing={1}>
         <Stack
           direction="row"
-          justifyContent="space-between"
-          alignItems="center"
+          sx={{ justifyContent: "space-between", alignItems: "center" }}
         >
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             {/* Free/occupied status dot */}
             <Box
               aria-hidden
@@ -61,7 +60,7 @@ const ConnectorRow = ({ c }: { c: Connector }) => {
           />
         </Stack>
 
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Box
             sx={{
               flex: 1,

@@ -37,7 +37,7 @@ export default function StationListItem({
       <Stack
         direction={{ xs: "column", md: "row" }}
         spacing={1.5}
-        alignItems={{ md: "center" }}
+        sx={{ alignItems: { md: "center" } }}
       >
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontWeight: 800, color: UI.text, fontSize: 16 }}>
@@ -49,9 +49,7 @@ export default function StationListItem({
           <Stack
             direction="row"
             spacing={1}
-            alignItems="center"
-            flexWrap="wrap"
-            sx={{ mt: 0.5 }}
+            sx={{ alignItems: "center", flexWrap: "wrap", mt: 0.5 }}
           >
             <Chip
               label={t("stationItem.ports", {
@@ -77,7 +75,7 @@ export default function StationListItem({
           </Stack>
         </Box>
         <Box sx={{ flex: 1 }} />
-        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
           <Chip
             label={station.status}
             size="small"

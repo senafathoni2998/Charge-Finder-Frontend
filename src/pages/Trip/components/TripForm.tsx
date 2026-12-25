@@ -136,7 +136,7 @@ export default function TripForm({
 
         {/* Origin */}
         <Box>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Typography variant="caption" sx={{ color: UI.text2, fontWeight: 700, flex: 1 }}>
               {t("form.origin")}: {coordLabel(value.origin) || t("form.notSet")}
             </Typography>

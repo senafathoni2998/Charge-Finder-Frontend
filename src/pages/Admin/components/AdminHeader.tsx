@@ -21,7 +21,7 @@ export default function AdminHeader({
     <Stack
       direction={{ xs: "column", md: "row" }}
       spacing={2}
-      alignItems={{ md: "center" }}
+      sx={{ alignItems: { md: "center" } }}
     >
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontWeight: 950, color: UI.text, fontSize: 30 }}>
@@ -32,7 +32,7 @@ export default function AdminHeader({
         </Typography>
       </Box>
       <Box sx={{ flex: 1 }} />
-      <Stack direction="row" spacing={1} flexWrap="wrap">
+      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
         <Chip
           icon={<AdminPanelSettingsIcon />}
           label={t("header.roleChip")}

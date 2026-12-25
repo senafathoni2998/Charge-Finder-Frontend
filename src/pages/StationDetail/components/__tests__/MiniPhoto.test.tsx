@@ -18,8 +18,10 @@ describe('MiniPhoto', () => {
             <MiniPhoto label="Test" gradient="linear-gradient(45deg, red, blue)" />
         );
         const box = container.firstChild as HTMLElement;
+        // jsdom 29+ computes styles like a browser: the gradient lands in
+        // background-image with its colours normalised to rgb().
         expect(box).toHaveStyle({
-            background: 'linear-gradient(45deg, red, blue)',
+            backgroundImage: 'linear-gradient(45deg, rgb(255, 0, 0), rgb(0, 0, 255))',
         });
     });
 
@@ -72,7 +74,7 @@ describe('MiniPhoto', () => {
         );
         const box = container.firstChild as HTMLElement;
         expect(box).toHaveStyle({
-            background: 'radial-gradient(circle, #fff, #000)',
+            backgroundImage: 'radial-gradient(circle, rgb(255, 255, 255), rgb(0, 0, 0))',
         });
     });
 

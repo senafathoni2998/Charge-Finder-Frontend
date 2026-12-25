@@ -55,7 +55,7 @@ export default function ReviewForm({
         <Typography sx={{ fontWeight: 800, color: UI.text }}>
           {isEditing ? t("reviews.editTitle") : t("reviews.writeTitle")}
         </Typography>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Rating
             name="review-rating"
             value={rating}
@@ -74,9 +74,8 @@ export default function ReviewForm({
           multiline
           minRows={2}
           fullWidth
-          inputProps={{ maxLength: COMMENT_MAX, "aria-label": t("reviews.commentLabel") }}
+          slotProps={{ htmlInput: { maxLength: COMMENT_MAX, "aria-label": t("reviews.commentLabel") }, formHelperText: { sx: { textAlign: "right", m: 0, color: UI.text3 } } }}
           helperText={`${comment.length}/${COMMENT_MAX}`}
-          FormHelperTextProps={{ sx: { textAlign: "right", m: 0, color: UI.text3 } }}
           sx={{
             "& .MuiOutlinedInput-root": {
               borderRadius: 3,
@@ -89,7 +88,7 @@ export default function ReviewForm({
             {error}
           </Typography>
         ) : null}
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           {isEditing && onDelete ? (
             <Button
               type="button"

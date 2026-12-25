@@ -78,13 +78,15 @@ export default function StartChargingDialog({
       onClose={onClose}
       fullWidth
       maxWidth="xs"
-      PaperProps={{
-        sx: {
-          borderRadius: 4,
-          backgroundColor: UI.surface,
-          border: `1px solid ${UI.border}`,
-          color: UI.text,
-          boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 4,
+            backgroundColor: UI.surface,
+            border: `1px solid ${UI.border}`,
+            color: UI.text,
+            boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
+          },
         },
       }}
     >
@@ -172,8 +174,7 @@ export default function StartChargingDialog({
           <Box>
             <Stack
               direction="row"
-              justifyContent="space-between"
-              alignItems="center"
+              sx={{ justifyContent: "space-between", alignItems: "center" }}
             >
               <Typography
                 variant="caption"
@@ -188,7 +189,7 @@ export default function StartChargingDialog({
                     event.target.checked ? DEFAULT_NOTIFY_AT_PERCENT : null
                   )
                 }
-                inputProps={{ "aria-label": t("startChargingDialog.notifyAt") }}
+                slotProps={{ input: { "aria-label": t("startChargingDialog.notifyAt") } }}
               />
             </Stack>
             {notifyEnabled ? (

@@ -60,7 +60,7 @@ export default function ProfileOverviewCard({
           <Stack
             direction="row"
             spacing={{ xs: 1, sm: 1.5, md: 2 }}
-            alignItems="center"
+            sx={{ alignItems: "center" }}
           >
             <Avatar
               src={avatarUrl ?? undefined}
@@ -147,8 +147,7 @@ export default function ProfileOverviewCard({
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={{ xs: 0.75, sm: 1, md: 1.5 }}
-            alignItems={{ sm: "center" }}
-            flexWrap="wrap"
+            sx={{ alignItems: { sm: "center" }, flexWrap: "wrap" }}
             useFlexGap
           >
             <Button

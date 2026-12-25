@@ -1,5 +1,5 @@
 import { Box, Button, Chip, IconButton, Skeleton, Stack, Typography } from "@mui/material";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import type { SavedTrip, TripPoint } from "../../../api/trips";
@@ -54,9 +54,9 @@ export default function SavedTripsList({
             backgroundColor: "rgba(10,10,16,0.02)",
           }}
         >
-          <Stack direction="row" spacing={1} alignItems="flex-start">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
                 <Typography sx={{ fontWeight: 850, color: UI.text }}>
                   {trip.name || t("saved.untitled")}
                 </Typography>

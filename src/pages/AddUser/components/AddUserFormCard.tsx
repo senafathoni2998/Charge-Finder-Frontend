@@ -136,24 +136,26 @@ export default function AddUserFormCard({
               fullWidth
               error={!!errors.password}
               helperText={tValidation(t, errors.password?.message)}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowPw((value) => !value)}
-                      edge="end"
-                      aria-label={
-                        showPw ? t("form.hidePassword") : t("form.showPassword")
-                      }
-                    >
-                      {showPw ? (
-                        <VisibilityOffIcon sx={{ color: UI.text3 }} />
-                      ) : (
-                        <VisibilityIcon sx={{ color: UI.text3 }} />
-                      )}
-                    </IconButton>
-                  </InputAdornment>
-                ),
+              slotProps={{
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setShowPw((value) => !value)}
+                        edge="end"
+                        aria-label={
+                          showPw ? t("form.hidePassword") : t("form.showPassword")
+                        }
+                      >
+                        {showPw ? (
+                          <VisibilityOffIcon sx={{ color: UI.text3 }} />
+                        ) : (
+                          <VisibilityIcon sx={{ color: UI.text3 }} />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
               }}
               sx={inputSx}
             />
@@ -179,7 +181,7 @@ export default function AddUserFormCard({
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
             >
               <Button
                 variant="outlined"

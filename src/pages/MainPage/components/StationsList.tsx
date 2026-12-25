@@ -59,7 +59,7 @@ export default function StationsList({
 
   return (
     <Stack spacing={1.25}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
         <Typography sx={{ fontWeight: 900, color: UI.text }}>
           {t("stations.title")}
         </Typography>

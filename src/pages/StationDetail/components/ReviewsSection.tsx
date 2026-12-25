@@ -116,9 +116,9 @@ export default function ReviewsSection({
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={2}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
             >
-              <Stack alignItems="center" sx={{ minWidth: 96 }}>
+              <Stack sx={{ alignItems: "center", minWidth: 96 }}>
                 <Typography sx={{ fontWeight: 950, fontSize: 40, color: UI.text, lineHeight: 1 }}>
                   {average.toFixed(1)}
                 </Typography>
@@ -132,12 +132,11 @@ export default function ReviewsSection({
                   const count = summary?.distribution?.[String(star)] ?? 0;
                   const percent = total > 0 ? (count / total) * 100 : 0;
                   return (
-                    <Stack key={star} direction="row" spacing={1} alignItems="center">
+                    <Stack key={star} direction="row" spacing={1} sx={{ alignItems: "center" }}>
                       <Stack
                         direction="row"
                         spacing={0.25}
-                        alignItems="center"
-                        sx={{ width: 28 }}
+                        sx={{ alignItems: "center", width: 28 }}
                       >
                         <Typography variant="caption" sx={{ color: UI.text2, fontWeight: 700 }}>
                           {star}
@@ -188,7 +187,7 @@ export default function ReviewsSection({
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
             >
               <Typography variant="body2" sx={{ color: UI.text2, flex: 1 }}>
                 {t("reviews.loginPrompt")}

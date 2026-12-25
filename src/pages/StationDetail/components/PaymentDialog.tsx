@@ -271,7 +271,7 @@ function TicketSetupSection({
           type="number"
           value={ticketKwhInput}
           onChange={(event) => onTicketKwhChange(event.target.value)}
-          inputProps={{ min: 1, step: 0.1 }}
+          slotProps={{ htmlInput: { min: 1, step: 0.1 } }}
           error={!ticketKwhValid}
           helperText={
             !ticketKwhValid
@@ -446,7 +446,7 @@ export default function PaymentDialog(props: PaymentDialogProps) {
       onClose={onClose}
       fullWidth
       maxWidth="sm"
-      PaperProps={{ sx: DIALOG_PAPER_SX }}
+      slotProps={{ paper: { sx: DIALOG_PAPER_SX } }}
     >
       {/* ===== DIALOG HEADER ===== */}
       <DialogTitle sx={{ fontWeight: 950, fontSize: 22 }}>

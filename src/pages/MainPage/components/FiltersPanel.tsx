@@ -339,8 +339,7 @@ function MinPowerSlider({
     <Box>
       <Stack
         direction="row"
-        justifyContent="space-between"
-        alignItems="center"
+        sx={{ justifyContent: "space-between", alignItems: "center" }}
       >
         <Typography variant="caption" sx={{ color: UI.text3 }}>
           {t("filters.minimumPower")}
@@ -420,12 +419,14 @@ export default function FiltersPanel(props: FiltersPanelProps) {
             placeholder={t("search.placeholder")}
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
+              },
             }}
             sx={{
               "& .MuiOutlinedInput-root": {
@@ -484,8 +485,7 @@ export default function FiltersPanel(props: FiltersPanelProps) {
               <Box>
                 <Stack
                   direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
+                  sx={{ justifyContent: "space-between", alignItems: "center" }}
                 >
                   <Typography variant="caption" sx={{ color: UI.text3 }}>
                     {t("filters.distance")}
@@ -511,8 +511,7 @@ export default function FiltersPanel(props: FiltersPanelProps) {
                 <Box>
                   <Stack
                     direction="row"
-                    justifyContent="space-between"
-                    alignItems="center"
+                    sx={{ justifyContent: "space-between", alignItems: "center" }}
                   >
                     <Typography variant="caption" sx={{ color: UI.text3 }}>
                       {t("filters.myCar")}
