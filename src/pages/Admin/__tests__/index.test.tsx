@@ -325,6 +325,9 @@ describe('AdminPage', () => {
             await show();
             const dialog = await pick('Budi', 'Delete');
             expect(dialog.getByText('Delete Budi?')).toBeInTheDocument();
+            expect(
+                dialog.getByText(/reviews and condition reports stay, without a name/)
+            ).toBeInTheDocument();
             fireEvent.click(dialog.getByRole('button', { name: 'Delete' }));
             expect(await dialog.findByText('Not now.')).toBeInTheDocument();
             expect(api.deleteUser).toHaveBeenCalledWith('u2');

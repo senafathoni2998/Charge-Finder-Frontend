@@ -68,7 +68,7 @@
   },
   "delete": {
     "title": "Hapus {{name}}?",
-    "message": "Mobil dan riwayat mengisi daya akun ini ikut terhapus. Tindakan ini tidak bisa dibatalkan.",
+    "message": "Mobil, tiket, riwayat pengisian daya, reservasi, dan perjalanan akun ini ikut terhapus. Ulasan dan laporan kondisinya tetap ada, tanpa nama. Tindakan ini tidak bisa dibatalkan.",
     "action": "Hapus"
   },
   "errors": {

@@ -68,7 +68,7 @@
   },
   "delete": {
     "title": "Delete {{name}}?",
-    "message": "The cars and charging history of this account are deleted as well. This cannot be undone.",
+    "message": "The cars, tickets, charging history, reservations and trips of this account are deleted as well. Its reviews and condition reports stay, without a name. This cannot be undone.",
     "action": "Delete"
   },
   "errors": {
