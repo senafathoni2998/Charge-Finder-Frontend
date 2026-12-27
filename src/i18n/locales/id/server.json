@@ -126,5 +126,8 @@
   "Updating station failed, please try again.": "Stasiun gagal disimpan. Coba lagi.",
   "Updating user failed, please try again.": "Pengguna gagal disimpan. Coba lagi.",
   "User exists already.": "Pengguna dengan email itu sudah ada.",
-  "User not found.": "Pengguna tidak ditemukan."
+  "User not found.": "Pengguna tidak ditemukan.",
+  "You can't delete your own account.": "Anda tidak bisa menghapus akun Anda sendiri.",
+  "You can't remove your own admin role.": "Anda tidak bisa mencabut peran admin Anda sendiri.",
+  "You can't suspend your own account.": "Anda tidak bisa menangguhkan akun Anda sendiri."
 }

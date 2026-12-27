@@ -31,6 +31,21 @@ describe('serverMessage', () => {
         expect(say(text)).toBe('“Isi hingga” harus lebih besar dari “Cadangan baterai”.');
     });
 
+    // The app hides these actions on your own account, so only a second admin window
+    // or an old page gets to see them.
+    it.each([
+        ["You can't delete your own account.", 'Anda tidak bisa menghapus akun Anda sendiri.'],
+        ["You can't suspend your own account.", 'Anda tidak bisa menangguhkan akun Anda sendiri.'],
+        [
+            "You can't remove your own admin role.",
+            'Anda tidak bisa mencabut peran admin Anda sendiri.',
+        ],
+    ])('explains why an admin keeps their own account: %s', async (text, translated) => {
+        expect(say(text)).toBe(text);
+        await i18n.changeLanguage('id');
+        expect(say(text)).toBe(translated);
+    });
+
     // This is about a car.
     it('does not mix up its words, in either language', async () => {
         const text = 'Creating place failed, please try again.';
