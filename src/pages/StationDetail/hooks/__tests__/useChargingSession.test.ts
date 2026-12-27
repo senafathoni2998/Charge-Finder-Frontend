@@ -309,12 +309,18 @@ describe('useChargingSession', () => {
         expect(result.current.session.ticket?.id).toBe('t1');
 
         await act(async () => {
-            await result.current.start({ connectorType: 'CCS2', vehicleId: 'v1', notifyAtPercent: 80 });
+            await result.current.start({
+                connectorType: 'CCS2',
+                vehicleId: 'v1',
+                batteryPercent: 35,
+                notifyAtPercent: 80,
+            });
         });
         expect(api.startChargingSession).toHaveBeenCalledWith({
             stationId: 's1',
             connectorType: 'CCS2',
             vehicleId: 'v1',
+            batteryPercent: 35,
             notifyAtPercent: 80,
         });
         expect(result.current.session.status).toBe('charging');

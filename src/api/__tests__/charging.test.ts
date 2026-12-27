@@ -51,6 +51,21 @@ describe('charging API', () => {
       expect(JSON.parse(init.body)).toMatchObject({ notifyAtPercent: 80 });
     });
 
+    it('passes the battery level on, also when it is 0', async () => {
+      (fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ ticket: { id: 't1' } }),
+      });
+      const sent = (call: number) =>
+        JSON.parse((fetch as any).mock.calls[call][1].body);
+
+      await startChargingSession({ ...validParams, batteryPercent: 0 });
+      expect(sent(0)).toMatchObject({ batteryPercent: 0 });
+
+      await startChargingSession({ ...validParams, batteryPercent: null });
+      expect(sent(1)).not.toHaveProperty('batteryPercent');
+    });
+
     it('omits notifyAtPercent when null or out of range', async () => {
       (global.fetch as any).mockResolvedValue({
         ok: true,

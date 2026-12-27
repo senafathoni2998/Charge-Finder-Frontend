@@ -112,7 +112,7 @@
     "retry": "Try again",
     "buy": "Buy ticket",
     "buying": "Processing…",
-    "keepsCurrent": "This one is used first. The one you have now is kept for later.",
+    "replacesCurrent": "This replaces your current ticket, which hasn't been used.",
     "priceFailed": "We couldn't get the price."
   },
   "startDialog": {
@@ -120,6 +120,10 @@
     "ticket": "Uses your {{kwh}} ticket",
     "car": "Which car?",
     "battery": "Battery {{percent}}%",
+    "batteryNow": "Battery now (%)",
+    "batteryKnown": "What the car shows. Left empty, it stays {{percent}}%.",
+    "batteryUnknown": "What the car shows. Leave it empty if you don't know.",
+    "batteryInvalid": "Enter a number from 0 to 100.",
     "carCharging": "Already charging",
     "carNoFit": "Doesn't fit here",
     "connector": "Which connector?",
@@ -132,7 +136,7 @@
     "start": "Start charging",
     "starting": "Starting…",
     "plugIn": "Plug the connector in before you start.",
-    "full": "This car's battery is already full. If you start now, the session ends at once and the ticket is used up."
+    "full": "This car's battery is full, so there is nothing to charge. If the number is wrong, change it above."
   },
   "charging": {
     "title": {

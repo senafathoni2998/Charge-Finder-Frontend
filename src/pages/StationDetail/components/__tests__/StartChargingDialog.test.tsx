@@ -31,6 +31,8 @@ const setup = (over: Partial<ComponentProps<typeof StartChargingDialog>> = {}) =
     render(<Page />);
     return { onStart: (over.onStart as typeof onStart) ?? onStart, onClose };
 };
+const battery = () => screen.getByRole('textbox', { name: 'Battery now (%)' });
+const type = (text: string) => fireEvent.change(battery(), { target: { value: text } });
 const startButton = () => screen.getByRole('button', { name: 'Start charging' });
 
 describe('StartChargingDialog', () => {
@@ -44,6 +46,7 @@ describe('StartChargingDialog', () => {
         expect(onStart).toHaveBeenCalledWith({
             connectorType: 'CCS2',
             vehicleId: 'v1',
+            batteryPercent: null,
             notifyAtPercent: 80,
         });
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -74,16 +77,91 @@ describe('StartChargingDialog', () => {
         ).toBeChecked();
     });
 
-    // A new car counts as full. Its first session was over at once, and so was the ticket.
-    it('warns that a full battery uses the ticket up for nothing', () => {
-        setup({ cars: [makeCar({ batteryPercent: 100 })] });
-        expect(screen.getByText(/battery is already full/)).toBeInTheDocument();
-        expect(startButton()).toBeEnabled();
-    });
+    describe('the battery level', () => {
+        it('starts from what is known about the car', () => {
+            setup({ cars: [makeCar({ batteryPercent: 41.6 })] });
+            expect(battery()).toHaveValue('42');
+        });
 
-    it('does not warn while there is room in the battery', () => {
-        setup();
-        expect(screen.queryByText(/already full/)).not.toBeInTheDocument();
+        it('can be put right', async () => {
+            const { onStart } = setup();
+            type('85');
+            expect(screen.getByText('Battery 85%')).toBeInTheDocument();
+            expect(screen.getByText(/reaches 90%/)).toBeInTheDocument();
+            fireEvent.click(startButton());
+            expect(onStart.mock.calls[0][0]).toMatchObject({
+                batteryPercent: 85,
+                notifyAtPercent: 90,
+            });
+            await act(async () => {});
+        });
+
+        // Nobody can say when a battery reaches 80% without knowing where it starts.
+        it('may stay unknown, and then there is no reminder', async () => {
+            const { onStart } = setup({ cars: [makeCar({ batteryPercent: null })] });
+            expect(battery()).toHaveValue('');
+            expect(screen.getByText(/Leave it empty if you don't know/)).toBeInTheDocument();
+            expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+            fireEvent.click(startButton());
+            expect(onStart.mock.calls[0][0]).toMatchObject({
+                batteryPercent: null,
+                notifyAtPercent: null,
+            });
+            await act(async () => {});
+        });
+
+        // The hint said to empty it when in doubt. That hid the level the server went on
+        // to use, and a car saved as full was refused after all.
+        it('stays at what is known when it is emptied', async () => {
+            const { onStart } = setup();
+            type('');
+            expect(screen.getByText('Battery 40%')).toBeInTheDocument();
+            expect(screen.getByText(/Left empty, it stays 40%/)).toBeInTheDocument();
+            fireEvent.click(startButton());
+            expect(onStart.mock.calls[0][0]).toMatchObject({
+                batteryPercent: null,
+                notifyAtPercent: 80,
+            });
+            await act(async () => {});
+        });
+
+        it('can be typed with a decimal comma', async () => {
+            const { onStart } = setup();
+            type('35,5');
+            fireEvent.click(startButton());
+            expect(onStart.mock.calls[0][0].batteryPercent).toBe(35.5);
+            await act(async () => {});
+        });
+
+        it('belongs to the car it was typed for', () => {
+            setup({ cars: [makeCar(), makeCar({ id: 'v2', name: 'Kona', batteryPercent: 60 })] });
+            type('35');
+            fireEvent.click(screen.getByRole('radio', { name: /Kona/ }));
+            expect(battery()).toHaveValue('60');
+        });
+
+        // Cars from before the level could be unknown were all saved as full.
+        it('holds a full car back until it is put right', () => {
+            setup({ cars: [makeCar({ batteryPercent: 100 })] });
+            expect(screen.getByText(/battery is full/)).toBeInTheDocument();
+            expect(startButton()).toBeDisabled();
+            type('');
+            expect(startButton()).toBeDisabled();
+            // The server rounds, and would call this full.
+            type('99.6');
+            expect(startButton()).toBeDisabled();
+            type('60');
+            expect(screen.queryByText(/battery is full/)).not.toBeInTheDocument();
+            expect(startButton()).toBeEnabled();
+        });
+
+        it.each(['140', '-1', '-', 'abc'])('cannot be %s', (text) => {
+            setup();
+            type(text);
+            expect(screen.getByText('Enter a number from 0 to 100.')).toBeInTheDocument();
+            expect(screen.queryByText(/battery is full/)).not.toBeInTheDocument();
+            expect(startButton()).toBeDisabled();
+        });
     });
 
     it('shows which cars can charge here now', () => {

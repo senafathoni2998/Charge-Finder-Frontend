@@ -55,6 +55,9 @@ export const EMPTY_FORM: TripFormState = {
   connectorTypes: null,
 };
 
+const text = (value: number | null | undefined, fallback: string) =>
+  typeof value === "number" ? String(Math.round(value)) : fallback;
+
 /** Whether the server can work out the range from the car. */
 export const knowsRange = (car: UserCar | null): boolean =>
   Boolean(car?.batteryCapacity);
@@ -62,8 +65,9 @@ export const knowsRange = (car: UserCar | null): boolean =>
 /** Fills in whatever the person left to the car. */
 export const fillIn = (form: TripFormState, car: UserCar | null): FilledForm => ({
   ...form,
+  // Full only when there is no car. One whose level nobody knows may be nearly empty.
   startBatteryPercent:
-    form.startBatteryPercent ?? String(Math.round(car?.batteryPercent ?? 100)),
+    form.startBatteryPercent ?? (car ? text(car.batteryPercent, "") : "100"),
   minPowerKW: form.minPowerKW ?? String(car?.minKW ?? 0),
   connectorTypes: form.connectorTypes ?? car?.connectorTypes ?? [],
 });
@@ -107,9 +111,6 @@ export const readForm = (
   };
 };
 
-const text = (value: number | null | undefined, fallback: string) =>
-  typeof value === "number" ? String(Math.round(value)) : fallback;
-
 /** The form that plans a saved trip again. */
 export const formOfTrip = (trip: SavedTrip, cars: UserCar[]): TripFormState => ({
   origin: trip.origin,
@@ -117,7 +118,7 @@ export const formOfTrip = (trip: SavedTrip, cars: UserCar[]): TripFormState => (
   // The car may have been removed since. Its range was saved with the trip.
   vehicleId: cars.find((car) => car.id === trip.vehicle)?.id ?? "",
   rangeKm: text(trip.fullRangeKm, ""),
-  startBatteryPercent: text(trip.startBatteryPercent, "100"),
+  startBatteryPercent: text(trip.startBatteryPercent, ""),
   bufferPercent: text(trip.bufferPercent, EMPTY_FORM.bufferPercent),
   chargeToPercent: text(trip.chargeToPercent, EMPTY_FORM.chargeToPercent),
   minPowerKW: text(trip.minPowerKW, "0"),

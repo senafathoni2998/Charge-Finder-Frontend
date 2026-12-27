@@ -32,6 +32,18 @@ describe('the trip form', () => {
         expect(form({}, null)).toMatchObject({ startBatteryPercent: '100', minPowerKW: '0', connectorTypes: [] });
     });
 
+    // It was taken to be full, so the plan could leave somebody stranded.
+    it('asks for the battery level of a car nobody knows it of', () => {
+        const unknown = { ...car, batteryPercent: null };
+        expect(form({}, unknown).startBatteryPercent).toBe('');
+        expect(readForm(form({}, unknown), unknown)).toEqual({
+            errors: { startBatteryPercent: 'Enter a number from 0 to 100.' },
+        });
+        expect(readForm(form({ startBatteryPercent: '35' }, unknown), unknown)).toMatchObject({
+            input: { startBatteryPercent: 35 },
+        });
+    });
+
     it('keeps what the person changed', () => {
         expect(form({ startBatteryPercent: '100', connectorTypes: ['Type2'] })).toMatchObject({
             startBatteryPercent: '100',
@@ -112,6 +124,11 @@ describe('a saved trip', () => {
             maxDetourKm: '10',
             connectorTypes: ['CCS2'],
         });
+    });
+
+    it('does not make up a battery level it was saved without', () => {
+        const old = { ...trip, startBatteryPercent: undefined } as unknown as SavedTrip;
+        expect(formOfTrip(old, [car]).startBatteryPercent).toBe('');
     });
 
     it('still works after its car was removed', () => {

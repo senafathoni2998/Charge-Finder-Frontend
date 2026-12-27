@@ -112,7 +112,7 @@
     "retry": "Coba lagi",
     "buy": "Beli tiket",
     "buying": "Memproses…",
-    "keepsCurrent": "Tiket ini dipakai lebih dulu. Tiket Anda yang sekarang tetap tersimpan untuk nanti.",
+    "replacesCurrent": "Tiket ini menggantikan tiket Anda yang belum dipakai.",
     "priceFailed": "Harga gagal diambil."
   },
   "startDialog": {
@@ -120,6 +120,10 @@
     "ticket": "Memakai tiket {{kwh}} Anda",
     "car": "Mobil yang mana?",
     "battery": "Baterai {{percent}}%",
+    "batteryNow": "Baterai sekarang (%)",
+    "batteryKnown": "Lihat di layar mobil. Kosong berarti tetap {{percent}}%.",
+    "batteryUnknown": "Lihat di layar mobil. Kosongkan kalau tidak tahu.",
+    "batteryInvalid": "Isi antara 0 dan 100.",
     "carCharging": "Sedang mengisi daya",
     "carNoFit": "Tidak cocok di sini",
     "connector": "Konektor yang mana?",
@@ -132,7 +136,7 @@
     "start": "Mulai mengisi daya",
     "starting": "Memulai…",
     "plugIn": "Colokkan konektornya dulu sebelum mulai.",
-    "full": "Baterai mobil ini sudah penuh. Kalau dimulai sekarang, sesinya langsung selesai dan tiketnya habis."
+    "full": "Baterai mobil ini penuh, jadi tidak ada yang bisa diisi. Kalau angkanya salah, ubah di atas."
   },
   "charging": {
     "title": {

@@ -169,7 +169,7 @@ describe('PaymentDialog', () => {
         await act(async () => {});
     });
 
-    // The server keeps the first ticket. It said that this one would replace it.
+    // The old ticket used to come back once the new one was used up.
     it('starts from the current ticket when buying another', async () => {
         setup({
             ticket: buildTicketFromServer({ id: 't1', ticketKwh: 15, chargingSpeed: 'FAST' }),
@@ -177,7 +177,7 @@ describe('PaymentDialog', () => {
         expect(screen.getByRole('heading', { name: 'Buy another ticket' })).toBeInTheDocument();
         expect(amount()).toHaveValue('15');
         expect(screen.getByRole('radio', { name: /^Fast/ })).toBeChecked();
-        expect(screen.getByText(/The one you have now is kept for later/)).toBeInTheDocument();
+        expect(screen.getByText(/replaces your current ticket, which hasn't been used/)).toBeInTheDocument();
         await act(async () => {});
     });
 

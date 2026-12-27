@@ -308,7 +308,7 @@ function PaymentDialogBody({
         ) : null}
 
         <Typography variant="caption" sx={{ color: UI.text2 }}>
-          {ticket ? `${t("ticketDialog.keepsCurrent")} ` : null}
+          {ticket ? `${t("ticketDialog.replacesCurrent")} ` : null}
           {payment.helper}
         </Typography>
       </Stack>

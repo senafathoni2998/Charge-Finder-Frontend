@@ -224,6 +224,7 @@ export function useChargingSession({
   const start = async (choice: {
     connectorType: ConnectorType;
     vehicleId: string;
+    batteryPercent: number | null;
     notifyAtPercent: number | null;
   }): Promise<Result> => {
     if (!stationId) return { ok: false };

@@ -46,6 +46,36 @@ describe('serverMessage', () => {
         expect(say(text)).toBe(translated);
     });
 
+    // Why a ticket cannot be bought or used, or a trip not planned.
+    it.each([
+        [
+            'You already have a charging session in progress at this station.',
+            'Anda sudah mengisi daya di stasiun ini. Akhiri sesi itu dulu.',
+        ],
+        [
+            'You already have a paid ticket for this station.',
+            'Anda masih punya tiket yang sudah dibayar untuk stasiun ini. Pakai tiket itu dulu.',
+        ],
+        ['This station is offline.', 'Stasiun ini sedang nonaktif.'],
+        [
+            "This vehicle doesn't have the selected connector.",
+            'Mobil ini tidak punya konektor itu. Pilih konektor atau mobil lain.',
+        ],
+        [
+            "This vehicle's battery is already full.",
+            'Baterai mobil ini tercatat penuh. Kalau angkanya salah, isi angka yang benar.',
+        ],
+        ['Charging is not finished yet.', 'Pengisian daya belum selesai.'],
+        [
+            'Enter your battery level to plan with this vehicle.',
+            'Isi dulu baterai mobil saat berangkat.',
+        ],
+    ])('explains a refusal: %s', async (text, translated) => {
+        expect(say(text)).toBe(text);
+        await i18n.changeLanguage('id');
+        expect(say(text)).toBe(translated);
+    });
+
     // This is about a car.
     it('does not mix up its words, in either language', async () => {
         const text = 'Creating place failed, please try again.';

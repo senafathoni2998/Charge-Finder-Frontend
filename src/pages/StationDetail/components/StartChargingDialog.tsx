@@ -10,6 +10,7 @@ import {
   Slider,
   Stack,
   Switch,
+  TextField,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -23,12 +24,14 @@ import { pickConnector, usableConnectors } from "../chargingOptions";
 import { DEFAULT_NOTIFY_AT_PERCENT } from "../constants";
 import type { Result } from "../hooks/useChargingSession";
 import type { Ticket } from "../types";
-import { formatKwh } from "../utils";
+import { formatKwh, parseAmount } from "../utils";
 import ChoiceList from "./ChoiceList";
 
 export type StartChoice = {
   connectorType: ConnectorType;
   vehicleId: string;
+  /** The level typed here, or null to go by what is known about the car. */
+  batteryPercent: number | null;
   /** Battery level to be told about, or null for only the end of the session. */
   notifyAtPercent: number | null;
 };
@@ -99,13 +102,24 @@ function StartChargingDialogBody({
       ? (pickConnector(connectors, carTypes, speed) ?? null)
       : null;
 
+  const [typed, setTyped] = useState<{ carId: string; text: string } | null>(null);
+  const known = car?.batteryPercent ?? null;
+  const typedText = typed && typed.carId === car?.id ? typed.text : null;
+  const typedPercent = typedText?.trim() ? parseAmount(typedText) : null;
+  const isPossible =
+    typedPercent === null || (typedPercent >= 0 && typedPercent <= 100);
+  // Left empty it stays at what is known. Null while nobody knows, and whatever
+  // depends on it is then left out.
+  const battery = isPossible ? (typedPercent ?? known) : null;
+  // Rounded as the server does, which would refuse 99.6 as full.
+  const isFull = battery !== null && Math.round(battery) >= 100;
+
   // Only a level the battery has yet to reach is worth a reminder.
-  const battery = car?.batteryPercent ?? 0;
   const minNotifyAt = Math.max(
     50,
-    (Math.floor(battery / NOTIFY_STEP) + 1) * NOTIFY_STEP,
+    (Math.floor((battery ?? 0) / NOTIFY_STEP) + 1) * NOTIFY_STEP,
   );
-  const canNotify = minNotifyAt <= MAX_NOTIFY_AT;
+  const canNotify = battery !== null && minNotifyAt <= MAX_NOTIFY_AT;
   const [notify, setNotify] = useState(true);
   const [chosenNotifyAt, setChosenNotifyAt] = useState(DEFAULT_NOTIFY_AT_PERCENT);
   const notifyAt = Math.max(minNotifyAt, chosenNotifyAt);
@@ -119,6 +133,7 @@ function StartChargingDialogBody({
     const result = await onStart({
       connectorType,
       vehicleId: car.id,
+      batteryPercent: typedPercent,
       notifyAtPercent: notify && canNotify ? notifyAt : null,
     });
     onBusy(false);
@@ -141,19 +156,49 @@ function StartChargingDialogBody({
             label={t("startDialog.car")}
             value={car?.id ?? null}
             onChange={onCarChange}
-            choices={cars.map((item) => ({
-              value: item.id,
-              label: item.name,
-              disabled: !canCharge(item),
-              detail: isCarCharging(item)
-                ? t("startDialog.carCharging")
-                : !carFits(item, connectors)
-                  ? t("startDialog.carNoFit")
-                  : item.batteryPercent == null
-                    ? undefined
-                    : t("startDialog.battery", { percent: item.batteryPercent }),
-            }))}
+            choices={cars.map((item) => {
+              const percent = item.id === car?.id ? battery : item.batteryPercent;
+              return {
+                value: item.id,
+                label: item.name,
+                disabled: !canCharge(item),
+                detail: isCarCharging(item)
+                  ? t("startDialog.carCharging")
+                  : !carFits(item, connectors)
+                    ? t("startDialog.carNoFit")
+                    : percent == null
+                      ? undefined
+                      : t("startDialog.battery", { percent: Math.round(percent) }),
+              };
+            })}
           />
+
+          {car ? (
+            <TextField
+              label={t("startDialog.batteryNow")}
+              value={typedText ?? (known === null ? "" : Math.round(known))}
+              onChange={(event) =>
+                setTyped({ carId: car.id, text: event.target.value })
+              }
+              error={!isPossible}
+              helperText={
+                !isPossible
+                  ? t("startDialog.batteryInvalid")
+                  : known === null
+                    ? t("startDialog.batteryUnknown")
+                    : t("startDialog.batteryKnown", { percent: Math.round(known) })
+              }
+              slotProps={{
+                htmlInput: { inputMode: "decimal", autoComplete: "off" },
+              }}
+              fullWidth
+            />
+          ) : null}
+          {isFull ? (
+            <Alert severity="warning" sx={{ borderRadius: 3 }}>
+              {t("startDialog.full")}
+            </Alert>
+          ) : null}
 
           {!car ? null : usable.length ? (
             <ChoiceList
@@ -184,12 +229,6 @@ function StartChargingDialogBody({
               {t("startDialog.noConnector", { speed: t(`speeds.${speed}`) })}
             </Alert>
           )}
-
-          {battery >= 100 ? (
-            <Alert severity="warning" sx={{ borderRadius: 3 }}>
-              {t("startDialog.full")}
-            </Alert>
-          ) : null}
 
           {canNotify ? (
             <Box>
@@ -245,7 +284,7 @@ function StartChargingDialogBody({
         <Button
           variant="contained"
           onClick={() => void handleStart()}
-          disabled={!car || !connectorType || busy}
+          disabled={!car || !connectorType || !isPossible || isFull || busy}
         >
           {busy ? t("startDialog.starting") : t("startDialog.start")}
         </Button>
