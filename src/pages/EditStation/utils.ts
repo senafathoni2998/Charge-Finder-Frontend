@@ -87,18 +87,15 @@ export const buildStationChanges = (
   );
 
   if (changes.pricing) {
-    const { perKwh, fastPerKwh, ultraFastPerKwh, perMinute, parkingFee } =
-      after.pricing;
+    const { fastPerKwh, ultraFastPerKwh, perMinute, parkingFee } = after.pricing;
     const had = station.pricing;
-    // The server keeps every price that is left out too, so an emptied one needs a
-    // value. It cannot forget the faster prices: they become what it charges without.
+    // The server keeps every price that is left out too, so an emptied one is sent.
     const emptied = <T>(was: unknown, value: T) =>
       was == null ? undefined : value;
     changes.pricing = {
       ...after.pricing,
-      fastPerKwh: fastPerKwh ?? emptied(had.fastPerKwh, perKwh),
-      ultraFastPerKwh:
-        ultraFastPerKwh ?? emptied(had.ultraFastPerKwh, fastPerKwh ?? perKwh),
+      fastPerKwh: fastPerKwh ?? emptied(had.fastPerKwh, null),
+      ultraFastPerKwh: ultraFastPerKwh ?? emptied(had.ultraFastPerKwh, null),
       perMinute: perMinute ?? emptied(had.perMinute, null),
       parkingFee: parkingFee ?? emptied(had.parkingFee, ""),
     };

@@ -74,14 +74,6 @@ export const editProfileFormSchema = z.object({
   region: z.string().trim(),
 });
 
-// The server cannot take away a region that was given once.
-export const editProfileWithRegionSchema = editProfileFormSchema.extend({
-  region: z
-    .string()
-    .trim()
-    .min(1, "A region can be changed, but not removed."),
-});
-
 // Change-password dialog. Current password must be present; new password follows
 // the signup strength rules; confirm must match; new must differ from current.
 // Values are NOT trimmed (passwords are sent verbatim).
@@ -132,7 +124,13 @@ export const carFormSchema = z.object({
     .array(z.enum(["CCS2", "Type2", "CHAdeMO"]))
     .min(1, "Select at least one connector type."),
   minKW: z.number(),
-  batteryCapacity: z.string(),
+  // The limits of the server.
+  batteryCapacity: z
+    .string()
+    .refine(
+      (v) => Number(v) >= 0 && Number(v) <= 1000,
+      "Enter 0 to 1,000 kWh, or leave it empty.",
+    ),
 });
 
 // Admin station form (AddStation + EditStation, react-hook-form). Numbers stay the

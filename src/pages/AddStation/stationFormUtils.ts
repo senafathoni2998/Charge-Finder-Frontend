@@ -19,10 +19,12 @@ type EditableFields =
 /** What the server stores of a station form. */
 export type StationFormPayload = Pick<Station, EditableFields>;
 
+type OptionalPrice = "fastPerKwh" | "ultraFastPerKwh" | "perMinute";
+
 /** The same, with only the fields that change. Null forgets a price. */
 export type StationChanges = Partial<Omit<StationFormPayload, "pricing">> & {
-  pricing?: Omit<Station["pricing"], "perMinute"> & {
-    perMinute?: number | null;
+  pricing?: Omit<Station["pricing"], OptionalPrice> & {
+    [price in OptionalPrice]?: number | null;
   };
 };
 

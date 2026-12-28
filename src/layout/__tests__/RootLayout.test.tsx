@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Dialog } from '@mui/material';
 import RootLayout from '../RootLayout';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
 import { noticeSeen } from '../../features/auth/authSlice';
+import { updateReady, updateSeen } from '../../hooks/useAppUpdate';
 
 // Mock react-router
 vi.mock('react-router', async () => {
@@ -59,6 +60,42 @@ describe('RootLayout', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
         expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2Fstation%2Fs1', {
             state: { detour: true },
+        });
+    });
+
+    describe('a new version', () => {
+        const ready = 'A new version is ready.';
+        afterEach(() => act(updateSeen));
+
+        it('is there, and waits until somebody loads it', () => {
+            setup('/trip');
+            expect(screen.queryByText(ready)).not.toBeInTheDocument();
+            act(updateReady);
+            expect(screen.getByRole('alert')).toHaveTextContent(ready);
+            expect(mockNavigate).not.toHaveBeenCalled();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+            expect(mockNavigate).toHaveBeenCalledWith(0);
+        });
+
+        // The first page of somebody who opens the app can come later than the news.
+        it('is not forgotten before there is a page to say it on', () => {
+            updateReady();
+            setup('/');
+            expect(screen.getByRole('alert')).toHaveTextContent(ready);
+        });
+
+        it('can wait until later', async () => {
+            setup('/trip');
+            act(updateReady);
+            fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+            await waitFor(() => expect(screen.queryByText(ready)).not.toBeInTheDocument());
+        });
+
+        it('lets the end of a session go first', () => {
+            setup('/trip', { notice: 'Your session has expired.' });
+            act(updateReady);
+            expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
         });
     });
 

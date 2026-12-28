@@ -5,14 +5,18 @@ import TuneIcon from "@mui/icons-material/Tune";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { deleteStation } from "../../../api/adminStations";
-import { ConfirmDialog, LoadError, SectionCard } from "../../../components";
+import {
+  ConfirmDialog,
+  LoadError,
+  LongList,
+  SectionCard,
+} from "../../../components";
 import type { ConnectorType, Station } from "../../../models/model";
 import { UI } from "../../../theme/theme";
 import { hasConnector } from "../../../utils/distance";
 import SearchField from "../../MainPage/components/SearchField";
 import { CONNECTOR_OPTIONS } from "../../MainPage/constants";
 import type { StationFilterStatus } from "../types";
-import LongList from "./LongList";
 import StationFiltersPanel from "./StationFiltersPanel";
 import StationListItem from "./StationListItem";
 

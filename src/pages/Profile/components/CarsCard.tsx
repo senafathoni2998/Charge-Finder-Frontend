@@ -155,7 +155,7 @@ export default function CarsCard() {
                           borderRadius: 999,
                           backgroundColor:
                             percent <= LOW_BATTERY_PERCENT
-                              ? "#d32f2f"
+                              ? UI.danger
                               : "#2e7d32",
                         }}
                       />

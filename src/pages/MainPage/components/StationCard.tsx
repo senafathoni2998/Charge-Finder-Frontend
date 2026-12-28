@@ -67,6 +67,7 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
               {thumbnailUrl ? (
                 <Box
                   component="img"
+                  loading="lazy"
                   src={thumbnailUrl}
                   alt=""
                   sx={{

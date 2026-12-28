@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import authReducer from '../../../../features/auth/authSlice';
+import authReducer, { type AuthState } from '../../../../features/auth/authSlice';
 
 const fetchMyVehicles = vi.fn();
 const setActiveVehicleRequest = vi.fn();
@@ -56,7 +56,8 @@ const show = async (vehicles: unknown[]) => {
                 role: null,
                 cars: [],
                 activeCarId: null,
-            },
+                notice: null,
+            } as AuthState,
         },
     });
     render(

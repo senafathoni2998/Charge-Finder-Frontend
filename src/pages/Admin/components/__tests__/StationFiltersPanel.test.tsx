@@ -2,11 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import StationFiltersPanel from '../StationFiltersPanel';
 import type { ConnectorType } from '../../../../models/model';
+import type { StationFilterStatus } from '../../types';
 
 describe('StationFiltersPanel', () => {
     const defaultProps = {
         open: true,
-        statusFilter: '',
+        statusFilter: '' as StationFilterStatus,
         onStatusFilterChange: vi.fn(),
         connectorOptions: ['Type2', 'CCS2', 'CHAdeMO'] as ConnectorType[],
         connectorSet: new Set<ConnectorType>(),

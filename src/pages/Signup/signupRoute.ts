@@ -3,7 +3,7 @@ import { apiRequest } from "../../api/client";
 import { sessionWasNotKept } from "../../api/session";
 import i18n from "../../i18n";
 import { login, type SignedInUser } from "../../features/auth/authSlice";
-import { persistSignupSession } from "./signupStorage";
+import { persistLoginSession } from "../Login/loginStorage";
 
 export type SignupRequestResult = { ok: true } | { ok: false; error: string };
 
@@ -71,7 +71,7 @@ export async function signupRequest({
       ? String(user.id)
       : "";
 
-  persistSignupSession({
+  persistLoginSession({
     token: user.token,
     userId,
     email: userEmail,

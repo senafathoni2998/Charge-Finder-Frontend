@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { findCarById, getCarFormDefaults } from '../utils';
-import type { UserCar } from '../../features/auth/authSlice';
+import type { UserCar } from '../../../features/auth/authSlice';
 
 describe('EditCar utils', () => {
     describe('findCarById', () => {

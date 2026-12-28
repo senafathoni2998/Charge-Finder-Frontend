@@ -290,10 +290,29 @@ describe('useChargingSession', () => {
         expect(FakeSocket.all).toHaveLength(count);
     });
 
+    // The server had stopped it, only its answer got lost. Asked once more, it said that
+    // there was nothing to stop, and that is what the driver got to see.
+    it('knows that it has stopped, even if the answer got lost', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+        api.cancelChargingSession.mockResolvedValue({ ok: false, error: 'Took too long' });
+        api.completeChargingSession.mockResolvedValue({ ok: false, error: 'No active session' });
+        const { result } = await setup();
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+        api.fetchChargingHistory.mockResolvedValue({
+            ok: true,
+            history: [{ station: 's1', outcome: 'CANCELLED', endedAt: '2026-12-27T10:00:00Z' }],
+        });
+        let outcome: { ok: boolean; error?: string } | undefined;
+        await act(async () => {
+            outcome = await result.current.stop();
+        });
+        expect(outcome).toEqual({ ok: true });
+        expect(result.current.session).toMatchObject({ status: 'done', outcome: 'cancelled' });
+    });
+
     it('keeps the session running when stopping it fails, and says why', async () => {
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
         api.cancelChargingSession.mockResolvedValue({ ok: false, error: 'Server busy' });
-        api.completeChargingSession.mockResolvedValue({ ok: false });
         const { result } = await setup();
         let outcome: { ok: boolean; error?: string } | undefined;
         await act(async () => {

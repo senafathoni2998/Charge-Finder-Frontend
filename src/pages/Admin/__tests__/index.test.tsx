@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import authReducer from '../../../features/auth/authSlice';
+import authReducer, { type AuthState } from '../../../features/auth/authSlice';
 
 const api = {
     fetchStations: vi.fn(),
@@ -64,7 +64,8 @@ const show = async (state?: unknown) => {
                 role: 'admin',
                 cars: [],
                 activeCarId: null,
-            },
+                notice: null,
+            } as AuthState,
         },
     });
     render(

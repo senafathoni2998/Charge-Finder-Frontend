@@ -17,6 +17,7 @@
     "retry": "Retry",
     "submit": "Submit"
   },
+  "showMore": "Show more ({{left}} left)",
   "status": {
     "available": "Available",
     "busy": "Busy",
@@ -25,6 +26,10 @@
   "session": {
     "expired": "Your session has expired. Please log in again.",
     "notKept": "This browser did not keep you signed in. Allow cookies for this site, or try another browser."
+  },
+  "update": {
+    "ready": "A new version is ready.",
+    "reload": "Reload"
   },
   "geolocation": {
     "unsupported": "This browser can't read your location.",

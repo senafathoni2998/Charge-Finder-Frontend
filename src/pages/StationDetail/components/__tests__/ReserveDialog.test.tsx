@@ -88,7 +88,7 @@ describe('ReserveDialog', () => {
         fireEvent.click(screen.getByRole('option', { name: 'Kona' }));
         await act(async () => {});
         fireEvent.click(reserveButton());
-        expect(onConfirm.mock.calls[0][0]).toMatchObject({
+        expect(vi.mocked(onConfirm).mock.calls[0][0]).toMatchObject({
             connectorType: 'Type2',
             vehicleId: 'v2',
         });
@@ -100,7 +100,7 @@ describe('ReserveDialog', () => {
         fireEvent.click(screen.getByRole('radio', { name: 'Type2' }));
         await act(async () => {});
         fireEvent.click(reserveButton());
-        expect(onConfirm.mock.calls[0][0]).toMatchObject({
+        expect(vi.mocked(onConfirm).mock.calls[0][0]).toMatchObject({
             connectorType: 'Type2',
             vehicleId: null,
         });
@@ -108,7 +108,7 @@ describe('ReserveDialog', () => {
     });
 
     it('stays open until the slot is booked', async () => {
-        const { onClose } = await setup({ onConfirm: vi.fn(() => new Promise(() => {})) });
+        const { onClose } = await setup({ onConfirm: vi.fn(() => new Promise<never>(() => {})) });
         fireEvent.click(reserveButton());
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(onClose).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe('ReserveDialog', () => {
     it('submits an ISO window, then closes', async () => {
         const { onConfirm, onClose } = await setup();
         fireEvent.click(reserveButton());
-        const args = onConfirm.mock.calls[0][0];
+        const args = vi.mocked(onConfirm).mock.calls[0][0];
         expect(args.connectorType).toBe('CCS2');
         expect(args.vehicleId).toBe('v1');
         // ISO on the wire: the server parses with isISO8601().toDate(), and an

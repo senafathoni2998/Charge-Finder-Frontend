@@ -40,6 +40,8 @@ import PhoneSheet from "./components/PhoneSheet";
 import StationsList from "./components/StationsList";
 
 const CHARGING_STATION_REFRESH_MS = 60000;
+// How soon to look again after the server did not answer.
+const STATIONS_RETRY_MS = 30_000;
 
 // Above the summary bar on a phone, so a notice never covers the results.
 const NOTICE_SX = { bottom: { xs: 112, md: 24 } };
@@ -131,34 +133,21 @@ export default function MainPage() {
       // cancelled fetch never wipes or overwrites what a newer fetch is loading.
       if (!active) return;
 
-      const online = typeof navigator === "undefined" || navigator.onLine;
-
       if (result.ok) {
         setStations(result.stations);
         setStationsLoading(false);
         setLoadCount((count) => count + 1);
-        if (online) {
-          // Fresh from the network — persist as the offline "last-known" snapshot
-          // (no-ops on an empty list, so a barren area can't clobber good data).
-          saveNearbyStations(center, radiusKm, result.stations);
-          setUsingCachedData(false);
-          setCachedSavedAt(null);
-        } else {
-          // A body while offline means the service worker served its cached copy.
-          // Present it as last-known and reuse the snapshot's original timestamp
-          // (do NOT re-save — that would reset the age we show the user). Use the
-          // bounded load so we never show a misleading age from a >24h-old snapshot.
-          const snapshot = loadNearbyStations();
-          setUsingCachedData(true);
-          setCachedSavedAt(snapshot?.savedAt ?? null);
-        }
+        const { savedAt = null } = result;
+        setUsingCachedData(savedAt !== null);
+        setCachedSavedAt(savedAt);
+        if (savedAt !== null) return;
+
+        // Fresh from the network — persist as the offline "last-known" snapshot
+        // (no-ops on an empty list, so a barren area can't clobber good data).
+        saveNearbyStations(center, radiusKm, result.stations);
         // First-time UX: if the backend seeded demo stations near a user with
         // nothing nearby, tell them once so (Demo) markers aren't mistaken for real.
-        if (
-          online &&
-          result.stations.some(isDemoStation) &&
-          !hasSeenDemoHint()
-        ) {
+        if (result.stations.some(isDemoStation) && !hasSeenDemoHint()) {
           markDemoHintSeen();
           setShowDemoHint(true);
         }
@@ -190,6 +179,17 @@ export default function MainPage() {
       controller.abort();
     };
   }, [center, radiusKm, isOnline, reloadToken]);
+
+  // The browser is online, so it is the server that did not answer. It may do so again
+  // any moment.
+  useEffect(() => {
+    if (!usingCachedData || !isOnline) return;
+    const timer = setTimeout(
+      () => setReloadToken((token) => token + 1),
+      STATIONS_RETRY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [usingCachedData, isOnline, loadCount]);
 
   // On for anyone with a car until they switch it off. Worked out here rather than
   // copied into the other filters, where it used to stay behind after switching off.

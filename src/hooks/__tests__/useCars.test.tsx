@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import authReducer, { type UserCar } from '../../features/auth/authSlice';
+import authReducer, { type AuthState, type UserCar } from '../../features/auth/authSlice';
 
 const fetchMyVehicles = vi.fn();
 vi.mock('../../api/vehicles', () => ({
@@ -43,7 +43,7 @@ const setup = ({ signedIn = true, cars = [] as UserCar[] } = {}) => {
                 role: null,
                 cars,
                 activeCarId: cars[0]?.id ?? null,
-            },
+            } as AuthState,
         },
     });
     const wrapper = ({ children }: { children: ReactNode }) => (

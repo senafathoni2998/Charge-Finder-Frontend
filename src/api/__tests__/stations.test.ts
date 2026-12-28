@@ -27,6 +27,15 @@ describe('stations API', () => {
       expect(fetch).toHaveBeenCalledWith(`${baseUrl}/stations`, expect.objectContaining({ method: 'GET' }));
     });
 
+    // The service worker answers with a list from before when the server cannot be reached.
+    it('passes on how old the list is', async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ stations: [], savedAt: 1_700_000_000_000 }),
+      });
+      expect(await fetchStations()).toMatchObject({ ok: true, savedAt: 1_700_000_000_000 });
+    });
+
     // Right after a change, the browser's copy still has the old name.
     it('skips the copy the browser keeps when it has to be up to date', async () => {
       (global.fetch as any).mockResolvedValue({

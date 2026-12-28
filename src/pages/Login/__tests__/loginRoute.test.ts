@@ -23,7 +23,7 @@ vi.mock('../../../features/auth/authSlice', () => ({
 describe('loginRequest', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
     });
 
     // Signing in went round in circles: the app opened, asked who was there, heard
@@ -49,7 +49,7 @@ describe('loginRequest', () => {
     });
 
     it('returns an error when the backend URL is not configured', async () => {
-        import.meta.env.VITE_APP_BACKEND_URL = '';
+        vi.stubEnv('VITE_APP_BACKEND_URL', '');
 
         const result = await loginRequest({
             email: 'test@example.com',

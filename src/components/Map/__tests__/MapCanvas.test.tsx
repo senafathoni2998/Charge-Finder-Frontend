@@ -77,7 +77,7 @@ describe('MapCanvas', () => {
 
   const defaultProps = {
     stations: [],
-    bounds: { minLat: 0, maxLat: 10, minLng: 0, maxLng: 10 },
+    bounds: { minLat: 0, maxLat: 10, minLng: 0, maxLng: 10, latSpan: 10, lngSpan: 10 },
     selectedId: null,
     onSelect: vi.fn(),
     userLoc: null,
@@ -145,6 +145,8 @@ describe('MapCanvas', () => {
       maxLat: -6.0,
       minLng: 106.6,
       maxLng: 107.05,
+      latSpan: 0.35,
+      lngSpan: 0.45,
     };
 
     it('does not consume the one-shot fit while there are no stations', () => {
@@ -167,6 +169,8 @@ describe('MapCanvas', () => {
         maxLat: -6.85,
         minLng: 107.55,
         maxLng: 107.65,
+        latSpan: 0.1,
+        lngSpan: 0.1,
       };
 
       const { rerender } = render(
@@ -199,7 +203,7 @@ describe('MapCanvas', () => {
         <MapCanvas
           {...defaultProps}
           stations={stations}
-          bounds={{ minLat: 1, maxLat: 2, minLng: 1, maxLng: 2 }}
+          bounds={{ minLat: 1, maxLat: 2, minLng: 1, maxLng: 2, latSpan: 1, lngSpan: 1 }}
         />,
       );
 

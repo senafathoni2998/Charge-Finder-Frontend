@@ -77,21 +77,6 @@ describe("check-ins API", () => {
     expect(JSON.parse(lastCall()[1].body).note).toBe("cable is cut");
   });
 
-  it("surfaces the cooldown rejection rather than pretending it worked", async () => {
-    (global.fetch as any).mockResolvedValue(
-      errJson(429, { message: "You've already reported on this station recently." })
-    );
-
-    const res = await createStationCheckIn({
-      stationId: "st1",
-      outcome: "BROKEN",
-      ...at,
-    });
-
-    expect(res.ok).toBe(false);
-    expect(res.error).toContain("already reported");
-  });
-
   it("surfaces the proximity rejection", async () => {
     (global.fetch as any).mockResolvedValue(
       errJson(403, { message: "You need to be at the station to report on it." })

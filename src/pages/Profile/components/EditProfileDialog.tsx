@@ -17,7 +17,6 @@ import { usePhoto } from "../../../hooks/usePhoto";
 import { tValidation } from "../../../i18n/validation";
 import {
   editProfileFormSchema,
-  editProfileWithRegionSchema,
   type EditProfileValues,
 } from "../../../forms/schemas";
 
@@ -75,9 +74,7 @@ function EditProfileForm({
     handleSubmit,
     formState: { errors },
   } = useForm<EditProfileValues>({
-    resolver: zodResolver(
-      initialRegion ? editProfileWithRegionSchema : editProfileFormSchema,
-    ),
+    resolver: zodResolver(editProfileFormSchema),
     defaultValues: { name: initialName, region: initialRegion },
   });
   const { ref: nameRef, ...nameField } = register("name");
@@ -129,11 +126,7 @@ function EditProfileForm({
             {...regionField}
             fullWidth
             placeholder={t("editDialog.regionPlaceholder")}
-            error={!!errors.region}
-            helperText={
-              tValidation(t, errors.region?.message) ||
-              t("editDialog.regionHelper")
-            }
+            helperText={t("editDialog.regionHelper")}
           />
         </Stack>
       </DialogContent>

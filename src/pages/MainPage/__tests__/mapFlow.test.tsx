@@ -96,7 +96,7 @@ function setup({ path = '/', cars = [] as any[] } = {}) {
                 cars,
                 activeCarId: cars[0]?.id ?? null,
             },
-        } as any,
+        },
     });
     router = createMemoryRouter([{ path: '/', element: <MainPage /> }], { initialEntries: [path] });
     render(
@@ -106,7 +106,7 @@ function setup({ path = '/', cars = [] as any[] } = {}) {
     );
 }
 
-const lastSearch = () => vi.mocked(fetchStations).mock.calls.at(-1)![0] as any;
+const lastSearch = () => vi.mocked(fetchStations).mock.lastCall![0] as any;
 const loaded = () => waitFor(() => expect(map.stationData.stations.length).toBeGreaterThan(0));
 
 describe('map page: what the map shows', () => {
@@ -137,6 +137,42 @@ describe('map page: what the map shows', () => {
 
     const locate = (loc: { lat: number; lng: number }) =>
         setGeo({ loc, loading: false, requestId: geo.requestId + 1 });
+
+    describe('while the server cannot be reached', () => {
+        const kept = () => ({
+            ok: true,
+            stations: [station('a', JAKARTA.lat, JAKARTA.lng)],
+            savedAt: Date.now() - 2 * 3_600_000,
+        });
+        const notice = /These were saved 2 hours ago/;
+
+        it('says how old the stations are, and does not save them as new', async () => {
+            vi.mocked(fetchStations).mockImplementation(async () => kept() as any);
+            setup();
+            await loaded();
+            expect(screen.getByText(notice)).toBeInTheDocument();
+            expect(localStorage.getItem('cf_nearby_stations_v1')).toBeNull();
+        });
+
+        it('looks again by itself until it can', async () => {
+            vi.useFakeTimers();
+            try {
+                vi.mocked(fetchStations).mockImplementationOnce(async () => kept() as any);
+                setup();
+                await act(() => vi.advanceTimersByTimeAsync(0));
+                await act(() => vi.advanceTimersByTimeAsync(29_000));
+                expect(screen.getByText(notice)).toBeInTheDocument();
+                expect(fetchStations).toHaveBeenCalledTimes(1);
+
+                await act(() => vi.advanceTimersByTimeAsync(2_000));
+                expect(screen.queryByText(notice)).not.toBeInTheDocument();
+                await act(() => vi.advanceTimersByTimeAsync(120_000));
+                expect(fetchStations).toHaveBeenCalledTimes(2);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+    });
 
     it('does not show a distance while it does not know where the person is', async () => {
         setup();

@@ -13,11 +13,13 @@ describe('StationDetail utils', () => {
             lng: 106.8167,
             status: 'AVAILABLE',
             connectors: [],
+            photos: [],
             amenities: [],
             pricing: {
                 currency: 'IDR',
                 perKwh: 1000,
             },
+            lastUpdatedISO: '2026-12-01T00:00:00Z',
         };
 
         // It pointed at Google Maps, where nobody can see what is free or what it costs.

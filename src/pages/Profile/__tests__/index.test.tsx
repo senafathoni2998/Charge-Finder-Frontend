@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import authReducer from '../../../features/auth/authSlice';
+import authReducer, { type AuthState } from '../../../features/auth/authSlice';
 
 const updateProfileRequest = vi.fn();
 const changePasswordRequest = vi.fn();
@@ -44,8 +44,9 @@ const show = async (auth: { name?: string | null; region?: string | null } = {})
                 role: null,
                 cars: [],
                 activeCarId: null,
+                notice: null,
                 ...auth,
-            },
+            } as AuthState,
         },
     });
     const router = createMemoryRouter(
@@ -109,7 +110,6 @@ describe('ProfilePage', () => {
         expect(updateProfileRequest).toHaveBeenCalledWith({
             userId: 'u1',
             name: 'Sari Dewi',
-            region: '',
             image: photo,
         });
         expect(screen.getByRole('heading', { level: 1, name: 'Sari Dewi' })).toBeInTheDocument();
@@ -118,6 +118,27 @@ describe('ProfilePage', () => {
         await waitFor(() =>
             expect(document.querySelector('img')).toHaveAttribute('src', 'https://x.test/new.jpg')
         );
+    });
+
+    // What the browser remembers can be older than what the server has.
+    it('says nothing about a region that was left as it was', async () => {
+        updateProfileRequest.mockResolvedValue({ ok: true });
+        await show({ region: 'Bogor' });
+        const save = async (region?: string) => {
+            fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+            const dialog = await screen.findByRole('dialog', { name: 'Edit profile' });
+            if (region !== undefined) {
+                fireEvent.change(within(dialog).getByLabelText('Region'), {
+                    target: { value: region },
+                });
+            }
+            fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+            return updateProfileRequest.mock.lastCall![0];
+        };
+
+        expect(await save()).toEqual({ userId: 'u1', name: 'Sari', image: null });
+        expect(await save('')).toEqual({ userId: 'u1', name: 'Sari', region: '', image: null });
     });
 
     it('keeps the form open when saving fails, and forgets the error afterwards', async () => {

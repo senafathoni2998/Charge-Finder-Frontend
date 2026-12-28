@@ -30,15 +30,5 @@ describe('vehicles API', () => {
       });
       expect(await fetchMyVehicles()).toEqual({ ok: false, vehicles: [], error: 'Not authenticated.' });
     });
-
-    // Taken for a failure, a car deleted on another device stayed around here.
-    it('understands that the server has nothing to list', async () => {
-      (global.fetch as any).mockResolvedValue({
-        ok: false,
-        status: 404,
-        json: async () => ({ message: 'Could not find vehicles for the provided user id.' }),
-      });
-      expect(await fetchMyVehicles()).toEqual({ ok: true, vehicles: [] });
-    });
   });
 });

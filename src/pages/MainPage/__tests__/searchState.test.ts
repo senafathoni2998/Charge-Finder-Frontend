@@ -6,6 +6,7 @@ import {
     parseSearchState,
     serializeSearchState,
 } from '../searchState';
+import type { ConnectorType } from '../../../models/model';
 
 const parse = (query: string) => parseSearchState(new URLSearchParams(query));
 
@@ -97,9 +98,10 @@ describe('main page search state', () => {
 
     it('round-trips a fully populated state', () => {
         const original = {
+            ...DEFAULT_SEARCH_STATE,
             q: 'senayan',
             status: 'BUSY' as const,
-            connectorSet: new Set(['Type2'] as const),
+            connectorSet: new Set<ConnectorType>(['Type2']),
             minKW: 22,
             radiusKm: 3,
             selectedId: 'station-9',

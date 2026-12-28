@@ -9,6 +9,8 @@ import {
     formatDistance,
     stationPorts,
 } from '../distance';
+import type { ConnectorType, Station } from '../../models/model';
+import type { StationFilters } from '../../pages/MainPage/types';
 
 // Intl separates a currency symbol from its digits with a NON-BREAKING space
 // (U+00A0), which is correct and deliberate — it stops "Rp" wrapping away from
@@ -154,7 +156,7 @@ describe('distance utils', () => {
                 { lat: 10, lng: 10 },
                 { lat: 'invalid', lng: 20 },
                 { lat: 20, lng: undefined },
-            ];
+            ] as any[];
             const bounds = boundsFromStations(stations);
             expect(bounds.minLat).toBe(10);
             expect(bounds.maxLat).toBe(10);
@@ -162,60 +164,75 @@ describe('distance utils', () => {
     });
 
     describe('filterStations', () => {
-        const stations = [
-            { 
-                id: 1, name: 'Station A', address: '123 Main St', 
+        const plugs = (type: ConnectorType, powerKW: number) => [
+            { type, powerKW, ports: 2, availablePorts: 1 },
+        ];
+        const base = {
+            photos: [],
+            pricing: { currency: 'IDR', perKwh: 2500 },
+            amenities: [],
+            lastUpdatedISO: '2026-12-01T00:00:00Z',
+        };
+        const stations: Station[] = [
+            {
+                ...base,
+                id: '1', name: 'Station A', address: '123 Main St',
                 status: 'AVAILABLE', lat: 10, lng: 10,
-                connectors: [{ type: 'Type2', powerKW: 22 }],
-                isChargingHere: false 
+                connectors: plugs('Type2', 22),
+                isChargingHere: false
             },
-            { 
-                id: 2, name: 'Station B', address: '456 Elm St', 
+            {
+                ...base,
+                id: '2', name: 'Station B', address: '456 Elm St',
                 status: 'BUSY', lat: 10.01, lng: 10.01,
-                connectors: [{ type: 'CCS', powerKW: 50 }],
-                isChargingHere: true 
+                connectors: plugs('CCS2', 50),
+                isChargingHere: true
             },
-            { 
-                id: 3, name: 'Far Station', address: 'Nowhere', 
+            {
+                ...base,
+                id: '3', name: 'Far Station', address: 'Nowhere',
                 status: 'AVAILABLE', lat: 11, lng: 11, // Far away
-                connectors: [{ type: 'Type2', powerKW: 7 }],
-                isChargingHere: false 
+                connectors: plugs('Type2', 7),
+                isChargingHere: false
             }
         ];
+        const all: StationFilters = {
+            q: '', status: '', connectorSet: new Set(), minKW: 0, radiusKm: 1000,
+        };
         const userCenter = { lat: 10, lng: 10 };
         
         it('should filter by query (name/address)', () => {
             // Create test stations without isChargingHere to test query filtering in isolation
             const testStations = stations.map(s => ({ ...s, isChargingHere: false }));
-            const filters = { q: 'main', connectorSet: new Set(), minKW: 0, radiusKm: 1000 };
+            const filters = { ...all, q: 'main' };
             const result = filterStations(testStations, filters, userCenter);
             expect(result).toHaveLength(1);
             expect(result[0].name).toBe('Station A');
         });
 
         it('should filter by status', () => {
-            const filters = { q: '', connectorSet: new Set(), minKW: 0, status: 'BUSY', radiusKm: 1000 };
+            const filters: StationFilters = { ...all, status: 'BUSY' };
             const result = filterStations(stations, filters, userCenter);
             expect(result).toHaveLength(1);
             expect(result[0].name).toBe('Station B');
         });
 
         it('should filter by connector type', () => {
-            const filters = { q: '', connectorSet: new Set(['CCS']), minKW: 0, radiusKm: 1000 };
+            const filters: StationFilters = { ...all, connectorSet: new Set(['CCS2']) };
             const result = filterStations(stations, filters, userCenter);
              expect(result).toHaveLength(1);
             expect(result[0].name).toBe('Station B');
         });
 
         it('should filter by minKW', () => {
-            const filters = { q: '', connectorSet: new Set(), minKW: 40, radiusKm: 1000 };
+            const filters = { ...all, minKW: 40 };
             const result = filterStations(stations, filters, userCenter);
             expect(result).toHaveLength(1);
             expect(result[0].name).toBe('Station B');
         });
 
         it('should filter by radius/distance', () => {
-            const filters = { q: '', connectorSet: new Set(), minKW: 0, radiusKm: 5 }; // ~10km to 10.01,10.01 is about 1.5km
+            const filters = { ...all, radiusKm: 5 }; // ~10km to 10.01,10.01 is about 1.5km
             
             // Calc specific distance to be sure
             // A is at 0km. B is close. Far is far.
@@ -226,8 +243,7 @@ describe('distance utils', () => {
         });
 
         it('should sort charging stations first', () => {
-             const filters = { q: '', connectorSet: new Set(), minKW: 0, radiusKm: 1000 };
-             const result = filterStations(stations, filters, userCenter);
+             const result = filterStations(stations, all, userCenter);
              
              // Station B is charging here, likely should be first if logic puts charging first
              // Code: Number(Boolean(b.isChargingHere)) - Number(Boolean(a.isChargingHere));
@@ -273,20 +289,20 @@ describe('distance utils', () => {
         it('adds up free and total ports across connectors', () => {
             expect(
                 stationPorts([
-                    { type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 },
-                    { type: 'Type2', powerKW: 22, ports: 6, availablePorts: 5 },
+                    { ports: 4, availablePorts: 2 },
+                    { ports: 6, availablePorts: 5 },
                 ])
             ).toEqual({ free: 7, total: 10 });
         });
 
         it('never reports more free ports than the connector has', () => {
             expect(
-                stationPorts([{ type: 'CCS2', powerKW: 100, ports: 2, availablePorts: 9 }])
+                stationPorts([{ ports: 2, availablePorts: 9 }])
             ).toEqual({ free: 2, total: 2 });
         });
 
         it('survives missing numbers', () => {
-            expect(stationPorts([{ type: 'CCS2', powerKW: 100 } as any])).toEqual({
+            expect(stationPorts([{} as any])).toEqual({
                 free: 0,
                 total: 0,
             });

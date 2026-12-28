@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import StarRating from "../StarRating";
+import i18n from "../../i18n";
 
 describe("StarRating", () => {
   it("renders a MUI rating element", () => {
@@ -16,6 +17,12 @@ describe("StarRating", () => {
   it("renders 0.0 for a nullish value when showValue is set", () => {
     render(<StarRating value={null} showValue />);
     expect(screen.getByText("0.0")).toBeInTheDocument();
+  });
+
+  it("writes the average the way the person's language does", async () => {
+    await i18n.changeLanguage("id");
+    render(<StarRating value={4.5} showValue />);
+    expect(screen.getByText("4,5")).toBeInTheDocument();
   });
 
   it("shows the count in parentheses when provided", () => {

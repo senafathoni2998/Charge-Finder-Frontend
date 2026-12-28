@@ -12,6 +12,7 @@ const station: Station = {
     connectors: [{ type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 }],
     photos: [{ label: 'Front', gradient: 'linear-gradient(red, blue)' }],
     pricing: { currency: 'IDR', perKwh: 2466.78 },
+    amenities: [],
     lastUpdatedISO: '2025-01-24T10:00:00Z',
 };
 
@@ -63,7 +64,7 @@ describe('buildStationChanges', () => {
         });
     });
 
-    it('charges the fast price for ultra fast when only that one is emptied', () => {
+    it('forgets only the price that is emptied', () => {
         const pricing = { ...station.pricing, fastPerKwh: 3000, ultraFastPerKwh: 3500 };
         const now = { ...station, pricing };
         const values = buildEditStationDefaults(now);
@@ -72,7 +73,7 @@ describe('buildStationChanges', () => {
             currency: 'IDR',
             perKwh: 2466.78,
             fastPerKwh: 3000,
-            ultraFastPerKwh: 3000,
+            ultraFastPerKwh: null,
         });
     });
 });

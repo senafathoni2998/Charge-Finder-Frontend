@@ -244,13 +244,13 @@ export function useChargingSession({
 
   const stop = async (): Promise<Result> => {
     if (!stationId) return { ok: false };
-    let result = await cancelChargingSession({ stationId });
+    const result = await cancelChargingSession({ stationId });
     if (!result.ok) {
-      const fallback = await completeChargingSession({ stationId, cancel: true });
-      if (!fallback.ok) {
-        return { ok: false, error: result.error ?? fallback.error };
-      }
-      result = fallback;
+      // The answer may be all that got lost.
+      const known = await ask();
+      return known && sessionRef.current.status !== "charging"
+        ? { ok: true }
+        : { ok: false, error: result.error };
     }
     update(stopSession(sessionRef.current, result.ticket));
     void ask();

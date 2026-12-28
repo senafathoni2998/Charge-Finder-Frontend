@@ -5,11 +5,15 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { deleteUser, patchUser } from "../../../api/users";
 import { useAppSelector } from "../../../app/hooks";
-import { ConfirmDialog, LoadError, SectionCard } from "../../../components";
+import {
+  ConfirmDialog,
+  LoadError,
+  LongList,
+  SectionCard,
+} from "../../../components";
 import { UI } from "../../../theme/theme";
 import SearchField from "../../MainPage/components/SearchField";
 import type { AdminUser } from "../types";
-import LongList from "./LongList";
 import UserListItem, { type UserAction } from "./UserListItem";
 
 type UserManagementCardProps = {

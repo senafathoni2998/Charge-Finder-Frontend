@@ -5,6 +5,11 @@ import { apiRequest } from "./client";
 type FetchStationsResult = {
   ok: boolean;
   stations: Station[];
+  /**
+   * When the list was made, if it is an old one: the service worker (public/sw.js)
+   * answers with it while the server cannot be reached.
+   */
+  savedAt?: number;
   error?: string;
 };
 
@@ -51,7 +56,7 @@ export const fetchStations = async (
   const queryString = query.toString();
   const path = queryString ? `/stations?${queryString}` : `/stations`;
 
-  const res = await apiRequest<{ stations?: Station[] }>(path, {
+  const res = await apiRequest<{ stations?: Station[]; savedAt?: number }>(path, {
     method: "GET",
     signal,
     ...(fresh ? { cache: "no-store" } : {}),
@@ -61,7 +66,7 @@ export const fetchStations = async (
     return { ok: false, stations: [], error: res.error };
   }
   const stations = Array.isArray(res.data?.stations) ? res.data.stations : [];
-  return { ok: true, stations };
+  return { ok: true, stations, savedAt: res.data?.savedAt };
 };
 
 // Loads a single station by id.

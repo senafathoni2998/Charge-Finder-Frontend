@@ -77,7 +77,7 @@
   "offline": {
     "offline": "You're offline. Reconnect to load nearby stations.",
     "offlineCached": "You're offline — showing stations saved {{time}}.",
-    "cached": "Network unavailable — showing stations saved {{time}}."
+    "cached": "Could not load the latest stations. These were saved {{time}}."
   },
   "demoHint": "There are no real stations around you yet, so these are examples to try the app with."
 }

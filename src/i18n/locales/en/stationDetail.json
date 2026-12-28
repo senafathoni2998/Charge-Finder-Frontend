@@ -132,7 +132,7 @@
     "noConnector": "No connector here can deliver {{speed}} to this car. Buy a ticket for another speed.",
     "notify": "Tell me when the battery reaches {{percent}}%",
     "notifyOff": "Tell me before it's done",
-    "notifyHint": "You'll always hear when charging ends.",
+    "notifyHint": "You'll also hear when charging ends, as long as Charge Finder stays open in this browser.",
     "start": "Start charging",
     "starting": "Starting…",
     "plugIn": "Plug the connector in before you start.",

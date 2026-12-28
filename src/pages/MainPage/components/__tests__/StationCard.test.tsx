@@ -12,10 +12,13 @@ const mockStation: StationWithDistance = {
     status: 'AVAILABLE',
     isChargingHere: false,
     connectors: [
-        { type: 'CCS2', powerKW: 150 },
-        { type: 'Type2', powerKW: 22 },
-        { type: 'CHAdeMO', powerKW: 100 },
+        { type: 'CCS2', powerKW: 150, ports: 2, availablePorts: 1 },
+        { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
+        { type: 'CHAdeMO', powerKW: 100, ports: 2, availablePorts: 1 },
     ],
+    photos: [],
+    pricing: { currency: 'IDR', perKwh: 2500 },
+    amenities: [],
     distanceKm: 5.5,
     lastUpdatedISO: new Date().toISOString(),
 };
@@ -32,6 +35,18 @@ const renderCard = (
     );
 
 describe('StationCard', () => {
+    // The list can be 300 stations long, and all of their photos were fetched at once.
+    it('leaves its photo alone until it comes into view', () => {
+        const { container } = render(
+            <StationCard
+                s={{ ...mockStation, featuredImage: 'https://photos.test/1.jpg' }}
+                selectedId={null}
+                focusStation={vi.fn()}
+            />
+        );
+        expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
+    });
+
     it('should render station name', () => {
         const focusStation = vi.fn();
         render(<StationCard s={mockStation} selectedId={null} focusStation={focusStation} />);
@@ -140,16 +155,16 @@ describe('StationCard', () => {
         const stationWithManyConnectors: StationWithDistance = {
             ...mockStation,
             connectors: [
-                { type: 'CCS2', powerKW: 150 },
-                { type: 'Type2', powerKW: 22 },
-                { type: 'CHAdeMO', powerKW: 100 },
-                { type: 'CCS2', powerKW: 50 },
+                { type: 'CCS2', powerKW: 150, ports: 2, availablePorts: 1 },
+                { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
+                { type: 'CHAdeMO', powerKW: 100, ports: 2, availablePorts: 1 },
+                { type: 'CCS2', powerKW: 50, ports: 2, availablePorts: 1 },
             ],
         };
 
         render(<StationCard s={stationWithManyConnectors} selectedId={null} focusStation={focusStation} />);
 
-        const chips = screen.getAllByText(/kW/);
+        const chips = screen.getAllByText(/\dkW$/);
         expect(chips.length).toBe(3);
     });
 
@@ -169,7 +184,7 @@ describe('StationCard', () => {
 
         render(<StationCard s={stationWithNoConnectors} selectedId={null} focusStation={focusStation} />);
 
-        const chips = screen.queryByText(/kW/);
+        const chips = screen.queryByText(/\dkW$/);
         expect(chips).toBeNull();
     });
 

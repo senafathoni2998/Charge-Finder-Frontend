@@ -147,7 +147,7 @@ describe('PaymentDialog', () => {
 
     // Pressed away while it was being bought, nobody saw that it was refused.
     it('stays open until the purchase is through', async () => {
-        const { onClose } = setup({ onBuy: vi.fn(() => new Promise(() => {})) });
+        const { onClose } = setup({ onBuy: vi.fn(() => new Promise<never>(() => {})) });
         await screen.findByText(/97,200/);
         fireEvent.click(buyButton());
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });

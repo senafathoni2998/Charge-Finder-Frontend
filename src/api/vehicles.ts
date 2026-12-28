@@ -9,8 +9,6 @@ export const fetchMyVehicles = async (
     signal,
     fallbackError: i18n.t("vehicles.loadFailed", { ns: "api" }),
   });
-  // How the server says that there are none.
-  if (!res.ok && res.status === 404) return { ok: true, vehicles: [] };
   if (!res.ok) {
     return { ok: false, vehicles: [], error: res.error };
   }

@@ -16,7 +16,7 @@ export default function StationFacts({
   const { t } = useTranslation("mainPage");
   const { free, total } = stationPorts(station.connectors);
   const price = stationPrice(station.pricing);
-  const color = free > 0 ? "#2e7d32" : "#d32f2f";
+  const color = free > 0 ? "#2e7d32" : UI.danger;
 
   return (
     <>

@@ -98,7 +98,7 @@ describe('CheckInDialog', () => {
     });
 
     it('stays open until the report is sent', () => {
-        const { onClose } = setup({ onSubmit: vi.fn(() => new Promise(() => {})) });
+        const { onClose } = setup({ onSubmit: vi.fn(() => new Promise<never>(() => {})) });
         fireEvent.click(sendButton());
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(onClose).not.toHaveBeenCalled();

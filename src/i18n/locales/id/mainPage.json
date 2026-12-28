@@ -74,7 +74,7 @@
   "offline": {
     "offline": "Anda sedang offline. Sambungkan kembali untuk memuat stasiun terdekat.",
     "offlineCached": "Anda sedang offline — menampilkan stasiun yang disimpan {{time}}.",
-    "cached": "Jaringan tidak tersedia — menampilkan stasiun yang disimpan {{time}}."
+    "cached": "Stasiun terbaru belum bisa dimuat. Ini yang disimpan {{time}}."
   },
   "demoHint": "Belum ada stasiun asli di sekitar Anda, jadi kami tampilkan beberapa stasiun contoh untuk dicoba."
 }

@@ -17,6 +17,7 @@
     "retry": "Coba lagi",
     "submit": "Kirim"
   },
+  "showMore": "Tampilkan lebih banyak ({{left}} lagi)",
   "status": {
     "available": "Tersedia",
     "busy": "Sibuk",
@@ -25,6 +26,10 @@
   "session": {
     "expired": "Sesi Anda telah berakhir. Silakan masuk kembali.",
     "notKept": "Browser ini tidak menyimpan tanda masuk Anda. Izinkan cookie untuk situs ini, atau coba browser lain."
+  },
+  "update": {
+    "ready": "Versi baru sudah siap.",
+    "reload": "Muat ulang"
   },
   "geolocation": {
     "unsupported": "Browser ini tidak bisa membaca lokasi Anda.",

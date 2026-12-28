@@ -126,6 +126,8 @@ export default function AddCarFormCard({
               inputRef={batteryRef}
               {...batteryField}
               placeholder={t("form.battery.placeholder")}
+              error={!!errors.batteryCapacity}
+              helperText={tValidation(t, errors.batteryCapacity?.message)}
               fullWidth
               slotProps={{ htmlInput: { min: 0, step: 1 } }}
               sx={inputSx}

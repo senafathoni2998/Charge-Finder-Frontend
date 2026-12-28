@@ -1,19 +1,14 @@
 import { Outlet, useLocation, useNavigate, useNavigation } from "react-router";
 import {
-  Alert,
   AppBar,
   Box,
   Backdrop,
-  Button,
   Toolbar,
   Typography,
   IconButton,
-  Portal,
-  Snackbar,
   Tooltip,
   Stack,
 } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
 import PersonIcon from "@mui/icons-material/Person";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
@@ -23,7 +18,9 @@ import { UI } from "../theme/theme";
 import { useAppDispatch, useAppSelector } from "../app/hooks";
 import { InstallAppButton, LanguageSwitcher, SEO } from "../components";
 import { noticeSeen } from "../features/auth/authSlice";
+import { updateSeen, useAppUpdate } from "../hooks/useAppUpdate";
 import { useDetour } from "../hooks/useDetour";
+import Notice from "./Notice";
 import PageLoading from "./PageLoading";
 
 export default function RootLayout() {
@@ -34,6 +31,7 @@ export default function RootLayout() {
   const dispatch = useAppDispatch();
   const { t } = useTranslation(["nav", "common"]);
   const notice = useAppSelector((state) => state.auth.notice);
+  const isUpdateReady = useAppUpdate();
   const showBack = location.pathname !== "/";
   const isMapPage = location.pathname === "/";
   const showAdmin =
@@ -239,43 +237,25 @@ export default function RootLayout() {
         </Toolbar>
       </AppBar>
 
-      {/* The pages that need an account lead to signing in, which says it there.
-          Outside of the page, which an open dialog hides from screen readers. */}
-      <Portal>
-        <Snackbar
-          open={Boolean(notice)}
-          anchorOrigin={{ vertical: "top", horizontal: "center" }}
-          // Below the toolbar.
-          sx={{ top: { xs: 68, sm: 80 } }}
-        >
-          <Alert
-            severity="warning"
-            variant="filled"
-            sx={{ maxWidth: 460 }}
-            action={
-              <>
-                <Button
-                  color="inherit"
-                  size="small"
-                  onClick={() => detour("/login")}
-                >
-                  {t("signIn")}
-                </Button>
-                <IconButton
-                  color="inherit"
-                  size="small"
-                  aria-label={t("actions.close", { ns: "common" })}
-                  onClick={() => dispatch(noticeSeen())}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </>
-            }
-          >
-            {notice}
-          </Alert>
-        </Snackbar>
-      </Portal>
+      {/* The pages that need an account lead to signing in, which says it there. */}
+      <Notice
+        open={Boolean(notice)}
+        severity="warning"
+        action={t("signIn")}
+        onAction={() => detour("/login")}
+        onClose={() => dispatch(noticeSeen())}
+      >
+        {notice}
+      </Notice>
+      <Notice
+        open={isUpdateReady && !notice}
+        severity="info"
+        action={t("update.reload", { ns: "common" })}
+        onAction={() => navigate(0)}
+        onClose={updateSeen}
+      >
+        {t("update.ready", { ns: "common" })}
+      </Notice>
 
       {/* The app had no landmarks at all before this, so there was no way to jump
           past the chrome to the page itself. */}

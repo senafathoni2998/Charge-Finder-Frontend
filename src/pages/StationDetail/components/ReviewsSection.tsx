@@ -11,6 +11,7 @@ import {
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
+import { formatRating } from "../../../utils/rating";
 import { ConfirmDialog, SectionCard, StarRating } from "../../../components";
 import { useDetour } from "../../../hooks/useDetour";
 import type { StationReview } from "../../../models/model";
@@ -107,7 +108,7 @@ export default function ReviewsSection({
             >
               <Stack sx={{ alignItems: "center", minWidth: 96 }}>
                 <Typography sx={{ fontWeight: 950, fontSize: 40, color: UI.text, lineHeight: 1 }}>
-                  {average.toFixed(1)}
+                  {formatRating(average)}
                 </Typography>
                 <StarRating value={average} size="small" />
                 <Typography variant="caption" sx={{ color: UI.text3, mt: 0.5 }}>

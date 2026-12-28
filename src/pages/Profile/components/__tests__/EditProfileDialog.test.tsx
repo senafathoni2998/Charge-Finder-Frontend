@@ -141,21 +141,13 @@ describe("EditProfileDialog", () => {
     );
   });
 
-  // The server keeps the old one. It looked removed until the next time somebody signed in.
-  it("does not pretend that a region can be removed", async () => {
+  it("does not insist on a region", async () => {
     const props = renderDialog();
     fireEvent.change(screen.getByLabelText("Region"), { target: { value: " " } });
     fireEvent.click(screen.getByText("Save changes"));
-    expect(
-      await screen.findByText("A region can be changed, but not removed."),
-    ).toBeInTheDocument();
-    expect(props.onSubmit).not.toHaveBeenCalled();
-  });
-
-  it("does not ask for a region that was never given", async () => {
-    const props = renderDialog({ initialRegion: "" });
-    fireEvent.click(screen.getByText("Save changes"));
-    await waitFor(() => expect(props.onSubmit).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(props.onSubmit).toHaveBeenCalledWith({ name: "Jane Doe", region: "" }, null),
+    );
   });
 
   it("blocks submit + shows an error when the name is empty", async () => {

@@ -4,7 +4,7 @@ import i18n from "../../i18n";
 export type ProfileRequestResult = { ok: true } | { ok: false; error: string };
 
 /**
- * Updates the profile (name/region/optional image). Field validation (name
+ * Updates the profile. The server keeps a region that is left out. Field validation (name
  * required) is handled by the form via zodResolver(editProfileFormSchema), and
  * PhotoPicker hands over an image the server accepts.
  */
@@ -16,7 +16,7 @@ export async function updateProfileRequest({
 }: {
   userId: string;
   name: string;
-  region: string;
+  region?: string;
   image: File | null;
 }): Promise<ProfileRequestResult> {
   if (!userId) {
@@ -26,7 +26,7 @@ export async function updateProfileRequest({
   const payload = new FormData();
   payload.append("userId", userId);
   payload.append("name", name);
-  if (region) payload.append("region", region);
+  if (region !== undefined) payload.append("region", region);
   if (image) payload.append("image", image);
 
   const result = await apiRequest("/profile/update-profile", {

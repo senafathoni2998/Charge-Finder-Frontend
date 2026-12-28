@@ -1,7 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { ConnectorType } from "../../models/model";
 
-type AuthState = {
+export type AuthState = {
   isAuthenticated: boolean;
   email: string | null;
   userId: string | null;

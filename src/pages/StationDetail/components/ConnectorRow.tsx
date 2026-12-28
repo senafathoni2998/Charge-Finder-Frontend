@@ -5,9 +5,9 @@ import type { Connector } from "../../../models/model";
 import { UI } from "../../../theme/theme";
 import { stationPorts } from "../../../utils/distance";
 
-// Availability accent colors (kept local — the theme has no semantic tokens).
+// Availability accent colors.
 const FREE_COLOR = "#2e7d32";
-const FULL_COLOR = "#d32f2f";
+const FULL_COLOR = UI.danger;
 
 type ConnectorRowProps = {
   c: Connector;

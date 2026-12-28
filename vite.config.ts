@@ -1,10 +1,26 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
+/** Gives every build a public/sw.js of its own, so that browsers notice a new version. */
+const versionServiceWorker = (): Plugin => ({
+  name: "version-service-worker",
+  apply: "build",
+  writeBundle({ dir }) {
+    const file = path.join(dir!, "sw.js");
+    const source = readFileSync(file, "utf8");
+    if (!source.includes("__BUILD__")) {
+      throw new Error("public/sw.js has no __BUILD__ to put the version in");
+    }
+    writeFileSync(file, source.replace("__BUILD__", new Date().toISOString()));
+  },
+});
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), versionServiceWorker()],
   server: {
     port: 3000,
   },

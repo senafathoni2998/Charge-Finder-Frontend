@@ -47,7 +47,9 @@ export default function ProfilePage() {
     setError(null);
     const result = await updateProfileRequest({
       userId: userId || "",
-      ...values,
+      name: values.name,
+      // Only when somebody changed it: this browser can remember an older one.
+      ...(values.region !== (region?.trim() ?? "") && { region: values.region }),
       image,
     });
     if (!result.ok) return setError(result.error);

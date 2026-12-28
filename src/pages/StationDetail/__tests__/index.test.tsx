@@ -268,8 +268,8 @@ describe('StationDetailPage', () => {
             store.dispatch(sessionEnded('Your session has expired.'));
         });
         await settle();
-        expect(shareDialog).toBeInTheDocument();
-        expect(screen.getByRole('dialog')).toBe(shareDialog);
+        // One that is closing stays on the page for a moment, but fades from the start.
+        expect(shareDialog).toBeVisible();
     });
 
     it('tells the driver when charging finishes while they look at something else', async () => {

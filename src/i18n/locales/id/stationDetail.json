@@ -132,7 +132,7 @@
     "noConnector": "Tidak ada konektor di sini yang bisa memberi kecepatan {{speed}} untuk mobil ini. Beli tiket dengan kecepatan lain.",
     "notify": "Kabari saya saat baterai mencapai {{percent}}%",
     "notifyOff": "Kabari saya sebelum selesai",
-    "notifyHint": "Anda selalu dikabari saat pengisian selesai.",
+    "notifyHint": "Anda juga dikabari saat pengisian selesai, selama Charge Finder tetap terbuka di browser ini.",
     "start": "Mulai mengisi daya",
     "starting": "Memulai…",
     "plugIn": "Colokkan konektornya dulu sebelum mulai.",

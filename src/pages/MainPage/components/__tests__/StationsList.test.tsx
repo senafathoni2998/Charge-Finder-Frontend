@@ -12,7 +12,10 @@ const mockStations: StationWithDistance[] = [
         lng: -74.006,
         status: 'AVAILABLE',
         isChargingHere: false,
-        connectors: [{ type: 'CCS2', powerKW: 150 }],
+        connectors: [{ type: 'CCS2', powerKW: 150, ports: 2, availablePorts: 1 }],
+        photos: [],
+        pricing: { currency: 'IDR', perKwh: 2500 },
+        amenities: [],
         distanceKm: 5.5,
         lastUpdatedISO: new Date().toISOString(),
     },
@@ -24,7 +27,10 @@ const mockStations: StationWithDistance[] = [
         lng: -74.016,
         status: 'BUSY',
         isChargingHere: false,
-        connectors: [{ type: 'Type2', powerKW: 22 }],
+        connectors: [{ type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 }],
+        photos: [],
+        pricing: { currency: 'IDR', perKwh: 2500 },
+        amenities: [],
         distanceKm: 3.2,
         lastUpdatedISO: new Date().toISOString(),
     },
@@ -213,6 +219,23 @@ describe('StationsList', () => {
 
         const focusButtons = getAllByText('Focus');
         expect(focusButtons.length).toBe(2);
+    });
+
+    // With 300 stations nearby, opening the list froze a slow phone for five seconds.
+    it('starts with twenty stations and shows more when asked', () => {
+        const many = Array.from({ length: 45 }, (_, i) => ({ ...mockStations[0], id: `s${i}` }));
+        render(<StationsList stations={many} selectedId={null} onFocusStation={vi.fn()} />);
+        expect(screen.getByText('45')).toBeInTheDocument();
+        expect(screen.getAllByRole('listitem')).toHaveLength(20);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show more (25 left)' }));
+        expect(screen.getAllByRole('listitem')).toHaveLength(40);
+        expect(screen.getAllByRole('listitem')[20]).toHaveFocus();
+        fireEvent.click(screen.getByRole('button', { name: 'Show more (5 left)' }));
+        expect(screen.getAllByRole('listitem')).toHaveLength(45);
+        expect(screen.queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
+        // The button took the focus with it, so a keyboard started again at the top.
+        expect(screen.getAllByRole('listitem')[40]).toHaveFocus();
     });
 
     // Every pan of the map starts a new request. Swapping the whole list for grey

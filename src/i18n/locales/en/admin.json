@@ -12,7 +12,6 @@
     "suspended": "{{count}} suspended",
     "admins": "Admins"
   },
-  "showMore": "Show more ({{left}} left)",
   "actionsFor": "Actions for {{name}}",
   "stationCard": {
     "title": "Stations",

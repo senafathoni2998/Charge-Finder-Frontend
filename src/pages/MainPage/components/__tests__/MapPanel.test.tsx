@@ -17,6 +17,9 @@ const mockStations: StationWithDistance[] = [
         status: 'AVAILABLE',
         isChargingHere: false,
         connectors: [{ type: 'CCS2', powerKW: 150, ports: 1, availablePorts: 1 }],
+        photos: [],
+        pricing: { currency: 'IDR', perKwh: 2500 },
+        amenities: [],
         distanceKm: 5.5,
         lastUpdatedISO: new Date().toISOString(),
     },
@@ -87,6 +90,7 @@ describe('MapPanel', () => {
         fitToken: 0,
         focusUserToken: 0,
         onInteract: vi.fn(),
+        onViewportChange: vi.fn(),
         ...overrides,
     });
 

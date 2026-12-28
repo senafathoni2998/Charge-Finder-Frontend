@@ -33,6 +33,9 @@ describe('tValidation', () => {
     expect(tValidation(t, 'Passwords do not match.')).toBe(
       'Kata sandi tidak cocok.',
     );
+    expect(tValidation(t, 'Enter 0 to 1,000 kWh, or leave it empty.')).toBe(
+      'Isi 0 sampai 1.000 kWh, atau kosongkan.',
+    );
   });
 
   it('passes unknown messages through unchanged', () => {

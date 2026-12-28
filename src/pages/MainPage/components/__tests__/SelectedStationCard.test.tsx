@@ -12,9 +12,12 @@ const mockStation: StationWithDistance = {
     status: 'AVAILABLE',
     isChargingHere: false,
     connectors: [
-        { type: 'CCS2', powerKW: 150 },
-        { type: 'Type2', powerKW: 22 },
+        { type: 'CCS2', powerKW: 150, ports: 2, availablePorts: 1 },
+        { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
     ],
+    photos: [],
+    pricing: { currency: 'IDR', perKwh: 2500 },
+    amenities: [],
     distanceKm: 5.5,
     lastUpdatedISO: new Date().toISOString(),
 };

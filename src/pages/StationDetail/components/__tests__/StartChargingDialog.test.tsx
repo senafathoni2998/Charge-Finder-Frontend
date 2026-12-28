@@ -53,7 +53,7 @@ describe('StartChargingDialog', () => {
     });
 
     it('stays open until charging has started', () => {
-        const { onClose } = setup({ onStart: vi.fn(() => new Promise(() => {})) });
+        const { onClose } = setup({ onStart: vi.fn(() => new Promise<never>(() => {})) });
         fireEvent.click(startButton());
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         expect(onClose).not.toHaveBeenCalled();

@@ -7,7 +7,8 @@ import FiltersPanel, {
     type FiltersPanelValues,
 } from '../FiltersPanel';
 import type { StationWithDistance, FilterStatus } from '../../types';
-import type { UserCar } from '../../../features/auth/authSlice';
+import type { UserCar } from '../../../../features/auth/authSlice';
+import type { ConnectorType } from '../../../../models/model';
 
 const mockStations: StationWithDistance[] = [
     {
@@ -19,6 +20,9 @@ const mockStations: StationWithDistance[] = [
         status: 'AVAILABLE',
         isChargingHere: false,
         connectors: [{ type: 'CCS2', powerKW: 150, ports: 1, availablePorts: 1 }],
+        photos: [],
+        pricing: { currency: 'IDR', perKwh: 2500 },
+        amenities: [],
         distanceKm: 5.5,
         lastUpdatedISO: new Date().toISOString(),
     },
@@ -46,7 +50,7 @@ describe('FiltersPanel', () => {
     const createFilterValues = (overrides?: Partial<FiltersPanelValues>): FiltersPanelValues => ({
         query: '',
         status: '' as FilterStatus,
-        connectorSet: new Set<string>(),
+        connectorSet: new Set<ConnectorType>(),
         minKW: 0,
         radiusKm: 5,
         useCarFilter: false,

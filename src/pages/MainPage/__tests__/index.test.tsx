@@ -89,13 +89,6 @@ function createTestStore() {
         reducer: {
             auth: authReducer,
         },
-        preloadedState: {
-            auth: {
-                isAuthenticated: false,
-                cars: [],
-                activeCarId: null,
-            },
-        },
     });
 }
 

@@ -12,7 +12,6 @@
     "suspended": "{{count}} ditangguhkan",
     "admins": "Admin"
   },
-  "showMore": "Tampilkan lebih banyak ({{left}} lagi)",
   "actionsFor": "Tindakan untuk {{name}}",
   "stationCard": {
     "title": "Stasiun",

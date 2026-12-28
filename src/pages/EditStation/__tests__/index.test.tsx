@@ -162,6 +162,22 @@ describe('EditStationPage', () => {
     });
 
     // A guess would be stored as the truth.
+    // One of the four was taken, so the two new ones counted as taken as well. They stayed
+    // that way: nothing ever adds a free port by itself.
+    it('counts ports that are added as free', async () => {
+        await show();
+        type('Ports', '6');
+        expect(field('Free ports')).toHaveValue(5);
+        await save();
+        expect(sent().connectors[0]).toMatchObject({ ports: 6, availablePorts: 5 });
+    });
+
+    it('counts ports that are taken away as free ones first', async () => {
+        await show();
+        for (const ports of ['', '1', '2']) type('Ports', ports);
+        expect(field('Free ports')).toHaveValue(1);
+    });
+
     it('does not save the connectors without knowing how many are free', async () => {
         await show();
         fetchStationAvailability.mockResolvedValue({
@@ -198,9 +214,8 @@ describe('EditStationPage', () => {
                 perKwh: 2600,
                 perMinute: null,
                 parkingFee: '',
-                // The server cannot forget these two. This is what it charges without them.
-                fastPerKwh: 2600,
-                ultraFastPerKwh: 2600,
+                fastPerKwh: null,
+                ultraFastPerKwh: null,
             },
         });
     });
@@ -215,7 +230,7 @@ describe('EditStationPage', () => {
         type('Price per kWh', '2.800');
         await save();
         expect(sent()).toEqual({
-            pricing: { currency: 'IDR', perKwh: 2800, fastPerKwh: 2800, ultraFastPerKwh: 2800 },
+            pricing: { currency: 'IDR', perKwh: 2800, fastPerKwh: null, ultraFastPerKwh: null },
         });
     });
 

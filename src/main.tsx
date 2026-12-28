@@ -10,6 +10,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Analytics } from "@vercel/analytics/react";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/muiTheme";
+import { updateReady } from "./hooks/useAppUpdate";
 import { registerServiceWorker } from "./utils/registerServiceWorker";
 import { watchSession } from "./utils/session";
 
@@ -28,4 +29,4 @@ createRoot(document.getElementById("root")!).render(
 );
 
 // Enable installability + offline support in production builds. No-ops in dev.
-registerServiceWorker();
+registerServiceWorker({ onUpdate: updateReady });

@@ -1,6 +1,7 @@
 import { Box, Button, Chip, Skeleton, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { LongList } from "../../../components";
 import { UI } from "../../../theme/theme";
 import StationCard from "./StationCard";
 import type { StationsState, StationWithDistance } from "../types";
@@ -122,17 +123,15 @@ export default function StationsList({
               // Real list semantics: a screen reader announces "list, 12 items"
               // and lets the user jump between them. A pile of sibling divs gives
               // no sense of how many results there are or where you are in them.
-              <Stack component="ul" spacing={1.2} sx={{ listStyle: "none", m: 0, p: 0 }}>
-                {stations.map((station) => (
-                  <Box component="li" key={station.id}>
-                    <StationCard
-                      s={station}
-                      selectedId={selectedId}
-                      focusStation={onFocusStation}
-                    />
-                  </Box>
-                ))}
-              </Stack>
+              <LongList items={stations} first={20} rowSx={{ "& + &": { mt: 1.2 } }}>
+                {(station) => (
+                  <StationCard
+                    s={station}
+                    selectedId={selectedId}
+                    focusStation={onFocusStation}
+                  />
+                )}
+              </LongList>
             ) : null}
             {!stations.length ? (
               <StatePanel>

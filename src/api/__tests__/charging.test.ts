@@ -125,20 +125,6 @@ describe('charging API', () => {
       const result = await completeChargingSession({ stationId });
       expect(result).toEqual({ ok: true, ticket: mockTicket });
     });
-
-    it('should handle cancel inside complete', async () => {
-        const mockTicket = { id: 'ticket-1', status: 'cancelled' };
-        (global.fetch as any).mockResolvedValue({
-            ok: true,
-            json: async () => ({ cancelledTicket: mockTicket }),
-        });
-
-        const result = await completeChargingSession({ stationId, cancel: true });
-        expect(result).toEqual({ ok: true, ticket: mockTicket });
-        expect(fetch).toHaveBeenCalledWith(`${baseUrl}/stations/complete-charging`, expect.objectContaining({
-             body: JSON.stringify({ stationId, cancel: true }),
-        }));
-    });
   });
 
   describe('cancelChargingSession', () => {

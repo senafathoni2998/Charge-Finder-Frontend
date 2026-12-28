@@ -1,5 +1,6 @@
 import { Rating, Stack, Typography } from "@mui/material";
 import { UI } from "../theme/theme";
+import { formatRating } from "../utils/rating";
 
 type StarRatingProps = {
   /** Average rating (0–5). Nullish renders as 0 (empty stars). */
@@ -35,7 +36,7 @@ export default function StarRating({
           variant="body2"
           sx={{ fontWeight: 800, color: UI.text, ml: 0.25 }}
         >
-          {safeValue.toFixed(1)}
+          {formatRating(safeValue)}
         </Typography>
       ) : null}
       {typeof count === "number" ? (

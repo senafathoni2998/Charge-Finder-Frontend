@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { createBrowserRouter } from "react-router";
-import PageLoading from "../layout/PageLoading";
 import RootLayout from "../layout/RootLayout";
 import RouteError from "../pages/RouteError";
 import { RedirectIfAuth, RequireAdmin, RequireAuth } from "./guards";
@@ -8,11 +7,14 @@ import { lazyPage } from "./lazyPage";
 
 const routeErrorElement = createElement(RouteError);
 
+/** Until the first page is there, index.html shows the logo. */
+const NothingYet = () => null;
+
 const router = createBrowserRouter([
   {
     path: "/",
     Component: RootLayout,
-    HydrateFallback: PageLoading,
+    HydrateFallback: NothingYet,
     children: [
       {
         index: true,
@@ -90,7 +92,7 @@ const router = createBrowserRouter([
   {
     path: "/login",
     Component: RedirectIfAuth,
-    HydrateFallback: PageLoading,
+    HydrateFallback: NothingYet,
     children: [
       {
         index: true,
@@ -102,7 +104,7 @@ const router = createBrowserRouter([
   {
     path: "/signup",
     Component: RedirectIfAuth,
-    HydrateFallback: PageLoading,
+    HydrateFallback: NothingYet,
     children: [
       {
         index: true,

@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reverseGeocode, searchPlaces } from "../../../api/geocode";
 import { fetchMyTrips, planTrip, saveTrip } from "../../../api/trips";
-import authReducer from "../../../features/auth/authSlice";
+import authReducer, { type AuthState } from "../../../features/auth/authSlice";
 import TripPlannerPage from "../index";
 
 vi.mock("../../../api/geocode", () => ({ reverseGeocode: vi.fn(), searchPlaces: vi.fn() }));
@@ -55,8 +55,13 @@ const show = async () => {
   const store = configureStore({
     reducer: { auth: authReducer },
     preloadedState: {
-      auth: { ...authReducer(undefined, { type: "init" }), isAuthenticated: true, cars: [CAR], activeCarId: "c1" },
-    } as any,
+      auth: {
+        ...authReducer(undefined, { type: "init" }),
+        isAuthenticated: true,
+        cars: [CAR],
+        activeCarId: "c1",
+      } as AuthState,
+    },
   });
   render(
     <Provider store={store}>

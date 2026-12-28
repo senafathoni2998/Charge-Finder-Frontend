@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { signupRequest } from '../signupRoute';
-import * as signupStorage from '../signupStorage';
+import * as loginStorage from '../../Login/loginStorage';
 import store from '../../../app/store';
 
 vi.mock('../../../app/store', () => ({
@@ -13,8 +13,8 @@ vi.mock('../../../features/auth/authSlice', () => ({
     login: vi.fn(() => ({ type: 'login/test' })),
 }));
 
-vi.mock('../signupStorage', () => ({
-    persistSignupSession: vi.fn(),
+vi.mock('../../Login/loginStorage', () => ({
+    persistLoginSession: vi.fn(),
 }));
 
 const baseArgs = {
@@ -32,7 +32,7 @@ const baseArgs = {
 describe('signupRequest', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
     });
 
     // Signing in went round in circles: the app opened, asked who was there, heard
@@ -53,12 +53,12 @@ describe('signupRequest', () => {
             'https://api.test.com/auth/session',
             expect.objectContaining({ credentials: 'include', cache: 'no-store' })
         );
-        expect(signupStorage.persistSignupSession).not.toHaveBeenCalled();
+        expect(loginStorage.persistLoginSession).not.toHaveBeenCalled();
         expect(store.dispatch).not.toHaveBeenCalled();
     });
 
     it('returns an error when the backend URL is not configured', async () => {
-        import.meta.env.VITE_APP_BACKEND_URL = '';
+        vi.stubEnv('VITE_APP_BACKEND_URL', '');
         const result = await signupRequest(baseArgs);
         expect(result).toEqual({ ok: false, error: 'Backend URL is not configured.' });
     });
@@ -90,7 +90,7 @@ describe('signupRequest', () => {
                 credentials: 'include',
             })
         );
-        expect(signupStorage.persistSignupSession).toHaveBeenCalled();
+        expect(loginStorage.persistLoginSession).toHaveBeenCalled();
         expect(result).toEqual({ ok: true });
     });
 
@@ -110,7 +110,7 @@ describe('signupRequest', () => {
         const [, options] = (fetch as any).mock.calls[0];
         expect(options.body).toBeInstanceOf(FormData);
         expect(options.headers).not.toHaveProperty('Content-Type');
-        expect(signupStorage.persistSignupSession).toHaveBeenCalled();
+        expect(loginStorage.persistLoginSession).toHaveBeenCalled();
         expect(result).toEqual({ ok: true });
     });
 

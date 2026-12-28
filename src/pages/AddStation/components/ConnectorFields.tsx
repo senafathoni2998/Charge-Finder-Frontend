@@ -39,9 +39,9 @@ export default function ConnectorFields({
     control,
     name: [`${name}.ports`, `${name}.availablePorts`],
   });
-  // Every port counts as free until somebody says otherwise. The number of ports itself
-  // does not tell: it is 1 for a moment on the way to 12.
-  const [allFree, setAllFree] = useState(free === ports);
+  // How many ports are not free. The number of free ports follows from it, until somebody
+  // types that number themselves: then it is null.
+  const [taken, setTaken] = useState<number | null>(Number(ports) - Number(free));
   const title = t("connectors.item", { number: index + 1 });
 
   const number = (
@@ -126,9 +126,9 @@ export default function ConnectorFields({
           register(`${name}.ports`, {
             deps: `${name}.availablePorts`,
             onChange: (event) => {
-              if (allFree) {
-                setValue(`${name}.availablePorts`, event.target.value);
-              }
+              if (taken === null) return;
+              const left = Math.max(0, Number(event.target.value) - taken);
+              setValue(`${name}.availablePorts`, String(left));
             },
           }),
         )}
@@ -136,7 +136,7 @@ export default function ConnectorFields({
           "availablePorts",
           t("fields.availablePorts"),
           register(`${name}.availablePorts`, {
-            onChange: (event) => setAllFree(event.target.value === ports),
+            onChange: (event) => setTaken(event.target.value === ports ? 0 : null),
           }),
         )}
       </Box>

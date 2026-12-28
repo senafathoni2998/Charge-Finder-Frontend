@@ -114,7 +114,7 @@ export default function TripPlanResult({
         {plan.feasible ? (
           <CheckCircleRoundedIcon sx={{ color: "#2e7d32" }} />
         ) : (
-          <ErrorRoundedIcon sx={{ color: "#d32f2f" }} />
+          <ErrorRoundedIcon sx={{ color: UI.danger }} />
         )}
         <Box>
           <Typography component="h2" sx={{ fontWeight: 900, color: UI.text }}>

@@ -7,7 +7,7 @@ import { UI } from "./theme";
  * particular to them.
  */
 export const muiTheme = createTheme({
-  palette: { primary: { main: UI.brand }, error: { main: "#C62828" } },
+  palette: { primary: { main: UI.brand }, error: { main: UI.danger } },
   typography: { button: { textTransform: "none" } },
   components: {
     MuiButton: {

@@ -10,7 +10,6 @@ type ChargingRequestParams = {
   batteryPercent?: number | null;
   /** Optional "notify me at this battery %" threshold (1–99); null/omitted = off. */
   notifyAtPercent?: number | null;
-  cancel?: boolean;
   signal?: AbortSignal;
 };
 
@@ -105,18 +104,15 @@ export const updateChargingProgress = async ({
 // Completes the charging session and clears the active ticket.
 export const completeChargingSession = async ({
   stationId,
-  cancel,
   signal,
 }: ChargingRequestParams): Promise<ChargingRequestResult> => {
   if (!stationId) {
     return { ok: false, error: i18n.t("stations.missing", { ns: "api" }) };
   }
 
-  const payload = cancel ? { stationId, cancel: true } : { stationId };
-
   const res = await apiRequest<TicketResponse>("/stations/complete-charging", {
     method: "POST",
-    body: payload,
+    body: { stationId },
     signal,
     fallbackError: i18n.t("charging.completeFailed", { ns: "api" }),
   });
@@ -125,11 +121,7 @@ export const completeChargingSession = async ({
   }
   return {
     ok: true,
-    ticket:
-      res.data?.completedTicket ??
-      res.data?.cancelledTicket ??
-      res.data?.ticket ??
-      null,
+    ticket: res.data?.completedTicket ?? res.data?.ticket ?? null,
   };
 };
 
