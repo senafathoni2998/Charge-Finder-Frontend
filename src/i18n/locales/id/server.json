@@ -134,6 +134,7 @@
   "Creating station failed, please try again.": "Stasiun gagal dibuat. Coba lagi.",
   "Creating user failed, please try again.": "Pengguna gagal dibuat. Coba lagi.",
   "Deleting station failed, please try again.": "Stasiun gagal dihapus. Coba lagi.",
+  "Somebody is charging at this station. Take it offline, and delete it when they are done.": "Ada yang sedang mengisi daya di stasiun ini. Ubah statusnya menjadi Nonaktif, lalu hapus setelah selesai.",
   "There is a station with this name at this address already.": "Sudah ada stasiun dengan nama dan alamat itu.",
   "Deleting user failed, please try again.": "Pengguna gagal dihapus. Coba lagi.",
   "Fetching users failed, please try again.": "Daftar pengguna gagal dimuat. Coba lagi.",

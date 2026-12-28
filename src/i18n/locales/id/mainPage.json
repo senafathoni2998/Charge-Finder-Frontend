@@ -48,6 +48,7 @@
     "within_other": "{{count}} stasiun dalam {{radius}} km",
     "nearestFree": "Kosong terdekat: {{name}}",
     "noneFree": "Belum ada yang kosong saat ini",
+    "freeUnreliable": "Yang kosong dilaporkan bermasalah",
     "openList": "Daftar",
     "widen": "Cari sampai {{radius}} km",
     "nearestFreeAt": "Kosong terdekat {{distance}}: {{name}}"

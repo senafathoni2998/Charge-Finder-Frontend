@@ -39,6 +39,7 @@
     "leave": "Leave with {{percent}}%",
     "stop": "After {{distance}}, arrive with {{arrive}}%, charge to {{leave}}%",
     "arrive": "After {{distance}}, arrive with {{percent}}%",
+    "unreliableStop": "Drivers say you may not be able to charge here, but there is no better route.",
     "station": "Charging station",
     "name": "Trip name (optional)",
     "save": "Save trip",

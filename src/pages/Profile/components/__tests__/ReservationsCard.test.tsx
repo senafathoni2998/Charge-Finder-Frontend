@@ -101,6 +101,28 @@ describe('ReservationsCard', () => {
         expect(within(over).queryByText(/offline/)).not.toBeInTheDocument();
     });
 
+    // Cancelled or not, somebody may still be counting on it.
+    it('keeps one in sight when its station was removed, until its time is over', async () => {
+        const gone = (one: Reservation, name?: string) => ({ ...one, station: name ? { id: null, name } : null });
+        await show([gone(cancelled, 'Tebet Eco'), gone(later), gone(passed, 'Blok M')]);
+        const [told, untold] = screen.getAllByRole('listitem');
+        for (const row of [told, untold]) {
+            expect(
+                within(row).getByText('This station was removed from the app, so this reservation no longer counts.')
+            ).toBeInTheDocument();
+        }
+        expect(within(told).getByText('Tebet Eco')).toBeInTheDocument();
+        expect(within(told).getByText('Cancelled')).toBeInTheDocument();
+        expect(within(told).queryByRole('button')).not.toBeInTheDocument();
+        // Removed before that cancelled anything, so it still takes up the hour.
+        expect(within(untold).getByRole('button', { name: 'Cancel reservation' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show 1 earlier' }));
+        const [, , over] = screen.getAllByRole('listitem');
+        expect(over).toHaveTextContent('Blok M');
+        expect(within(over).queryByText(/removed/)).not.toBeInTheDocument();
+    });
+
     it('keeps past ones out of the way until asked', async () => {
         await show([build(), passed, cancelled]);
         expect(screen.queryByText('Blok M')).not.toBeInTheDocument();

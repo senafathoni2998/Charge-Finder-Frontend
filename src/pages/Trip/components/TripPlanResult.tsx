@@ -14,11 +14,12 @@ import ErrorRoundedIcon from "@mui/icons-material/ErrorRounded";
 import { useTranslation } from "react-i18next";
 import { serverMessage } from "../../../api/messages";
 import type { TripPlan, TripPoint } from "../../../api/trips";
-import { StationLink } from "../../../components";
+import { StationLink, TrustBadge } from "../../../components";
 import { CARD_SX, UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
 import type { SaveState } from "../hooks/useTripPlanner";
 import { pointLabel } from "../../../utils/places";
+import { isUnreliable } from "../../../utils/trust";
 import { TRIP_COLORS } from "../colors";
 
 type TripPlanResultProps = {
@@ -166,6 +167,14 @@ export default function TripPlanResult({
                 <Detail>
                   {stop.connectorType}, {stop.powerKW} kW
                 </Detail>
+                <TrustBadge
+                  score={stop.station.trustScore}
+                  sampleCount={stop.station.trustSampleCount}
+                  broken={stop.station.reportedBroken}
+                />
+                {isUnreliable(stop.station) ? (
+                  <Detail>{t("result.unreliableStop")}</Detail>
+                ) : null}
               </Step>
             ))}
             <Step pin="B" color={TRIP_COLORS.destination}>

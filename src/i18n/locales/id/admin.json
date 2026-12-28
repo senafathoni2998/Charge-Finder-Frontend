@@ -55,7 +55,7 @@
   },
   "deleteStation": {
     "title": "Hapus {{name}}?",
-    "message": "Stasiun ini hilang dari peta untuk semua orang. Tindakan ini tidak bisa dibatalkan."
+    "message": "Stasiun ini hilang dari peta untuk semua orang. Reservasi yang belum lewat dibatalkan, dan tiket yang belum dipakai tidak bisa dipakai lagi. Tindakan ini tidak bisa dibatalkan. Kalau hanya tutup sementara, ubah statusnya menjadi Nonaktif."
   },
   "userCard": {
     "title": "Pengguna",

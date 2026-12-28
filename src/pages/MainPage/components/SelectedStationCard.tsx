@@ -10,6 +10,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import DirectionsIcon from "@mui/icons-material/Directions";
 import { useTranslation } from "react-i18next";
+import { TrustBadge } from "../../../components";
 import { UI } from "../../../theme/theme";
 import ConnectorChip from "./ConnectorChip";
 import StationFacts from "./StationFacts";
@@ -87,6 +88,11 @@ export default function SelectedStationCard({
                 powerKW={connector.powerKW}
               />
             ))}
+            <TrustBadge
+              score={station.trustScore}
+              sampleCount={station.trustSampleCount}
+              broken={station.reportedBroken}
+            />
           </Stack>
 
           <StationFootnote station={station} />

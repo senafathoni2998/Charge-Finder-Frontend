@@ -2,7 +2,7 @@ import type { UserCar } from "../../features/auth/authSlice";
 import type { ConnectorType, Station } from "../../models/model";
 import { isCarCharging } from "../../utils/cars";
 import { haversineKm, stationPorts } from "../../utils/distance";
-import { trustLevel } from "../../utils/trust";
+import { isUnreliable, trustLevel } from "../../utils/trust";
 import { isDemoStation } from "./utils";
 
 // A road is this much longer than the straight line. The same as ROAD_FACTOR in
@@ -91,9 +91,7 @@ export const findReachable = (
     }))
     .sort((a, b) => a.roadKm - b.roadKm);
 
-  const trust = ({ station }: Reachable) => trustLevel(station.trustScore);
-  const isBroken = (item: Reachable) =>
-    Boolean(item.station.reportedBroken) || trust(item) === "poor";
+  const isBroken = (item: Reachable) => isUnreliable(item.station);
   const isUsable = (item: Reachable) => item.free && !isBroken(item);
 
   const within = candidates.filter(
@@ -102,7 +100,9 @@ export const findReachable = (
   const pool = within.length ? within : candidates;
   const nearest = pool.find(isUsable) ?? null;
   const proven =
-    within.find((item) => isUsable(item) && trust(item) === "good") ?? null;
+    within.find(
+      (item) => isUsable(item) && trustLevel(item.station.trustScore) === "good",
+    ) ?? null;
   // Sorting keeps the order by distance among equals.
   const rank = (item: Reachable) =>
     isUsable(item) ? 0 : isBroken(item) ? 2 : 1;

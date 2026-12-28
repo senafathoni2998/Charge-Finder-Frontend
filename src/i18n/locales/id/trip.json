@@ -38,6 +38,7 @@
     "leave": "Berangkat dengan {{percent}}%",
     "stop": "Setelah {{distance}}, tiba dengan {{arrive}}%, isi hingga {{leave}}%",
     "arrive": "Setelah {{distance}}, tiba dengan {{percent}}%",
+    "unreliableStop": "Menurut pengendara, di sini belum tentu bisa mengisi daya, tapi tidak ada rute yang lebih baik.",
     "station": "Stasiun pengisian",
     "name": "Nama perjalanan (opsional)",
     "save": "Simpan perjalanan",

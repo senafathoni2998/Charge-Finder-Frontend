@@ -1,4 +1,4 @@
-import type { ConnectorType } from "../models/model";
+import type { ConnectorType, Station } from "../models/model";
 import i18n from "../i18n";
 import { apiRequest } from "./client";
 
@@ -7,7 +7,13 @@ import { apiRequest } from "./client";
 export type TripPoint = { lat: number; lng: number; label?: string };
 
 export type PlanStop = {
-  station: { id: string; name?: string; address?: string; lat: number; lng: number };
+  station: {
+    id: string;
+    name?: string;
+    address?: string;
+    lat: number;
+    lng: number;
+  } & Pick<Station, "trustScore" | "trustSampleCount" | "reportedBroken">;
   connectorType: string;
   powerKW: number;
   distanceFromPrevKm: number;

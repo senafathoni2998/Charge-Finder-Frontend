@@ -30,6 +30,7 @@ export type ReservationRef = {
 
 export type Reservation = {
   id: string | null;
+  /** Without an id, and maybe without a name, once the station was deleted. */
   station: ReservationRef | null;
   connectorType: ConnectorType | null;
   startTime: string | null;

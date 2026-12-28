@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
+import { isUnreliable } from "../../../utils/trust";
 import { MAX_RADIUS_KM } from "../constants";
 import { isFree } from "../reach";
 import type { StationsState, StationWithDistance } from "../types";
@@ -88,7 +89,8 @@ export default function NearbySummary({
   const { t } = useTranslation("mainPage");
 
   if (stations.length) {
-    const nearest = stations.find(isFree);
+    const free = stations.filter(isFree);
+    const nearest = free.find((station) => !isUnreliable(station));
     const distance = formatDistance(nearest?.distanceKm);
     return (
       <ButtonBase
@@ -107,7 +109,7 @@ export default function NearbySummary({
           </Typography>
           <Typography variant="body2" noWrap sx={{ color: UI.text2 }}>
             {!nearest
-              ? t("stations.noneFree")
+              ? t(free.length ? "stations.freeUnreliable" : "stations.noneFree")
               : distance
                 ? // Distance first, because a long name gets cut off at the end.
                   t("stations.nearestFreeAt", { name: nearest.name, distance })

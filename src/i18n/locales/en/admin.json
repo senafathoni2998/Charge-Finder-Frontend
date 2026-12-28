@@ -60,7 +60,7 @@
   },
   "deleteStation": {
     "title": "Delete {{name}}?",
-    "message": "The station disappears from the map for everyone. This cannot be undone."
+    "message": "The station disappears from the map for everyone. Reservations that are not over yet are cancelled, and unused tickets can no longer be used. This cannot be undone. If it is only closed for a while, set its status to Offline instead."
   },
   "userCard": {
     "title": "Users",

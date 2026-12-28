@@ -71,6 +71,31 @@ describe("TripPlanResult", () => {
     expect(screen.getByRole("link", { name: "Midway Charge" })).toHaveAttribute("href", "/station/s1");
   });
 
+  describe("a stop that drivers reported on", () => {
+    const [stop] = plan.stops;
+    const showStop = (found: object) => {
+      show({ plan: { ...plan, stops: [{ ...stop, station: { ...stop.station, ...found } }] } });
+      return within(screen.getByRole("list")).getAllByRole("listitem")[1];
+    };
+    const WARNING = "Drivers say you may not be able to charge here, but there is no better route.";
+
+    // The server only plans one of these when nothing else will do.
+    it.each([
+      ["as not working", { reportedBroken: true, trustScore: null, trustSampleCount: 1 }, "Reported as not working"],
+      ["with a poor score", { reportedBroken: false, trustScore: 39, trustSampleCount: 9 }, "39% works"],
+    ])("warns about one %s", (_, found, label) => {
+      const step = showStop(found);
+      expect(within(step).getByText(label)).toBeInTheDocument();
+      expect(within(step).getByText(WARNING)).toBeInTheDocument();
+    });
+
+    it("says how well another one works", () => {
+      const step = showStop({ reportedBroken: false, trustScore: 92, trustSampleCount: 9 });
+      expect(within(step).getByText("92% works")).toBeInTheDocument();
+      expect(within(step).queryByText(WARNING)).not.toBeInTheDocument();
+    });
+  });
+
   // The server does not know the roads, so a tight plan can fall short.
   it("does not pass an estimate off as the real distance", () => {
     show();

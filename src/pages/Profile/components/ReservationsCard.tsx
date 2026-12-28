@@ -27,6 +27,13 @@ import { formatSlot } from "../../../utils/time";
 const isUpcoming = (reservation: Reservation) =>
   reservation.effectiveStatus === "ACTIVE" && !reservation.isPast;
 
+/** Its station was deleted, which somebody who counts on it needs to know. */
+const isGone = (reservation: Reservation) =>
+  !reservation.isPast && !reservation.station?.id;
+
+const isAhead = (reservation: Reservation) =>
+  isUpcoming(reservation) || isGone(reservation);
+
 const byStart = (a: Reservation, b: Reservation) =>
   Date.parse(a.startTime ?? "") - Date.parse(b.startTime ?? "");
 
@@ -46,8 +53,8 @@ export default function ReservationsCard() {
   const [asking, setAsking] = useState(false);
 
   const all = result?.reservations ?? [];
-  const upcoming = all.filter(isUpcoming).sort(byStart);
-  const past = all.filter((reservation) => !isUpcoming(reservation));
+  const upcoming = all.filter(isAhead).sort(byStart);
+  const past = all.filter((reservation) => !isAhead(reservation));
 
   const stationName = (reservation: Reservation) =>
     reservation.station?.name || t("reservations.unknownStation");
@@ -95,9 +102,10 @@ export default function ReservationsCard() {
           .filter(Boolean)
           .join(", ")}
       </Typography>
-      {isUpcoming(reservation) && reservation.station?.status === "OFFLINE" ? (
+      {isGone(reservation) ||
+      (isUpcoming(reservation) && reservation.station?.status === "OFFLINE") ? (
         <Alert severity="warning" sx={{ borderRadius: 3, mt: 1.25 }}>
-          {t("reservations.offline")}
+          {t(isGone(reservation) ? "reservations.gone" : "reservations.offline")}
         </Alert>
       ) : null}
       {isUpcoming(reservation) ? (

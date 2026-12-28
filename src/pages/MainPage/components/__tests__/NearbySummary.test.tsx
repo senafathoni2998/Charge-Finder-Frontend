@@ -64,6 +64,23 @@ describe('NearbySummary', () => {
         expect(screen.getByText('Nearest free: Next')).toBeInTheDocument();
     });
 
+    // Its ports are free because nobody can use them.
+    it.each([
+        ['reported as not working', { reportedBroken: true }],
+        ['with a poor score', { trustScore: 39 }],
+    ])('does not send anybody to a station %s', (_, bad) => {
+        show({
+            stations: [station('Bad', bad), station('Next', { distanceKm: null, trustScore: 40 })],
+            totalCount: 2,
+        });
+        expect(screen.getByText('Nearest free: Next')).toBeInTheDocument();
+    });
+
+    it('does not say that nothing is free when the free ones do not work', () => {
+        show({ stations: [station('Busy', { status: 'BUSY' }), station('Bad', { reportedBroken: true })], totalCount: 2 });
+        expect(screen.getByText('The free ones are reported as not working')).toBeInTheDocument();
+    });
+
     it('says so when nothing is free', () => {
         show({ stations: [station('Busy', { status: 'BUSY' })], totalCount: 1 });
         expect(screen.getByText('None are free right now')).toBeInTheDocument();

@@ -186,4 +186,20 @@ describe('SelectedStationCard', () => {
         expect(screen.getByText(/2,500\/kWh/)).toBeInTheDocument();
         expect(screen.getByText('2 of 4 ports free')).toBeInTheDocument();
     });
+
+    // The same as in the list. On the map this card is all there is to go by.
+    it.each([
+        ['reported as not working', { reportedBroken: true, trustSampleCount: 3 }, 'Reported as not working'],
+        ['with a score', { trustScore: 92, trustSampleCount: 9 }, '92% works'],
+    ])('says what drivers found at a station %s', (_, found, label) => {
+        render(
+            <SelectedStationCard
+                station={{ ...mockStation, ...found }}
+                onViewDetails={vi.fn()}
+                onOpenMaps={vi.fn()}
+                onClose={vi.fn()}
+            />
+        );
+        expect(screen.getByText(label)).toBeInTheDocument();
+    });
 });
