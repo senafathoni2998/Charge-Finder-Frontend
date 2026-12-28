@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "lib": ["ES2021", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
@@ -10,9 +10,9 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "strict": true
+    "strict": true,
+    // For the tests, which run in Node. The app itself runs in a browser.
+    "types": ["node", "vitest/globals"]
   },
-  "include": ["src"],
-  "//": "Test files are excluded from the typecheck gate for now (they have pre-existing type gaps — missing vitest globals, fixture types). Re-include them when strict mode + typed test fixtures land (refactor plan RF4).",
-  "exclude": ["**/*.test.ts", "**/*.test.tsx", "src/setupTests.ts"]
+  "include": ["src"]
 }

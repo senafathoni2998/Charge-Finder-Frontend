@@ -1,5 +1,6 @@
 import { Rating, Stack, Typography } from "@mui/material";
 import { UI } from "../theme/theme";
+import { formatRating } from "../utils/rating";
 
 type StarRatingProps = {
   /** Average rating (0–5). Nullish renders as 0 (empty stars). */
@@ -22,7 +23,7 @@ export default function StarRating({
 }: StarRatingProps) {
   const safeValue = Number.isFinite(value) ? Number(value) : 0;
   return (
-    <Stack direction="row" spacing={0.5} alignItems="center">
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
       <Rating
         value={safeValue}
         precision={0.5}
@@ -35,7 +36,7 @@ export default function StarRating({
           variant="body2"
           sx={{ fontWeight: 800, color: UI.text, ml: 0.25 }}
         >
-          {safeValue.toFixed(1)}
+          {formatRating(safeValue)}
         </Typography>
       ) : null}
       {typeof count === "number" ? (

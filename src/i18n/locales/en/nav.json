@@ -9,14 +9,14 @@
     "admin": "Admin Console",
     "addCar": "Add Car",
     "profile": "Profile",
-    "trip": "Trip Planner"
+    "trip": "Trip Planner",
+    "editCar": "Edit Car"
   },
   "loading": "Loading data...",
   "tooltips": {
     "back": "Back",
     "admin": "Admin",
     "profile": "Profile",
-    "filters": "Filters",
     "trip": "Plan a trip",
     "install": "Install app"
   },
@@ -24,9 +24,11 @@
     "back": "Go back",
     "admin": "Open admin console",
     "profile": "Open profile",
-    "filters": "Open filters",
     "logo": "ChargeFinder logo",
     "trip": "Open trip planner",
     "install": "Install Charge Finder app"
-  }
+  },
+  "skipToContent": "Skip to main content",
+  "signIn": "Sign in",
+  "tagline": "Find compatible chargers faster"
 }

@@ -1,430 +1,490 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const api = vi.hoisted(() => ({
+    fetchStationById: vi.fn(),
+    fetchStationAvailability: vi.fn(),
+    fetchActiveTicketForStation: vi.fn(),
+    requestChargingTicket: vi.fn(),
+    fetchTicketQuote: vi.fn(),
+    startChargingSession: vi.fn(),
+    cancelChargingSession: vi.fn(),
+    completeChargingSession: vi.fn(),
+    fetchChargingHistory: vi.fn(),
+    fetchMyVehicles: vi.fn(),
+    createStationCheckIn: vi.fn(),
+    fetchStationReports: vi.fn(),
+    createReservation: vi.fn(),
+    fetchReservationAvailability: vi.fn(),
+    fetchStationReviews: vi.fn(),
+    fetchMyStationReview: vi.fn(),
+}));
+vi.mock('../../../api/stations', () => api);
+vi.mock('../../../api/tickets', () => api);
+vi.mock('../../../api/charging', () => api);
+vi.mock('../../../api/chargingHistory', () => api);
+vi.mock('../../../api/vehicles', () => api);
+vi.mock('../../../api/checkIns', () => api);
+vi.mock('../../../api/reservations', () => api);
+vi.mock('../../../api/reviews', () => api);
+
+vi.mock('../../../utils/session', () => ({ checkSession: vi.fn() }));
+
+import authReducer, { sessionEnded } from '../../../features/auth/authSlice';
 import StationDetailPage from '../index';
-import appReducer from '../../../features/app/appSlice';
-import authReducer from '../../../features/auth/authSlice';
-import type { Station } from '../types';
+import { makeStation } from './fixtures';
 
-const mockNavigate = vi.fn();
-const mockUseParams = vi.fn();
-const mockUseLocation = vi.fn(() => ({
-    pathname: '/stations/station-1',
-    search: '',
-    hash: '',
-}));
-
-vi.mock('react-router', async () => {
-    const actual = await vi.importActual<typeof import('react-router')>('react-router');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-        useLocation: () => mockUseLocation(),
-        useParams: () => mockUseParams(),
-    };
-});
-
-const mockFetchStations = vi.fn();
-const mockFetchStationById = vi.fn();
-vi.mock('../../../api/stations', () => ({
-    fetchStations: (...args: any[]) => mockFetchStations(...args),
-    fetchStationById: (...args: any[]) => mockFetchStationById(...args),
-}));
-
-const mockStartChargingSession = vi.fn();
-const mockCancelChargingSession = vi.fn();
-const mockCompleteChargingSession = vi.fn();
-vi.mock('../../../api/charging', () => ({
-    startChargingSession: (...args: any[]) => mockStartChargingSession(...args),
-    cancelChargingSession: (...args: any[]) => mockCancelChargingSession(...args),
-    completeChargingSession: (...args: any[]) => mockCompleteChargingSession(...args),
-}));
-
-const mockRequestChargingTicket = vi.fn();
-const mockFetchActiveTicketForStation = vi.fn();
-vi.mock('../../../api/tickets', () => ({
-    requestChargingTicket: (...args: any[]) => mockRequestChargingTicket(...args),
-    fetchActiveTicketForStation: (...args: any[]) => mockFetchActiveTicketForStation(...args),
-}));
-
-vi.mock('../../../hooks/geolocation-hook', () => ({
-    useGeoLocation: () => ({
-        loc: { lat: -6.2, lng: 106.8167 },
-        loading: false,
-        requestId: 1,
-        request: vi.fn(),
-    }),
-}));
-
-const mockHaversineKm = vi.fn(() => 7.4);
-vi.mock('../../../utils/distance', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('../../../utils/distance')>();
-    return {
-        ...actual,
-        haversineKm: (...args: any[]) => mockHaversineKm(...args),
-    };
-});
-
-const mockCheckSessionStatus = vi.fn(() => ({ status: 'valid', message: null }));
-vi.mock('../../../utils/session', () => ({
-    checkSessionStatus: (...args: any[]) => mockCheckSessionStatus(...args),
-}));
-
-const mockClearAuthStorage = vi.fn();
-const mockPersistCarsToStorage = vi.fn();
-vi.mock('../../Profile/profileStorage', () => ({
-    clearAuthStorage: (...args: any[]) => mockClearAuthStorage(...args),
-    persistCarsToStorage: (...args: any[]) => mockPersistCarsToStorage(...args),
-}));
-
-vi.mock('../components/StationOverviewSection', () => ({
-    default: ({ station, onReportIssue }: any) => (
-        <div data-testid="station-overview">
-            <div>{station?.name ?? 'No station'}</div>
-            <button onClick={onReportIssue}>Report issue</button>
-        </div>
-    ),
-}));
-
-vi.mock('../components/ConnectorsSection', () => ({
-    default: () => <div data-testid="connectors-section">Connectors</div>,
-}));
-
-vi.mock('../components/AmenitiesSection', () => ({
-    default: () => <div data-testid="amenities-section">Amenities</div>,
-}));
-
-vi.mock('../components/ActionsCard', () => ({
-    default: ({ onChargingAction, onOpenMaps }: any) => (
-        <div data-testid="actions-card">
-            <button onClick={onChargingAction}>Charging action</button>
-            <button onClick={onOpenMaps}>Open maps</button>
-        </div>
-    ),
-}));
-
-vi.mock('../components/PricingSection', () => ({
-    default: ({ onPaymentOpen, paymentActionLabel, statusLoading }: any) => (
-        <div data-testid="pricing-section" data-status-loading={String(!!statusLoading)}>
-            <div>{paymentActionLabel}</div>
-            <button onClick={onPaymentOpen}>Open payment</button>
-        </div>
-    ),
-}));
-
-vi.mock('../components/CoordinatesSection', () => ({
-    default: () => <div data-testid="coordinates-section">Coordinates</div>,
-}));
-
-vi.mock('../components/PaymentDialog', () => ({
-    default: ({ dialogState }: any) =>
-        dialogState?.open ? (
-            <div data-testid="payment-dialog">
-                <button onClick={dialogState.onClose}>Close payment</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../components/ChargingDialog', () => ({
-    default: ({ dialogState }: any) =>
-        dialogState?.open ? (
-            <div data-testid="charging-dialog">
-                <button onClick={dialogState.onClose}>Close charging</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../components/StartChargingDialog', () => ({
-    default: ({ open, onClose }: any) =>
-        open ? (
-            <div data-testid="start-charging-dialog">
-                <button onClick={onClose}>Close start charging</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../components/ReportDialog', () => ({
-    default: ({ open, onClose }: any) =>
-        open ? (
-            <div data-testid="report-dialog">
-                <button onClick={onClose}>Close report</button>
-            </div>
-        ) : null,
-}));
-
-vi.mock('../components/ShareDialog', () => ({
-    default: ({ open, onClose }: any) =>
-        open ? (
-            <div data-testid="share-dialog">
-                <button onClick={onClose}>Close share</button>
-            </div>
-        ) : null,
-}));
-
-const mockStation: Station = {
-    id: 'station-1',
-    name: 'Test Station',
-    lat: 40.7128,
-    lng: -74.006,
-    address: '123 Test St',
-    status: 'AVAILABLE',
-    lastUpdatedISO: '2024-01-01T00:00:00Z',
-    connectors: [{ type: 'CCS2', powerKW: 50, ports: 2, availablePorts: 1 }],
-    photos: [],
-    pricing: {
-        currency: 'USD',
-        perKwh: 0.3,
-    },
-    amenities: ['Cafe'],
-};
-
-const sockets: MockWebSocket[] = [];
-
-class MockWebSocket {
-    url: string;
+class FakeSocket {
+    static last: FakeSocket;
+    onopen: (() => void) | null = null;
     onmessage: ((event: MessageEvent) => void) | null = null;
     onerror: (() => void) | null = null;
+    onclose: ((event: { code: number }) => void) | null = null;
     close = vi.fn();
-
-    constructor(url: string) {
-        this.url = url;
-        sockets.push(this);
+    constructor(public url: string) {
+        FakeSocket.last = this;
     }
 }
-
-const emit = (payload: Record<string, unknown>) => {
-    const socket = sockets[sockets.length - 1];
-    expect(socket).toBeDefined();
-    act(() => {
-        socket.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent);
+const say = (payload: Record<string, unknown>) =>
+    act(async () => {
+        FakeSocket.last.onmessage?.({ data: JSON.stringify(payload) } as MessageEvent);
     });
-};
 
-const baseAuthState = {
-    isAuthenticated: true,
-    email: 'test@example.com',
-    userId: 'user-1',
-    name: 'Test User',
-    region: 'Test Region',
-    role: null,
-    cars: [],
-    activeCarId: null,
+const vehicle = {
+    id: 'v1',
+    name: 'Ioniq 5',
+    connector_type: ['CCS2'],
+    batteryCapacity: 60,
+    batteryPercent: 40,
+    chargingStatus: 'IDLE',
+    active: true,
 };
+const ticket = (over: Record<string, unknown> = {}) => ({
+    id: 't1',
+    ticketKwh: 20,
+    chargingSpeed: 'NORMAL',
+    amountIdr: 54000,
+    pricePerKwhIdr: 2700,
+    serviceFeeIdr: 0,
+    chargingStatus: 'NOT_STARTED',
+    ...over,
+});
+const running = ticket({
+    chargingStatus: 'IN_PROGRESS',
+    progressPercent: 0,
+    batteryPercentage: 40,
+});
 
-const createTestStore = (authOverrides: Partial<typeof baseAuthState> = {}) =>
-    configureStore({
-        reducer: {
-            app: appReducer,
-            auth: authReducer,
-        },
+const reported = (...outcomes: string[]) => ({
+    ok: true,
+    reports: {
+        days: 7,
+        people: outcomes.length,
+        outcomes: {},
+        latest: outcomes.map((outcome) => ({
+            outcome,
+            connectorType: null,
+            createdAt: new Date().toISOString(),
+        })),
+    },
+});
+
+const NEAR = { latitude: -6.2008, longitude: 106.8166 };
+const mockLocation = (permission: string, coords: typeof NEAR | null = NEAR) => {
+    const getCurrentPosition = vi.fn((ok: any, fail: any) =>
+        coords ? ok({ coords }) : fail({ message: '' })
+    );
+    Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: { getCurrentPosition },
+    });
+    Object.defineProperty(navigator, 'permissions', {
+        configurable: true,
+        value: { query: vi.fn().mockResolvedValue({ state: permission }) },
+    });
+    return getCurrentPosition;
+};
+const mockWidth = (wide: boolean) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: wide,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+    }));
+
+// Lets every answer from the pretend server arrive.
+const settle = () =>
+    act(async () => {
+        await new Promise((resolve) => setTimeout(resolve));
+    });
+
+const Elsewhere = () => {
+    const { pathname, search } = useLocation();
+    return <p>Went to {pathname + search}</p>;
+};
+const openPage = async (signedIn = true) => {
+    const store = configureStore({
+        reducer: { auth: authReducer },
         preloadedState: {
-            app: {
-                isSidebarOpen: false,
-                isMdMode: false,
-            },
             auth: {
-                ...baseAuthState,
-                ...authOverrides,
+                isAuthenticated: signedIn,
+                email: null,
+                userId: signedIn ? 'u1' : null,
+                name: null,
+                region: null,
+                role: signedIn ? ('user' as const) : null,
+                cars: [],
+                activeCarId: null,
+                notice: null,
             },
         },
     });
-
-const renderPage = (store: ReturnType<typeof createTestStore>) =>
-    render(
+    const view = render(
         <Provider store={store}>
-            <MemoryRouter>
-                <StationDetailPage />
+            <MemoryRouter initialEntries={['/station/s1']}>
+                <Routes>
+                    <Route path="/station/:id" element={<StationDetailPage />} />
+                    <Route path="*" element={<Elsewhere />} />
+                </Routes>
             </MemoryRouter>
         </Provider>
     );
-
-let originalWebSocket: typeof WebSocket | undefined;
+    await settle();
+    return { ...view, store };
+};
+// By its text: looking a button up by its role takes jsdom seconds on this page.
+const click = (name: string, inside: Pick<typeof screen, 'getByText'> = screen) =>
+    fireEvent.click(inside.getByText(name, { selector: 'button' }));
+const dialog = (name: string) => within(screen.getByRole('dialog', { name }));
 
 describe('StationDetailPage', () => {
+    it('is called after the station', async () => {
+        await openPage(false);
+        expect(document.title).toBe(`${makeStation().name} | Charge Finder Demo`);
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
-        sockets.length = 0;
-        originalWebSocket = globalThis.WebSocket;
-        globalThis.WebSocket = MockWebSocket as any;
-        mockUseParams.mockReturnValue({ id: 'station-1' });
-        mockUseLocation.mockReturnValue({
-            pathname: '/stations/station-1',
-            search: '',
-            hash: '',
-        });
-        mockFetchStations.mockResolvedValue({ ok: true, stations: [mockStation] });
-        mockFetchStationById.mockResolvedValue({ ok: true, station: mockStation });
-        mockFetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
-        mockRequestChargingTicket.mockResolvedValue({ ok: true, ticket: null });
-        mockStartChargingSession.mockResolvedValue({ ok: true, ticket: null });
-        mockCancelChargingSession.mockResolvedValue({ ok: true, ticket: null });
-        mockCompleteChargingSession.mockResolvedValue({ ok: true, ticket: null });
-        mockCheckSessionStatus.mockReturnValue({ status: 'valid', message: null });
-    });
-
-    afterEach(() => {
-        globalThis.WebSocket = originalWebSocket as any;
-    });
-
-    it('shows unavailable state when station id is missing', async () => {
-        mockUseParams.mockReturnValue({ id: undefined });
-
-        const store = createTestStore({ isAuthenticated: false });
-        renderPage(store);
-
-        await waitFor(() => {
-            expect(screen.getByText('Station unavailable')).toBeInTheDocument();
-        });
-        expect(screen.getByText('Station ID is missing.')).toBeInTheDocument();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Back to map' }));
-        expect(mockNavigate).toHaveBeenCalledWith('/');
-    });
-
-    it('renders sections after station load', async () => {
-        const store = createTestStore({ isAuthenticated: false });
-        renderPage(store);
-
-        await waitFor(() => {
-            expect(screen.getByTestId('station-overview')).toBeInTheDocument();
-        });
-        expect(screen.getByText('Test Station')).toBeInTheDocument();
-        expect(screen.getByTestId('connectors-section')).toBeInTheDocument();
-        expect(screen.getByTestId('amenities-section')).toBeInTheDocument();
-        expect(screen.getByTestId('actions-card')).toBeInTheDocument();
-        expect(screen.getByTestId('pricing-section')).toBeInTheDocument();
-        expect(screen.getByTestId('coordinates-section')).toBeInTheDocument();
-    });
-
-    it('reveals the action/pricing buttons after the loading cap when the ticket fetch hangs', async () => {
-        vi.useFakeTimers();
-        try {
-            // Simulate a slow/unreachable /active-ticket endpoint (never resolves).
-            mockFetchActiveTicketForStation.mockReturnValue(new Promise(() => {}));
-            const store = createTestStore({ isAuthenticated: true });
-            renderPage(store);
-
-            // Let the station load so the ticket effect starts (loading + cap timer).
-            await act(async () => {
-                await vi.advanceTimersByTimeAsync(0);
-            });
-            expect(screen.getByTestId('pricing-section')).toHaveAttribute(
-                'data-status-loading',
-                'true'
-            );
-
-            // The cap must reveal the buttons even though the fetch never settled.
-            await act(async () => {
-                await vi.advanceTimersByTimeAsync(5000);
-            });
-            expect(screen.getByTestId('pricing-section')).toHaveAttribute(
-                'data-status-loading',
-                'false'
-            );
-        } finally {
-            vi.useRealTimers();
-        }
-    });
-
-    it('opens report dialog when report action is triggered', async () => {
-        const store = createTestStore({ isAuthenticated: false });
-        renderPage(store);
-
-        await waitFor(() => {
-            expect(screen.getByTestId('station-overview')).toBeInTheDocument();
-        });
-
-        fireEvent.click(screen.getByText('Report issue'));
-        expect(screen.getByTestId('report-dialog')).toBeInTheDocument();
-    });
-
-    it('opens payment dialog for authenticated users', async () => {
-        const store = createTestStore({ isAuthenticated: true });
-        renderPage(store);
-
-        await waitFor(() => {
-            expect(screen.getByTestId('pricing-section')).toBeInTheDocument();
-        });
-
-        fireEvent.click(screen.getByText('Open payment'));
-        await waitFor(() => {
-            expect(screen.getByTestId('payment-dialog')).toBeInTheDocument();
+        localStorage.clear();
+        vi.stubGlobal('WebSocket', FakeSocket);
+        mockWidth(true);
+        mockLocation('prompt');
+        api.fetchStationById.mockResolvedValue({ ok: true, station: makeStation() });
+        api.fetchStationAvailability.mockResolvedValue({ ok: false });
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+        api.fetchMyVehicles.mockResolvedValue({ ok: true, vehicles: [vehicle] });
+        api.fetchStationReviews.mockResolvedValue({ ok: true, reviews: [], summary: null });
+        api.fetchStationReports.mockResolvedValue(reported());
+        api.fetchMyStationReview.mockResolvedValue({ ok: true, review: null });
+        api.fetchChargingHistory.mockResolvedValue({ ok: true, history: [] });
+        api.fetchReservationAvailability.mockResolvedValue({ ok: false });
+        api.fetchTicketQuote.mockResolvedValue({
+            ok: true,
+            quote: { amountIdr: 97200, currency: 'IDR', pricePerKwhIdr: 2700 },
         });
     });
-
-    it('redirects to login when payment action is used while signed out', async () => {
-        const store = createTestStore({ isAuthenticated: false });
-        renderPage(store);
-
-        await waitFor(() => {
-            expect(screen.getByTestId('pricing-section')).toBeInTheDocument();
-        });
-
-        fireEvent.click(screen.getByText('Open payment'));
-        expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2Fstations%2Fstation-1');
-        expect(screen.queryByTestId('payment-dialog')).not.toBeInTheDocument();
+    afterEach(async () => {
+        await settle();
+        vi.unstubAllGlobals();
+        Reflect.deleteProperty(navigator, 'geolocation');
+        Reflect.deleteProperty(navigator, 'permissions');
+        Reflect.deleteProperty(navigator, 'share');
     });
 
-    it('opens start charging dialog when charging action is triggered', async () => {
-        const store = createTestStore({ isAuthenticated: true });
-        renderPage(store);
+    // The page opened with a dead "Start charging" button. The one that mattered,
+    // "Buy ticket", was further down in another card.
+    it('turns the ticket button into the charging button', async () => {
+        api.requestChargingTicket.mockResolvedValue({ ok: true, ticket: ticket() });
+        await openPage();
 
-        await waitFor(() => {
-            expect(screen.getByTestId('actions-card')).toBeInTheDocument();
-        });
-
-        fireEvent.click(screen.getByText('Charging action'));
-        expect(screen.getByTestId('start-charging-dialog')).toBeInTheDocument();
+        click('Buy ticket');
+        const buying = dialog('Buy a ticket');
+        await waitFor(() =>
+            expect(buying.getByRole('button', { name: 'Buy ticket' })).toBeEnabled()
+        );
+        click('Buy ticket', buying);
+        expect(await screen.findByText(/Your ticket is ready/)).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.queryByRole('button', { name: 'Buy ticket' })).not.toBeInTheDocument();
+        click('Start charging');
+        // On a phone the message lay over the buttons of the dialog.
+        await waitFor(() =>
+            expect(screen.queryByText(/Your ticket is ready/)).not.toBeInTheDocument()
+        );
+        expect(dialog('Start charging')).toBeTruthy();
     });
 
-    // --- charging-progress WebSocket payload handling ---
-
-    it('opens the charging dialog on a "started" WebSocket payload', async () => {
-        const store = createTestStore({ isAuthenticated: true });
-        renderPage(store);
-        await waitFor(() => {
-            expect(screen.getByTestId('actions-card')).toBeInTheDocument();
+    it('goes from starting to stopping to the result', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
+        api.startChargingSession.mockResolvedValue({ ok: true, ticket: running });
+        api.cancelChargingSession.mockResolvedValue({
+            ok: true,
+            ticket: { ...running, progressPercent: 25, deliveredKwh: 5 },
         });
+        await openPage();
 
-        expect(screen.queryByTestId('charging-dialog')).not.toBeInTheDocument();
-        emit({ type: 'started' });
-
-        await waitFor(() => {
-            expect(screen.getByTestId('charging-dialog')).toBeInTheDocument();
+        click('Start charging');
+        api.fetchStationAvailability.mockClear();
+        api.fetchMyVehicles.mockClear();
+        click('Start charging', dialog('Start charging'));
+        await waitFor(() => dialog('Charging'));
+        expect(api.startChargingSession.mock.calls[0][0]).toMatchObject({
+            stationId: 's1',
+            connectorType: 'CCS2',
+            vehicleId: 'v1',
         });
+        // A port has just been taken, and the car is busy now.
+        expect(api.fetchStationAvailability).toHaveBeenCalled();
+        expect(api.fetchMyVehicles).toHaveBeenCalled();
+
+        click('Stop charging', dialog('Charging'));
+        click('Stop charging', dialog('Stop charging?'));
+        const stopped = await screen.findByRole('dialog', { name: 'Charging stopped' });
+        expect(within(stopped).getByText('5 kWh')).toBeInTheDocument();
+        expect(within(stopped).getAllByText(/^IDR.54,000$/)).toHaveLength(2);
+        click('Done', within(stopped));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeEnabled();
     });
 
-    it('completes the session on a progress>=100 WebSocket payload', async () => {
-        const store = createTestStore({ isAuthenticated: true });
-        renderPage(store);
-        await waitFor(() => {
-            expect(screen.getByTestId('actions-card')).toBeInTheDocument();
-        });
-
-        emit({ type: 'progress', progressPercent: 100 });
-
-        await waitFor(() => {
-            expect(mockCompleteChargingSession).toHaveBeenCalledWith({
-                stationId: 'station-1',
-            });
-        });
+    it('sends a visitor to sign in and back again', async () => {
+        await openPage(false);
+        expect(screen.queryByRole('button', { name: 'Reserve' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument();
+        click('Log in to charge');
+        expect(screen.getByText('Went to /login?next=%2Fstation%2Fs1')).toBeInTheDocument();
     });
 
-    it('ignores malformed WebSocket payloads without crashing', async () => {
-        const store = createTestStore({ isAuthenticated: true });
-        renderPage(store);
-        await waitFor(() => {
-            expect(screen.getByTestId('actions-card')).toBeInTheDocument();
-        });
+    it('sends a driver without a car to add one and back again', async () => {
+        api.fetchMyVehicles.mockResolvedValue({ ok: true, vehicles: [] });
+        await openPage();
+        click('Add your car');
+        expect(
+            screen.getByText('Went to /profile/cars/new?next=%2Fstation%2Fs1')
+        ).toBeInTheDocument();
+    });
 
-        const socket = sockets[sockets.length - 1];
+    // The dialog stayed open, with an error that trying again could not get past.
+    it('stops asking for a ticket when the session ends meanwhile', async () => {
+        const { store } = await openPage();
+        click('Buy ticket');
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
         act(() => {
-            socket.onmessage?.({ data: 'not-json{' } as MessageEvent);
+            store.dispatch(sessionEnded('Your session has expired.'));
+        });
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.getByRole('button', { name: 'Log in to charge' })).toBeEnabled();
+    });
+
+    // Anybody can share a station, signed in or not.
+    it('keeps the share dialog open when the session ends meanwhile', async () => {
+        const { store } = await openPage();
+        click('Share');
+        const shareDialog = screen.getByRole('dialog');
+        act(() => {
+            store.dispatch(sessionEnded('Your session has expired.'));
+        });
+        await settle();
+        // One that is closing stays on the page for a moment, but fades from the start.
+        expect(shareDialog).toBeVisible();
+    });
+
+    it('tells the driver when charging finishes while they look at something else', async () => {
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: running });
+        await openPage();
+        expect(screen.getByRole('button', { name: 'View charging' })).toBeEnabled();
+        api.fetchMyVehicles.mockClear();
+        await say({ type: 'completed', completedTicket: { batteryPercentage: 80 } });
+        expect(
+            screen.getByText('Your car finished charging at Central Plaza.')
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeEnabled();
+        expect(api.fetchMyVehicles).toHaveBeenCalled();
+    });
+
+    // The station was asked about once, so it said "Charging" until the page was reloaded.
+    it('no longer calls the station "Charging" after the session', async () => {
+        api.fetchStationById.mockResolvedValue({
+            ok: true,
+            station: { ...makeStation(), isChargingHere: true },
+        });
+        api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: running });
+        await openPage();
+        expect(screen.getByText('Charging')).toBeInTheDocument();
+        await say({ type: 'completed', completedTicket: {} });
+        await settle();
+        expect(screen.queryByText('Charging')).not.toBeInTheDocument();
+        expect(screen.getByText('Available')).toBeInTheDocument();
+    });
+
+    // The end of a session is always announced, also with the reminder switched off.
+    it('asks to send notifications whenever charging starts', async () => {
+        const requestPermission = vi.fn().mockResolvedValue('granted');
+        vi.stubGlobal('Notification', { permission: 'default', requestPermission });
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
+        api.startChargingSession.mockResolvedValue({ ok: true, ticket: running });
+        await openPage();
+        click('Start charging');
+        const starting = dialog('Start charging');
+        fireEvent.click(starting.getByLabelText(/^Tell me when the battery/, { selector: 'input[type=checkbox]' }));
+        click('Start charging', starting);
+        expect(api.startChargingSession.mock.calls[0][0].notifyAtPercent).toBeNull();
+        expect(requestPermission).toHaveBeenCalledTimes(1);
+        await waitFor(() => dialog('Charging'));
+    });
+
+    it('goes to the reviews from the result', async () => {
+        const scrollIntoView = vi.fn();
+        Element.prototype.scrollIntoView = scrollIntoView;
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: running });
+        await openPage();
+        click('View charging');
+        await say({ type: 'completed', completedTicket: {} });
+        click('Write a review', dialog('Charging complete'));
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+        Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+
+    it('keeps the number of free ports up to date', async () => {
+        const [ccs, type2] = makeStation().connectors;
+        api.fetchStationAvailability.mockResolvedValue({
+            ok: true,
+            availability: {
+                connectors: [{ ...ccs, availablePorts: 1 }, type2],
+                status: 'AVAILABLE',
+                lastUpdatedISO: new Date().toISOString(),
+            },
+        });
+        await openPage();
+        expect(screen.getByText('1 of 4 free')).toBeInTheDocument();
+        expect(screen.getByText('Live')).toBeInTheDocument();
+    });
+
+    describe('location', () => {
+        // The distance was measured from the middle of Jakarta for everyone.
+        it('leaves out the distance until the location is known, and does not ask for it', async () => {
+            const getCurrentPosition = mockLocation('prompt');
+            await openPage();
+            expect(getCurrentPosition).not.toHaveBeenCalled();
+            expect(screen.queryByText(/ away$/)).not.toBeInTheDocument();
         });
 
-        expect(screen.getByTestId('station-overview')).toBeInTheDocument();
-        expect(mockCompleteChargingSession).not.toHaveBeenCalled();
+        it('shows the distance when the location may be read', async () => {
+            mockLocation('granted');
+            await openPage();
+            expect(screen.getByText(/^\d+ m away$/)).toBeInTheDocument();
+        });
+
+        // The location was never asked for, so the send button never came on.
+        it('asks for it when the driver wants to report, and sends the real one', async () => {
+            const getCurrentPosition = mockLocation('prompt');
+            api.createStationCheckIn.mockResolvedValue({ ok: true });
+            await openPage();
+            const reports = screen.getByRole('region', { name: 'Driver reports' });
+            expect(reports).toHaveTextContent('Nobody has reported');
+            click('Report');
+            expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+            api.fetchStationById.mockClear();
+            api.fetchStationReports.mockResolvedValue(reported('WORKING'));
+            click('Send report', dialog('How was it?'));
+            expect(await screen.findByText(/^Thanks/)).toBeInTheDocument();
+            expect(api.createStationCheckIn.mock.calls[0][0]).toMatchObject({
+                stationId: 's1',
+                outcome: 'WORKING',
+                lat: NEAR.latitude,
+                lng: NEAR.longitude,
+            });
+            // The trust score on this page has just changed, and so did the list.
+            expect(api.fetchStationById).toHaveBeenCalled();
+            await waitFor(() => expect(reports).toHaveTextContent('It worked fine'));
+        });
+
+        it('never makes one up', async () => {
+            mockLocation('prompt', null);
+            await openPage();
+            click('Report');
+            expect(
+                dialog('How was it?').getByRole('button', { name: 'Send report' })
+            ).toBeDisabled();
+        });
+    });
+
+    it('confirms a reservation', async () => {
+        api.createReservation.mockResolvedValue({ ok: true });
+        await openPage();
+        click('Reserve');
+        click('Reserve', dialog('Reserve a slot'));
+        expect(await screen.findByText(/You can see it on your profile/)).toBeInTheDocument();
+        expect(api.createReservation.mock.calls[0][0]).toMatchObject({
+            stationId: 's1',
+            connectorType: 'CCS2',
+            vehicleId: 'v1',
+        });
+    });
+
+    describe('sharing', () => {
+        const mockShare = (share: () => Promise<void>) =>
+            Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+
+        it("uses the phone's own share menu", async () => {
+            const share = vi.fn().mockResolvedValue(undefined);
+            mockShare(share);
+            await openPage();
+            click('Share');
+            expect(share).toHaveBeenCalledWith(
+                expect.objectContaining({ url: `${window.location.origin}/station/s1` })
+            );
+        });
+
+        // Closing the share menu opened a second one.
+        it('leaves it at that when the menu is closed', async () => {
+            mockShare(vi.fn().mockRejectedValue(new DOMException('', 'AbortError')));
+            await openPage();
+            click('Share');
+            await settle();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+
+        it('offers a link where there is no such menu', async () => {
+            await openPage();
+            click('Share');
+            expect(dialog('Share').getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+        });
+    });
+
+    describe('without a station to show', () => {
+        it('says that it does not exist', async () => {
+            api.fetchStationById.mockResolvedValue({ ok: false, station: null, notFound: true });
+            await openPage();
+            expect(screen.getByRole('heading', { name: 'Station not found' })).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+            click('Back to map');
+            expect(screen.getByText('Went to /')).toBeInTheDocument();
+        });
+
+        it('can try again when loading failed', async () => {
+            api.fetchStationById.mockResolvedValueOnce({ ok: false, station: null });
+            await openPage();
+            expect(
+                screen.getByRole('heading', { name: "We couldn't load this station" })
+            ).toBeInTheDocument();
+            click('Try again');
+            expect(
+                await screen.findByRole('heading', { name: 'Central Plaza' })
+            ).toBeInTheDocument();
+        });
+    });
+
+    it('keeps the main button in reach on a phone', async () => {
+        mockWidth(false);
+        await openPage();
+        const panel = screen.getByRole('region', { name: 'Charge here' });
+        expect(getComputedStyle(panel).position).toBe('fixed');
+        expect(within(panel).getByRole('button', { name: 'Buy ticket' })).toBeEnabled();
     });
 });

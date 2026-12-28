@@ -1,4 +1,5 @@
 import type { ConnectorType } from "../../models/model";
+import { apiRequest } from "../../api/client";
 import i18n from "../../i18n";
 import { persistActiveCarId } from "./addCarStorage";
 
@@ -30,13 +31,6 @@ export async function createCarRequest({
   minKW: number;
   batteryCapacity: string;
 }): Promise<CarRequestResult> {
-  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-  if (!baseUrl) {
-    return {
-      ok: false,
-      error: i18n.t("client.backendNotConfigured", { ns: "api" }),
-    };
-  }
   if (!email) {
     return { ok: false, error: i18n.t("cars.emailRequired", { ns: "api" }) };
   }
@@ -46,31 +40,20 @@ export async function createCarRequest({
 
   const battery = coerceBatteryCapacity(batteryCapacity);
 
-  try {
-    const response = await fetch(`${baseUrl}/vehicles/add-vehicle`, {
-      method: "POST",
-      body: JSON.stringify({
-        userId,
-        email,
-        name: name.trim() || i18n.t("cars.defaultName", { ns: "api" }),
-        connector_type: connectorTypes,
-        min_power: minKW,
-        ...(battery != null ? { batteryCapacity: battery } : {}),
-      }),
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
-    const vehicle = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return { ok: false, error: vehicle.message || i18n.t("cars.saveFailed", { ns: "api" }) };
-    }
+  const result = await apiRequest<{ id?: string }>("/vehicles/add-vehicle", {
+    method: "POST",
+    body: {
+      userId,
+      email,
+      name: name.trim() || i18n.t("cars.defaultName", { ns: "api" }),
+      connector_type: connectorTypes,
+      min_power: minKW,
+      ...(battery != null ? { batteryCapacity: battery } : {}),
+    },
+    fallbackError: i18n.t("cars.saveFailed", { ns: "api" }),
+  });
+  if (!result.ok) return { ok: false, error: result.error };
 
-    persistActiveCarId(vehicle?.id);
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : i18n.t("cars.saveFailed", { ns: "api" }),
-    };
-  }
+  persistActiveCarId(result.data.id);
+  return { ok: true };
 }

@@ -1,7 +1,6 @@
 {
   "language": {
     "title": "Bahasa",
-    "subtitle": "Pilih bahasa yang Anda inginkan",
     "indonesia": "Indonesia",
     "english": "English",
     "change": "Ubah bahasa"
@@ -18,17 +17,61 @@
     "retry": "Coba lagi",
     "submit": "Kirim"
   },
+  "showMore": "Tampilkan lebih banyak ({{left}} lagi)",
   "status": {
     "available": "Tersedia",
     "busy": "Sibuk",
     "offline": "Nonaktif"
   },
   "session": {
-    "missing": "Sesi Anda tidak ditemukan. Silakan masuk kembali.",
-    "expired": "Sesi Anda telah berakhir. Silakan masuk kembali."
+    "expired": "Sesi Anda telah berakhir. Silakan masuk kembali.",
+    "notKept": "Browser ini tidak menyimpan tanda masuk Anda. Izinkan cookie untuk situs ini, atau coba browser lain."
+  },
+  "update": {
+    "ready": "Versi baru sudah siap.",
+    "reload": "Muat ulang"
   },
   "geolocation": {
-    "unsupported": "Geolokasi tidak didukung di lingkungan ini.",
-    "failed": "Gagal mendapatkan lokasi."
+    "unsupported": "Browser ini tidak bisa membaca lokasi Anda.",
+    "failed": "Lokasi Anda tidak bisa dibaca. Pastikan izin lokasi untuk situs ini aktif, lalu coba lagi."
+  },
+  "trust": {
+    "score": "{{score}}% berfungsi",
+    "explain": "Berdasarkan {{count}} laporan pengendara terkini. Laporan yang lebih baru berbobot lebih besar.",
+    "tooFew": "{{count}} laporan",
+    "tooFewExplain": "Laporannya belum cukup untuk menampilkan skor.",
+    "broken": "Dilaporkan bermasalah",
+    "brokenExplain": "Dalam seminggu terakhir, lebih banyak pengendara yang tidak bisa mengisi di sini daripada yang bisa."
+  },
+  "timeAgo": {
+    "justNow": "baru saja",
+    "minutes_other": "{{count}} menit lalu",
+    "hours_other": "{{count}} jam lalu",
+    "days_other": "{{count}} hari lalu"
+  },
+  "photo": {
+    "label": "Foto profil (opsional)",
+    "choose": "Pilih foto",
+    "change": "Ganti foto",
+    "preparing": "Menyiapkan foto…",
+    "undo": "Urungkan",
+    "failed": "Berkas ini tidak bisa dibuka sebagai foto. Pilih yang lain."
+  },
+  "password": {
+    "show": "Tampilkan kata sandi",
+    "hide": "Sembunyikan kata sandi",
+    "hint": "Minimal 7 karakter, termasuk satu angka"
+  },
+  "place": {
+    "placeholder": "Kota, tempat, atau alamat",
+    "search": "Cari",
+    "found_other": "{{count}} tempat ditemukan",
+    "none": "Tempatnya tidak ditemukan. Coba nama lain, atau pilih di peta."
+  },
+  "receipt": {
+    "delivered": "Terisi",
+    "ticket": "Tiket, {{kwh}} × {{rate}}",
+    "serviceFee": "Biaya layanan",
+    "total": "Total"
   }
 }

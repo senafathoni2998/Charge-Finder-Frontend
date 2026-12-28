@@ -4,6 +4,8 @@ import {
   clearOfflineStationCaches,
 } from "../../utils/nearbyStationsCache";
 
+export const AUTH_ID_KEY = "cf_auth_id";
+
 const LOCAL_KEYS = {
   authToken: "cf_auth_token",
   authEmail: "cf_auth_email",
@@ -13,7 +15,7 @@ const LOCAL_KEYS = {
   userCar: "cf_user_car",
   userCars: "cf_user_cars",
   activeCarId: "cf_active_car_id",
-  authId: "cf_auth_id",
+  authId: AUTH_ID_KEY,
 };
 
 const SESSION_KEYS = {
@@ -41,7 +43,7 @@ export const readStoredActiveCarId = (): string | null => {
   return storage ? storage.getItem(LOCAL_KEYS.activeCarId) : null;
 };
 
-// Reads the stored user id as a fallback for form submissions.
+// Reads the stored user id. Every tab of this browser shares it.
 export const readStoredUserId = (): string | null => {
   const storage = getLocalStorage();
   return storage ? storage.getItem(LOCAL_KEYS.authId) : null;
@@ -92,6 +94,7 @@ export const clearAuthStorage = (
   try {
     const storage = window.localStorage;
     storage.removeItem(LOCAL_KEYS.authToken);
+    storage.removeItem(LOCAL_KEYS.authId);
     storage.removeItem(LOCAL_KEYS.authEmail);
     storage.removeItem(LOCAL_KEYS.profileName);
     storage.removeItem(LOCAL_KEYS.profileRegion);

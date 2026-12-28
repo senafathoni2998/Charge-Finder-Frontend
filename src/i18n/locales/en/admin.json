@@ -1,45 +1,50 @@
 {
   "header": {
     "title": "Admin Control Center",
-    "subtitle": "Manage stations, users, and operational health in one place.",
-    "roleChip": "Role: Admin",
-    "addStation": "Add station",
-    "inviteUser": "Invite user"
-  },
-  "snapshot": {
-    "title": "Operational snapshot",
-    "subtitle": "Review key signals and keep the network healthy.",
-    "chips": {
-      "synced": "Stations synced",
-      "security": "Security checks passed",
-      "lastSync": "Last sync 5m ago"
-    }
+    "subtitle": "Manage stations and users in one place."
   },
   "stats": {
-    "stations": {
-      "label": "Stations",
-      "caption": "{{count}} online"
-    },
-    "offlineAlerts": {
-      "label": "Offline alerts",
-      "caption": "Need review"
-    },
-    "users": {
-      "label": "Users",
-      "caption": "{{count}} active"
-    },
-    "admins": {
-      "label": "Admins",
-      "caption": "Privileged access"
-    }
+    "title": "Overview",
+    "stations": "Stations",
+    "available": "{{count}} available",
+    "offline": "Offline stations",
+    "users": "Users",
+    "suspended": "{{count}} suspended",
+    "admins": "Admins"
   },
+  "issues": {
+    "title": "Needs a look",
+    "subtitle": "Data that is probably wrong. What harms drivers most comes first.",
+    "none_one": "Nothing odd about {{count}} station.",
+    "none_other": "Nothing odd about {{count}} stations.",
+    "worst_one": "This is the worst of {{count}} station.",
+    "worst_other": "These are the worst of {{count}} stations.",
+    "edit": "Edit {{name}}",
+    "reportedBroken_one": "This week {{bad}} of {{count}} driver found it broken or out of reach, the last one {{when}}.",
+    "reportedBroken_other": "This week {{bad}} of {{count}} drivers found it broken or out of reach, the last one {{when}}.",
+    "closedReserved_one": "Offline, but {{count}} reservation is still to come: {{when}}.",
+    "closedReserved_other": "Offline, but {{count}} reservations are still to come. The first: {{when}}.",
+    "closedInUse_one": "Offline, but {{count}} car is charging here.",
+    "closedInUse_other": "Offline, but {{count}} cars are charging here.",
+    "abroad": "Its place is outside Indonesia: {{place}}.",
+    "notOnMap": "Nobody finds it on the map. Open it, check the pin, and save it.",
+    "price": "“{{field}}” is {{amount}}.",
+    "serviceFee": "“{{field}}” is {{amount}}, more than the legal {{most}}.",
+    "freePorts": "{{type}} has {{recorded}} free ports on record. It cannot be more than {{possible}}.",
+    "looksFull": "Looks full, last changed {{when}}, while nobody charges here through the app.",
+    "power": "{{type}} has {{power}} kW on record.",
+    "twin": "Has the same name as the station at {{address}}, {{distance}} away."
+  },
+  "actionsFor": "Actions for {{name}}",
   "stationCard": {
-    "title": "Station management",
-    "subtitle": "Review availability, edit details, and resolve issues.",
+    "title": "Stations",
+    "add": "Add station",
+    "search": "Search stations",
+    "searchPlaceholder": "Name, address or ID",
     "filters": "Filters",
     "filtersActive": "Filters ({{count}})",
-    "newStation": "New station",
-    "searchPlaceholder": "Search stations, IDs, or cities"
+    "noMatch": "No stations match.",
+    "empty": "No stations yet."
   },
   "filters": {
     "title": "Filters",
@@ -49,50 +54,48 @@
     "connectors": "Connectors",
     "minimumPower": "Minimum power"
   },
-  "stationList": {
-    "loading": "Loading stations",
-    "empty": "No stations found.",
-    "emptyFiltered": "No stations match the current filters."
-  },
   "stationItem": {
-    "ports": "{{available}}/{{total}} ports",
-    "updated": "Updated {{minutes}}m ago",
-    "actionsAria": "Station actions"
+    "ports": "{{free}} of {{total}} ports free",
+    "updated": "Updated {{when}}"
+  },
+  "deleteStation": {
+    "title": "Delete {{name}}?",
+    "message": "The station disappears from the map for everyone. Reservations that are not over yet are cancelled, and unused tickets can no longer be used. This cannot be undone. If it is only closed for a while, set its status to Offline instead."
   },
   "userCard": {
-    "title": "User management",
-    "subtitle": "Manage roles, access, and account health.",
-    "addUser": "Add user",
-    "searchPlaceholder": "Search users or emails"
-  },
-  "userList": {
-    "loading": "Loading users...",
-    "empty": "No users found."
+    "title": "Users",
+    "add": "Add user",
+    "search": "Search users",
+    "searchPlaceholder": "Name or email",
+    "cutOff": "Only {{listed}} of the {{total}} users are listed and searched here.",
+    "noMatch": "No users match."
   },
   "userItem": {
-    "lastActive": "Last active: {{value}}",
-    "actionsAria": "User actions"
+    "you": "You",
+    "admin": "Admin",
+    "suspended": "Suspended"
   },
   "users": {
-    "actions": {
-      "suspend": "Suspend",
-      "activate": "Activate",
-      "approve": "Approve"
-    },
-    "justNow": "Just now",
-    "minutesAgo": "{{minutes}}m ago",
-    "notAvailable": "N/A",
     "defaultName": "User"
   },
-  "confirm": {
-    "deleteStation": "Delete station {{name}}? This cannot be undone.",
-    "deleteUser": "Delete user {{name}}? This cannot be undone."
+  "suspend": {
+    "title": "Suspend {{name}}?",
+    "message": "The account stops working right away, until you activate it again. Its reservations that are not over yet are cancelled, and activating does not bring them back.",
+    "action": "Suspend"
+  },
+  "activate": {
+    "title": "Activate {{name}}?",
+    "message": "The account works again.",
+    "action": "Activate"
+  },
+  "delete": {
+    "title": "Delete {{name}}?",
+    "message": "The cars, tickets, charging history, reservations and trips of this account are deleted as well. Its reviews and condition reports stay, without a name. This cannot be undone.",
+    "action": "Delete"
   },
   "errors": {
-    "loadStations": "Could not load stations.",
     "deleteStation": "Could not delete station.",
-    "loadUsers": "Could not load users.",
-    "updateUser": "Could not update user.",
-    "deleteUser": "Could not delete user."
-  }
+    "changeUser": "Could not change user."
+  },
+  "saved": "{{name}} was saved."
 }

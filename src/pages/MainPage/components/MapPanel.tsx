@@ -1,27 +1,12 @@
 import { Box, CircularProgress, IconButton } from "@mui/material";
 import MyLocationIcon from "@mui/icons-material/MyLocation";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import MapCanvas from "../../../components/Map/MapCanvas";
+import { useElementHeight } from "../../../hooks/useElementHeight";
 import { UI } from "../../../theme/theme";
-import type { StationBounds, StationWithDistance } from "../types";
+import type { MapView, StationBounds, StationWithDistance } from "../types";
 import SelectedStationCard from "./SelectedStationCard";
-
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-const LOCATION_BUTTON_SX = {
-  zIndex: 9999,
-  position: "absolute" as const,
-  right: 14,
-  bottom: 14,
-  border: `1px solid ${UI.border2}`,
-  borderRadius: 3,
-  backgroundColor: "hsla(0, 0%, 97%, 1.00)",
-  color: UI.text,
-  boxShadow: UI.shadow,
-  ":hover": { backgroundColor: "hsla(0, 0%, 95%, 1.00)" },
-};
 
 // ============================================================================
 // TYPES
@@ -34,6 +19,7 @@ export interface MapPanelStationData {
   selectedId: string | null;
   selectedStation: StationWithDistance | null;
   onSelectStation: (id: string) => void;
+  onClearSelection: () => void;
 }
 
 /** Map actions are user interactions with the map UI */
@@ -45,35 +31,43 @@ export interface MapPanelActions {
 /** View state contains UI state and location services */
 export interface MapPanelViewState {
   isMdUp: boolean;
+  /** A phone on its side: the search bar goes on the left half, the card on the right. */
+  isSideways?: boolean;
   onRequestLocation: () => void;
   locationLoading: boolean;
   userLoc: { lat: number; lng: number } | null;
-  drawerOpen: boolean;
-  /** Fired (debounced) when the user pans/zooms the map — drives viewport fetching. */
-  onViewportChange?: (lat: number, lng: number, radiusKm: number) => void;
+  /** Area to open on. Null lets the page pick one. */
+  initialView: MapView | null;
+  /** See MapCanvas: changing these moves the map. */
+  fitToken: number | null;
+  focusUserToken: number;
+  /** Fired when the person touches the map, before anything has moved. */
+  onInteract: () => void;
+  /** Fired (debounced) whenever the map has moved, whoever moved it. */
+  onViewportChange: (
+    lat: number,
+    lng: number,
+    radiusKm: number,
+    zoom: number
+  ) => void;
 }
 
-/**
- * All props for the MapPanel component, grouped by domain.
- *
- * Usage example:
- * ```tsx
- * <MapPanel
- *   stationData={{ stations, bounds, selectedId, selectedStation, onSelectStation }}
- *   mapActions={{ onViewDetails, onOpenMaps }}
- *   viewState={{ isMdUp, onRequestLocation, locationLoading, userLoc }}
- * />
- * ```
- */
+/** All props for the MapPanel component, grouped by domain. */
 export interface MapPanelProps {
   stationData: MapPanelStationData;
   mapActions: MapPanelActions;
   viewState: MapPanelViewState;
+  /** Floats over the top of the map. */
+  search?: ReactNode;
+  /** Sits at the bottom of the map until a station is selected. */
+  summary?: ReactNode;
 }
 
 // ============================================================================
 // HELPER COMPONENTS
 // ============================================================================
+
+const EDGE = 12;
 
 /** Floating button to request the user's current location */
 function LocationButton({
@@ -88,8 +82,19 @@ function LocationButton({
     <IconButton
       onClick={onRequest}
       disabled={isLoading}
-      sx={LOCATION_BUTTON_SX}
       aria-label={t("map.useMyLocation")}
+      sx={{
+        width: 44,
+        height: 44,
+        // Room for the map credits, which run along the bottom edge.
+        mb: 1.25,
+        border: `1px solid ${UI.border2}`,
+        borderRadius: 3,
+        backgroundColor: UI.surface,
+        color: UI.text,
+        boxShadow: UI.shadow,
+        "&:hover, &.Mui-disabled": { backgroundColor: UI.surface },
+      }}
     >
       {isLoading ? <CircularProgress size={18} /> : <MyLocationIcon />}
     </IconButton>
@@ -101,38 +106,57 @@ function LocationButton({
 // ============================================================================
 
 /**
- * MapPanel - Renders the map canvas plus floating location and selection UI.
+ * MapPanel - The map with everything that floats over it: search on a phone, the
+ * location button, and the selected station or a summary at the bottom.
  */
-export default function MapPanel(props: MapPanelProps) {
-  // ===== EXTRACT PROPS =====
-  const { stationData, mapActions, viewState } = props;
-
-  // Station data
-  const { stations, bounds, selectedId, selectedStation, onSelectStation } = stationData;
-
-  // Map actions
+export default function MapPanel({
+  stationData,
+  mapActions,
+  viewState,
+  search,
+  summary,
+}: MapPanelProps) {
+  const {
+    stations,
+    bounds,
+    selectedId,
+    selectedStation,
+    onSelectStation,
+    onClearSelection,
+  } = stationData;
   const { onViewDetails, onOpenMaps } = mapActions;
-
-  // View state
   const {
     isMdUp,
+    isSideways = false,
     onRequestLocation,
     locationLoading,
     userLoc,
-    drawerOpen,
+    initialView,
+    fitToken,
+    focusUserToken,
+    onInteract,
     onViewportChange,
   } = viewState;
+  const [bottomRef, bottomHeight] = useElementHeight();
+
+  const bottom = selectedStation ? (
+    <SelectedStationCard
+      station={selectedStation}
+      onViewDetails={() => onViewDetails(selectedStation.id)}
+      onOpenMaps={() => onOpenMaps(selectedStation)}
+      onClose={onClearSelection}
+    />
+  ) : (
+    summary
+  );
 
   return (
     <Box sx={{ position: "relative" }}>
-      {/* ===== MAP CANVAS ===== */}
       <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          borderLeft: isMdUp ? "none" : `1px solid ${UI.border2}`,
-          backgroundColor: "transparent",
-        }}
+        onPointerDownCapture={onInteract}
+        onWheelCapture={onInteract}
+        onKeyDownCapture={onInteract}
+        sx={{ position: "absolute", inset: 0 }}
       >
         <MapCanvas
           stations={stations}
@@ -140,23 +164,73 @@ export default function MapPanel(props: MapPanelProps) {
           selectedId={selectedId}
           onSelect={onSelectStation}
           userLoc={userLoc}
+          initialView={initialView}
+          fitToken={fitToken}
+          focusUserToken={focusUserToken}
+          compact={!isMdUp}
+          sideways={isSideways}
+          // Keeps the map credits above the bar on a phone, where it spans the width.
+          bottomInset={!isMdUp && !isSideways && bottom ? bottomHeight + EDGE : 0}
           onViewportChange={onViewportChange}
         />
       </Box>
 
-      {/* ===== LOCATION BUTTON ===== */}
-      <LocationButton isLoading={locationLoading} onRequest={onRequestLocation} />
+      {search ? (
+        <Box
+          sx={{
+            position: "absolute",
+            top: EDGE,
+            left: EDGE,
+            right: isSideways ? `calc(50% + ${EDGE / 2}px)` : EDGE,
+            zIndex: 1,
+          }}
+        >
+          {search}
+        </Box>
+      ) : null}
 
-      {/* ===== SELECTED STATION CARD ===== */}
-      {selectedStation && (
-        <SelectedStationCard
-          station={selectedStation}
-          onViewDetails={() => onViewDetails(selectedStation.id)}
-          onOpenMaps={() => onOpenMaps(selectedStation)}
-          isMdUp={isMdUp}
-          drawerOpen={drawerOpen}
+      <Box
+        sx={{
+          position: "absolute",
+          left: EDGE,
+          right: EDGE,
+          bottom: EDGE,
+          top: isSideways ? EDGE : "auto",
+          zIndex: 1,
+          display: "flex",
+          flexDirection: isMdUp ? "row-reverse" : isSideways ? "row" : "column",
+          alignItems: "flex-end",
+          justifyContent: isSideways ? "flex-end" : "space-between",
+          gap: 1.5,
+          // The gaps between the controls still belong to the map.
+          pointerEvents: "none",
+          "& > *": { pointerEvents: "auto" },
+        }}
+      >
+        <LocationButton
+          isLoading={locationLoading}
+          onRequest={onRequestLocation}
         />
-      )}
+        {bottom ? (
+          <Box
+            ref={bottomRef}
+            sx={{
+              width: isMdUp
+                ? "min(420px, 100%)"
+                : isSideways
+                  ? `calc(50% - ${EDGE / 2}px)`
+                  : "100%",
+              ...(isSideways && {
+                maxHeight: "100%",
+                overflowY: "auto",
+                borderRadius: 4,
+              }),
+            }}
+          >
+            {bottom}
+          </Box>
+        ) : null}
+      </Box>
     </Box>
   );
 }

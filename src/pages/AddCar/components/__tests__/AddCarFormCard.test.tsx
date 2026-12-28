@@ -55,6 +55,25 @@ describe('AddCarFormCard', () => {
         );
     });
 
+    // With 100,000 kWh every trip is possible.
+    it.each(['100000', '-5'])('does not believe a battery of %s kWh', async (value) => {
+        const props = renderCard();
+        fireEvent.click(screen.getByText('Type2'));
+        const battery = screen.getByLabelText('Battery capacity (kWh)');
+        fireEvent.change(battery, { target: { value } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save car' }));
+
+        expect(
+            await screen.findByText('Enter 0 to 1,000 kWh, or leave it empty.')
+        ).toBeInTheDocument();
+        expect(battery).toBeInvalid();
+        expect(props.onSubmit).not.toHaveBeenCalled();
+
+        fireEvent.change(battery, { target: { value: '57.5' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save car' }));
+        await waitFor(() => expect(props.onSubmit).toHaveBeenCalled());
+    });
+
     it('blocks submit + shows the connector error when none selected', async () => {
         const props = renderCard();
         fireEvent.click(screen.getByRole('button', { name: 'Save car' }));

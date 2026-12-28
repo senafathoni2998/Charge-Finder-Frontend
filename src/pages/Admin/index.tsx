@@ -1,156 +1,148 @@
-import { useMemo } from "react";
-import { Box } from "@mui/material";
-import { useNavigate } from "react-router";
-import { useTranslation } from "react-i18next";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Box, Snackbar, Typography } from "@mui/material";
 import EvStationIcon from "@mui/icons-material/EvStation";
 import PeopleIcon from "@mui/icons-material/People";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import type { Station } from "../../models/model";
-import AdminHeader from "./components/AdminHeader";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { fetchStationIssues } from "../../api/adminStations";
+import { fetchStations } from "../../api/stations";
+import { fetchUsers } from "../../api/users";
+import { useRequest } from "../../hooks/useRequest";
+import { UI } from "../../theme/theme";
 import AdminLayout from "./components/AdminLayout";
-import OperationalSnapshotCard from "./components/OperationalSnapshotCard";
-import StatsGrid from "./components/StatsGrid";
-import StationActionsMenu from "./components/StationActionsMenu";
+import StationIssuesCard from "./components/StationIssuesCard";
 import StationManagementCard from "./components/StationManagementCard";
-import UserActionsMenu from "./components/UserActionsMenu";
+import StatsGrid from "./components/StatsGrid";
 import UserManagementCard from "./components/UserManagementCard";
-import useStationManagement from "./hooks/useStationManagement";
-import useUserManagement from "./hooks/useUserManagement";
+import type { AdminUser } from "./types";
+import { normalizeAdminUser } from "./utils";
 
-// Admin dashboard container that wires data hooks and page sections.
+const loadStations = (signal?: AbortSignal) =>
+  fetchStations({ signal, fresh: true });
+
+/** What only admins can change: the stations and the accounts. */
 export default function AdminPage() {
-  const navigate = useNavigate();
   const { t } = useTranslation("admin");
-  const stationState = useStationManagement();
-  const userState = useUserManagement();
+  const navigate = useNavigate();
+  const { pathname, state } = useLocation();
+  // The station or user that a form has just saved.
+  const [saved] = useState<string | undefined>(state?.saved);
+  const [noteOpen, setNoteOpen] = useState(Boolean(saved));
+  const stationsRequest = useRequest(loadStations);
+  const issuesRequest = useRequest(fetchStationIssues);
+  const usersRequest = useRequest(fetchUsers);
 
-  // Builds the summary stats displayed in the dashboard.
-  const stats = useMemo(() => {
-    const totalStations = stationState.stations.length;
-    const availableStations = stationState.stations.filter(
-      (s) => s.status === "AVAILABLE"
-    ).length;
-    const offlineStations = stationState.stations.filter(
-      (s) => s.status === "OFFLINE"
-    ).length;
-    const totalUsers = userState.users.length;
-    const activeUsers = userState.users.filter(
-      (u) => u.status === "active"
-    ).length;
-    const adminCount = userState.users.filter((u) => u.role === "admin").length;
-    return [
-      {
-        label: t("stats.stations.label"),
-        value: totalStations,
-        caption: t("stats.stations.caption", { count: availableStations }),
-        icon: <EvStationIcon fontSize="small" />,
-      },
-      {
-        label: t("stats.offlineAlerts.label"),
-        value: offlineStations,
-        caption: t("stats.offlineAlerts.caption"),
-        icon: <WarningAmberIcon fontSize="small" />,
-      },
-      {
-        label: t("stats.users.label"),
-        value: totalUsers,
-        caption: t("stats.users.caption", { count: activeUsers }),
-        icon: <PeopleIcon fontSize="small" />,
-      },
-      {
-        label: t("stats.admins.label"),
-        value: adminCount,
-        caption: t("stats.admins.caption"),
-        icon: <VerifiedUserIcon fontSize="small" />,
-      },
-    ];
-  }, [stationState.stations, userState.users, t]);
+  // Reloading the page should not say it again.
+  useEffect(() => {
+    if (state) navigate(pathname, { replace: true, state: null });
+  }, [navigate, pathname, state]);
 
-  // Navigates to the add-station flow.
-  const handleAddStation = () => {
-    navigate("/admin/stations/new");
-  };
-
-  // Navigates to the user invite flow.
-  const handleAddUser = () => {
-    navigate("/admin/users/new");
-  };
-
-  // Navigates to the edit screen for a selected station.
-  const handleEditStation = (station: Station) => {
-    navigate(`/admin/stations/${station.id}/edit`);
-  };
-
-  const isStationDeleting = stationState.stationMenuTarget
-    ? !!stationState.stationsDeleting[stationState.stationMenuTarget.id]
-    : false;
-  const isUserDeleting = userState.userMenuTarget
-    ? !!userState.usersDeleting[userState.userMenuTarget.id]
-    : false;
+  const stations = stationsRequest.result?.ok
+    ? stationsRequest.result.stations
+    : null;
+  // Whoever signed up last comes first. The server has them the other way around.
+  const users = useMemo(
+    () =>
+      usersRequest.result?.ok
+        ? usersRequest.result.users
+            .map((user) => normalizeAdminUser(t, user))
+            .filter((user): user is AdminUser => !!user)
+            .reverse()
+        : null,
+    [usersRequest.result, t],
+  );
+  const totalUsers = usersRequest.result?.total ?? 0;
+  const suspended = users?.filter((user) => user.status === "suspended").length;
+  const available = stations?.filter((s) => s.status === "AVAILABLE").length;
 
   return (
     <AdminLayout>
-      <AdminHeader
-        onAddStation={handleAddStation}
-        onInviteUser={handleAddUser}
+      <Box>
+        <Typography
+          component="h1"
+          sx={{ fontWeight: 950, color: UI.text, fontSize: { xs: 24, sm: 30 } }}
+        >
+          {t("header.title")}
+        </Typography>
+        <Typography sx={{ color: UI.text2 }}>{t("header.subtitle")}</Typography>
+      </Box>
+
+      <StatsGrid
+        label={t("stats.title")}
+        stats={[
+          {
+            label: t("stats.stations"),
+            value: stations?.length,
+            caption: available && t("stats.available", { count: available }),
+            icon: <EvStationIcon fontSize="small" />,
+          },
+          {
+            label: t("stats.offline"),
+            value: stations?.filter((s) => s.status === "OFFLINE").length,
+            icon: <WarningAmberIcon fontSize="small" />,
+          },
+          {
+            label: t("stats.users"),
+            value: users ? totalUsers : undefined,
+            caption: suspended && t("stats.suspended", { count: suspended }),
+            icon: <PeopleIcon fontSize="small" />,
+          },
+          {
+            label: t("stats.admins"),
+            value: users?.filter((user) => user.role === "admin").length,
+            icon: <VerifiedUserIcon fontSize="small" />,
+          },
+        ]}
       />
-      <OperationalSnapshotCard />
-      <StatsGrid stats={stats} />
+
+      <StationIssuesCard
+        result={issuesRequest.result}
+        onRetry={() => void issuesRequest.reload()}
+      />
+
       <Box
         sx={{
           display: "grid",
-          gap: 2,
-          gridTemplateColumns: { xs: "1fr", lg: "1.35fr 1fr" },
+          gap: 2.5,
+          alignItems: "start",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            lg: "minmax(0, 1.35fr) minmax(0, 1fr)",
+          },
         }}
       >
         <StationManagementCard
-          query={stationState.stationQuery}
-          onQueryChange={stationState.onStationQueryChange}
-          filtersOpen={stationState.stationFiltersOpen}
-          onToggleFilters={stationState.toggleStationFiltersOpen}
-          filtersActiveCount={stationState.stationFiltersActiveCount}
-          statusFilter={stationState.stationStatusFilter}
-          onStatusFilterChange={stationState.onStationStatusFilterChange}
-          connectorSet={stationState.stationConnectorSet}
-          onToggleConnector={stationState.toggleStationConnector}
-          minKW={stationState.stationMinKW}
-          onMinKWChange={stationState.onStationMinKWChange}
-          onResetFilters={stationState.resetStationFilters}
-          stationActionError={stationState.stationActionError}
-          stationsLoading={stationState.stationsLoading}
-          stationsError={stationState.stationsError}
-          filteredStations={stationState.filteredStations}
-          allStationsCount={stationState.stations.length}
-          onOpenMenu={stationState.openStationMenu}
-          onNewStation={handleAddStation}
+          stations={stations}
+          error={stationsRequest.result?.error}
+          onReload={() => {
+            void issuesRequest.reload();
+            return stationsRequest.reload();
+          }}
         />
         <UserManagementCard
-          users={userState.users}
-          usersLoading={userState.usersLoading}
-          usersError={userState.usersError}
-          userActionError={userState.userActionError}
-          usersUpdating={userState.usersUpdating}
-          onStatusAction={userState.handleUserStatusAction}
-          onOpenMenu={userState.openUserMenu}
-          onAddUser={handleAddUser}
+          users={users}
+          total={totalUsers}
+          error={usersRequest.result?.error}
+          onReload={usersRequest.reload}
         />
       </Box>
-      <StationActionsMenu
-        anchorEl={stationState.stationMenuAnchorEl}
-        station={stationState.stationMenuTarget}
-        isDeleting={isStationDeleting}
-        onClose={stationState.closeStationMenu}
-        onEdit={handleEditStation}
-        onDelete={stationState.handleDeleteStation}
-      />
-      <UserActionsMenu
-        anchorEl={userState.userMenuAnchorEl}
-        user={userState.userMenuTarget}
-        isDeleting={isUserDeleting}
-        onClose={userState.closeUserMenu}
-        onDelete={userState.handleDeleteUser}
-      />
+
+      <Snackbar
+        open={noteOpen}
+        autoHideDuration={6000}
+        onClose={() => setNoteOpen(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          severity="success"
+          variant="filled"
+          onClose={() => setNoteOpen(false)}
+        >
+          {t("saved", { name: saved })}
+        </Alert>
+      </Snackbar>
     </AdminLayout>
   );
 }

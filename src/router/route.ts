@@ -3,91 +3,27 @@ import { createBrowserRouter } from "react-router";
 import RootLayout from "../layout/RootLayout";
 import RouteError from "../pages/RouteError";
 import { RedirectIfAuth, RequireAdmin, RequireAuth } from "./guards";
+import { lazyPage } from "./lazyPage";
 
 const routeErrorElement = createElement(RouteError);
 
-const lazyMainPage = async () => {
-  const module = await import("../pages/MainPage");
-  return { Component: module.default };
-};
-
-const lazyStationDetail = async () => {
-  const module = await import("../pages/StationDetail");
-  return { Component: module.default };
-};
-
-const lazyProfile = async () => {
-  const module = await import("../pages/Profile");
-  return {
-    Component: module.default,
-    loader: module.profileLoader,
-    action: module.profileAction,
-  };
-};
-
-const lazyAddCar = async () => {
-  const module = await import("../pages/AddCar");
-  return { Component: module.default };
-};
-
-const lazyTrip = async () => {
-  const module = await import("../pages/Trip");
-  return { Component: module.default };
-};
-
-const lazyEditCar = async () => {
-  const module = await import("../pages/EditCar");
-  return { Component: module.default };
-};
-
-const lazyAdmin = async () => {
-  const module = await import("../pages/Admin");
-  return { Component: module.default };
-};
-
-const lazyAddStation = async () => {
-  const module = await import("../pages/AddStation");
-  return { Component: module.default };
-};
-
-const lazyEditStation = async () => {
-  const module = await import("../pages/EditStation");
-  return { Component: module.default };
-};
-
-const lazyAddUser = async () => {
-  const module = await import("../pages/AddUser");
-  return { Component: module.default };
-};
-
-const lazyLogin = async () => {
-  const module = await import("../pages/Login");
-  return { Component: module.default };
-};
-
-const lazySignup = async () => {
-  const module = await import("../pages/Signup");
-  return { Component: module.default };
-};
-
-const lazyNotFound = async () => {
-  const module = await import("../pages/NotFound");
-  return { Component: module.default };
-};
+/** Until the first page is there, index.html shows the logo. */
+const NothingYet = () => null;
 
 const router = createBrowserRouter([
   {
     path: "/",
     Component: RootLayout,
+    HydrateFallback: NothingYet,
     children: [
       {
         index: true,
-        lazy: lazyMainPage,
+        lazy: lazyPage(() => import("../pages/MainPage")),
         errorElement: routeErrorElement,
       },
       {
         path: "station/:id",
-        lazy: lazyStationDetail,
+        lazy: lazyPage(() => import("../pages/StationDetail")),
         errorElement: routeErrorElement,
       },
       {
@@ -95,22 +31,28 @@ const router = createBrowserRouter([
         children: [
           {
             path: "trip",
-            lazy: lazyTrip,
+            lazy: lazyPage(() => import("../pages/Trip")),
             errorElement: routeErrorElement,
           },
           {
             path: "profile",
-            lazy: lazyProfile,
+            lazy: lazyPage(
+              () => import("../pages/Profile"),
+              ({ profileLoader, profileAction }) => ({
+                loader: profileLoader,
+                action: profileAction,
+              }),
+            ),
             errorElement: routeErrorElement,
           },
           {
             path: "profile/cars/new",
-            lazy: lazyAddCar,
+            lazy: lazyPage(() => import("../pages/AddCar")),
             errorElement: routeErrorElement,
           },
           {
             path: "profile/cars/:carId/edit",
-            lazy: lazyEditCar,
+            lazy: lazyPage(() => import("../pages/EditCar")),
             errorElement: routeErrorElement,
           },
           {
@@ -118,22 +60,22 @@ const router = createBrowserRouter([
             children: [
               {
                 path: "admin",
-                lazy: lazyAdmin,
+                lazy: lazyPage(() => import("../pages/Admin")),
                 errorElement: routeErrorElement,
               },
               {
                 path: "admin/stations/new",
-                lazy: lazyAddStation,
+                lazy: lazyPage(() => import("../pages/AddStation")),
                 errorElement: routeErrorElement,
               },
               {
                 path: "admin/stations/:stationId/edit",
-                lazy: lazyEditStation,
+                lazy: lazyPage(() => import("../pages/EditStation")),
                 errorElement: routeErrorElement,
               },
               {
                 path: "admin/users/new",
-                lazy: lazyAddUser,
+                lazy: lazyPage(() => import("../pages/AddUser")),
                 errorElement: routeErrorElement,
               },
             ],
@@ -142,7 +84,7 @@ const router = createBrowserRouter([
       },
       {
         path: "*",
-        lazy: lazyNotFound,
+        lazy: lazyPage(() => import("../pages/NotFound")),
         errorElement: routeErrorElement,
       },
     ],
@@ -150,10 +92,11 @@ const router = createBrowserRouter([
   {
     path: "/login",
     Component: RedirectIfAuth,
+    HydrateFallback: NothingYet,
     children: [
       {
         index: true,
-        lazy: lazyLogin,
+        lazy: lazyPage(() => import("../pages/Login")),
         errorElement: routeErrorElement,
       },
     ],
@@ -161,13 +104,26 @@ const router = createBrowserRouter([
   {
     path: "/signup",
     Component: RedirectIfAuth,
+    HydrateFallback: NothingYet,
     children: [
       {
         index: true,
-        lazy: lazySignup,
+        lazy: lazyPage(() => import("../pages/Signup")),
         errorElement: routeErrorElement,
       },
     ],
+  },
+  {
+    path: "/forgot-password",
+    HydrateFallback: NothingYet,
+    lazy: lazyPage(() => import("../pages/ForgotPassword")),
+    errorElement: routeErrorElement,
+  },
+  {
+    path: "/reset-password",
+    HydrateFallback: NothingYet,
+    lazy: lazyPage(() => import("../pages/ResetPassword")),
+    errorElement: routeErrorElement,
   },
 ]);
 

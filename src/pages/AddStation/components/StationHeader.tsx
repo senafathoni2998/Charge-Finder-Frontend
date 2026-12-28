@@ -12,7 +12,10 @@ export default function StationHeader({ title, subtitle }: StationHeaderProps) {
   const { t } = useTranslation("addStation");
   return (
     <Box>
-      <Typography sx={{ fontWeight: 950, color: UI.text, fontSize: 28 }}>
+      <Typography
+        component="h1"
+        sx={{ fontWeight: 950, color: UI.text, fontSize: 28 }}
+      >
         {title ?? t("header.title")}
       </Typography>
       <Typography sx={{ color: UI.text2 }}>

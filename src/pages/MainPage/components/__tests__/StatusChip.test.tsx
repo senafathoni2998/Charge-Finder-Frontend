@@ -30,13 +30,6 @@ describe('StatusChip', () => {
         });
     });
 
-    describe('when status is CHARGING', () => {
-        it('should render Charging label', () => {
-            render(<StatusChip status="CHARGING" isChargingHere={false} />);
-            expect(screen.getByText('Charging')).toBeInTheDocument();
-        });
-    });
-
     describe('when isChargingHere is true', () => {
         it('should render Charging label regardless of status', () => {
             render(<StatusChip status="AVAILABLE" isChargingHere={true} />);
@@ -56,7 +49,7 @@ describe('StatusChip', () => {
 
     describe('when status is unrecognized', () => {
         it('should default to Offline label', () => {
-            render(<StatusChip status="UNKNOWN" as any isChargingHere={false} />);
+            render(<StatusChip status={'UNKNOWN' as any} isChargingHere={false} />);
             expect(screen.getByText('Offline')).toBeInTheDocument();
         });
     });

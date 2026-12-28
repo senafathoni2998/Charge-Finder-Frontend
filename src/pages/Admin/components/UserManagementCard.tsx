@@ -1,115 +1,130 @@
-import type { MouseEvent } from "react";
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  InputAdornment,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { useState } from "react";
+import { Button, Skeleton, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import SearchIcon from "@mui/icons-material/Search";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { deleteUser, patchUser } from "../../../api/users";
+import { useAppSelector } from "../../../app/hooks";
+import {
+  ConfirmDialog,
+  LoadError,
+  LongList,
+  SectionCard,
+} from "../../../components";
 import { UI } from "../../../theme/theme";
+import SearchField from "../../MainPage/components/SearchField";
 import type { AdminUser } from "../types";
-import UserList from "./UserList";
+import UserListItem, { type UserAction } from "./UserListItem";
 
 type UserManagementCardProps = {
-  users: AdminUser[];
-  usersLoading: boolean;
-  usersError: string | null;
-  userActionError: string | null;
-  usersUpdating: Record<string, boolean>;
-  onStatusAction: (user: AdminUser) => void;
-  onOpenMenu: (event: MouseEvent<HTMLElement>, user: AdminUser) => void;
-  onAddUser: () => void;
+  /** Null until they are loaded. */
+  users: AdminUser[] | null;
+  /** How many there are, which can be more than the list holds. */
+  total: number;
+  error?: string;
+  onReload: () => Promise<void>;
 };
 
-// Renders the user management card with list and actions.
+/** All accounts: find one, suspend or delete it, or add another. */
 export default function UserManagementCard({
   users,
-  usersLoading,
-  usersError,
-  userActionError,
-  usersUpdating,
-  onStatusAction,
-  onOpenMenu,
-  onAddUser,
+  total,
+  error,
+  onReload,
 }: UserManagementCardProps) {
   const { t } = useTranslation("admin");
+  const ownId = useAppSelector((state) => state.auth.userId);
+  const [query, setQuery] = useState("");
+  // What is being asked, and about whom. Stays while the question closes.
+  const [question, setQuestion] = useState<{
+    user: AdminUser;
+    action: UserAction;
+  } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const action = question?.action ?? "delete";
+
+  const needle = query.trim().toLowerCase();
+  const found = (users ?? []).filter((user) =>
+    [user.name, user.email].some((text) => text.toLowerCase().includes(needle)),
+  );
+
+  const handleConfirm = async () => {
+    if (!question) return null;
+    const { user } = question;
+    const answer =
+      action === "delete"
+        ? await deleteUser(user.id)
+        : await patchUser({
+            userId: user.id,
+            data: { status: action === "suspend" ? "suspended" : "active" },
+          });
+    if (!answer.ok) {
+      // It can have worked all the same, or somebody else was first.
+      void onReload();
+      return answer.error ?? t("errors.changeUser");
+    }
+    await onReload();
+    return null;
+  };
 
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        borderRadius: 5,
-        borderColor: UI.border2,
-        background: UI.surface,
-        boxShadow: UI.shadow,
-      }}
+    <SectionCard
+      title={t("userCard.title")}
+      right={
+        <Button
+          component={Link}
+          to="/admin/users/new"
+          variant="contained"
+          startIcon={<AddIcon />}
+        >
+          {t("userCard.add")}
+        </Button>
+      }
     >
-      <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
-        <Stack spacing={2}>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1.5}
-            alignItems={{ sm: "center" }}
-          >
-            <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 900, color: UI.text }}>
-                {t("userCard.title")}
-              </Typography>
-              <Typography sx={{ color: UI.text2, fontSize: 14 }}>
-                {t("userCard.subtitle")}
-              </Typography>
-            </Box>
-            <Box sx={{ flex: 1 }} />
-            <Button
-              variant="outlined"
-              startIcon={<AddIcon />}
-              onClick={onAddUser}
-              sx={{
-                textTransform: "none",
-                borderRadius: 3,
-                borderColor: UI.border,
-                color: UI.text,
+      <SearchField
+        label={t("userCard.search")}
+        placeholder={t("userCard.searchPlaceholder")}
+        value={query}
+        onChange={setQuery}
+      />
+      {users && users.length < total ? (
+        <Typography variant="body2" sx={{ color: UI.text2 }}>
+          {t("userCard.cutOff", { listed: users.length, total })}
+        </Typography>
+      ) : null}
+
+      {error ? (
+        <LoadError message={error} onRetry={() => void onReload()} />
+      ) : !users ? (
+        <Skeleton variant="rounded" height={240} sx={{ borderRadius: 3 }} />
+      ) : found.length ? (
+        <LongList items={found}>
+          {(user) => (
+            <UserListItem
+              user={user}
+              isYou={user.id === ownId}
+              onAction={(next) => {
+                setQuestion({ user, action: next });
+                setAsking(true);
               }}
-            >
-              {t("userCard.addUser")}
-            </Button>
-          </Stack>
+            />
+          )}
+        </LongList>
+      ) : (
+        <Typography variant="body2" sx={{ color: UI.text2 }}>
+          {t("userCard.noMatch")}
+        </Typography>
+      )}
 
-          <TextField
-            placeholder={t("userCard.searchPlaceholder")}
-            size="small"
-            fullWidth
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-            }}
-          />
-
-          {userActionError ? (
-            <Typography sx={{ color: "rgba(244,67,54,0.9)", fontSize: 13 }}>
-              {userActionError}
-            </Typography>
-          ) : null}
-
-          <UserList
-            users={users}
-            isLoading={usersLoading}
-            error={usersError}
-            updatingMap={usersUpdating}
-            onStatusAction={onStatusAction}
-            onOpenMenu={onOpenMenu}
-          />
-        </Stack>
-      </CardContent>
-    </Card>
+      <ConfirmDialog
+        open={asking}
+        title={t(`${action}.title`, { name: question?.user.name })}
+        message={t(`${action}.message`)}
+        confirmLabel={t(`${action}.action`)}
+        harmless={action === "activate"}
+        onConfirm={handleConfirm}
+        onClose={() => setAsking(false)}
+      />
+    </SectionCard>
   );
 }

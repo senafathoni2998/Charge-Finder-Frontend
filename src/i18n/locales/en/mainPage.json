@@ -1,7 +1,8 @@
 {
   "search": {
-    "label": "Search",
-    "placeholder": "Search station or area"
+    "label": "Search stations",
+    "placeholder": "Station name or address",
+    "clear": "Clear search"
   },
   "filters": {
     "title": "Filters",
@@ -10,9 +11,17 @@
     "distance": "Distance",
     "myCar": "My car",
     "connectors": "Connectors",
-    "connectorsCarProfile": "Connector filters are driven by your car profile.",
     "minimumPower": "Minimum power",
-    "minimumPowerCarProfile": "Minimum power is based on your car profile."
+    "openActive_one": "Filters, {{count}} active",
+    "openActive_other": "Filters, {{count}} active",
+    "show_one": "Show {{count}} station",
+    "show_other": "Show {{count}} stations",
+    "summary": {
+      "distance": "Within {{distance}} km",
+      "or": "or",
+      "power": "from {{power}} kW",
+      "car": "fits {{car}}"
+    }
   },
   "guestMode": {
     "title": "Guest mode",
@@ -21,41 +30,86 @@
   },
   "car": {
     "selectedCar": "Selected car",
-    "useToFilter": "Use my car to filter stations",
+    "useToFilter": "Only what my car can use",
     "addPrompt": "Add a car to personalize results.",
-    "addCar": "Add car"
+    "addCar": "Add car",
+    "fits": "Fits {{car}}"
   },
   "stations": {
     "title": "Stations",
     "empty": "No stations match your filters.",
-    "emptyHint": "Try increasing distance, clearing connector, or lowering the minimum kW."
+    "emptyHint": "Try other words or a wider distance, or clear the filters.",
+    "loading": "Loading nearby stations…",
+    "noneNearby": "No charging stations nearby.",
+    "noneNearbyHint": "Try increasing the search distance, or move the map to another area.",
+    "clearFilters": "Clear filters",
+    "error": "Couldn't load nearby stations.",
+    "errorHint": "Check your connection, then try again.",
+    "retry": "Try again",
+    "openStation": "Open {{name}}",
+    "within_one": "{{count}} station within {{radius}} km",
+    "within_other": "{{count}} stations within {{radius}} km",
+    "nearestFree": "Nearest free: {{name}}",
+    "noneFree": "None are free right now",
+    "freeUnreliable": "The free ones are reported as not working",
+    "openList": "List",
+    "widen": "Search up to {{radius}} km",
+    "nearestFreeAt": "Nearest free, {{distance}}: {{name}}"
   },
   "station": {
-    "distanceAway": "{{distance}} km away",
-    "updatedAgo": "Updated {{minutes}}m ago",
+    "distanceAway": "{{distance}} away",
+    "updatedAgo": "Updated {{time}}",
     "viewDetails": "View details",
     "openInMaps": "Open in Google Maps",
-    "portsFree": "{{count}} free",
+    "portsFree": "{{free}} of {{total}} ports free",
     "full": "Full"
   },
   "status": {
     "charging": "Charging"
   },
   "map": {
-    "title": "Map Explorer",
     "hint": "Click a marker to preview a station",
-    "yourLocation": "Your location",
     "useMyLocation": "Use my location",
     "clusterStations": "{{total}} stations",
-    "tooltipCharging": "Charging • {{status}}",
     "legend": {
       "you": "You"
     }
   },
   "offline": {
     "offline": "You're offline. Reconnect to load nearby stations.",
-    "offlineCached": "You're offline — showing stations saved {{minutes}} min ago.",
-    "cached": "Network unavailable — showing stations saved {{minutes}} min ago."
+    "offlineCached": "You're offline — showing stations saved {{time}}.",
+    "cached": "Could not load the latest stations. These were saved {{time}}."
   },
-  "demoHint": "These are demo stations placed near you — one for each status (Available, Busy, Offline) so you can explore every state. Real stations appear here as they’re added."
+  "demoHint": "There are no real stations around you yet, so these are examples to try the app with.",
+  "lowBattery": {
+    "entry": "Battery almost empty?",
+    "entryLow": "Battery at {{percent}}%",
+    "entryHint": "See which stations are still within reach",
+    "chip": "Battery at {{percent}}%, what can I reach?",
+    "title": "Battery almost empty",
+    "range": "Range left",
+    "rangeHint": "Enter the number on the car's screen, to leave out what is too far.",
+    "rangeInvalid": "Enter a number of km, such as 40.",
+    "locating": "Finding out where you are…",
+    "needsLocation": "For this the app has to know where you are.",
+    "oldLocation": "Your location could not be read again, so this starts from where you were before.",
+    "saved": "The latest data could not be loaded. This list was saved {{time}}. The free ports may have changed, and it may not have every station around here.",
+    "count_one": "{{count}} station within reach",
+    "count_other": "{{count}} stations within reach",
+    "countAll_one": "{{count}} station that fits. Whether it is within reach is not known yet.",
+    "countAll_other": "{{count}} stations that fit. Which ones are within reach is not known yet.",
+    "nearest": "Closest",
+    "nearestUsable": "Closest, apart from what is full or reported as not working",
+    "proven": "Closest that drivers report as working",
+    "nearestProven": "Closest, and drivers report it as working",
+    "others": "Also within reach",
+    "othersAll": "More stations",
+    "road": "About {{distance}} by road",
+    "roadLeft": "About {{distance}} by road, {{left}} left on arrival",
+    "roadShort": "About {{distance}} by road, {{short}} more than you have left",
+    "noReports": "Nobody has reported yet whether it works.",
+    "noneUsable": "None of them can be used right away: full, busy, or reported as not working.",
+    "none": "No station that fits is within {{distance}}.",
+    "noneSaved": "The saved list has no station that fits within {{distance}}."
+  }
 }

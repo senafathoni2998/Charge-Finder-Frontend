@@ -28,8 +28,21 @@ describe("resolveAssetUrl", () => {
     expect(resolveAssetUrl("blob:http://x/y")).toBe("blob:http://x/y");
   });
 
-  it("makes a relative path root-relative when no asset base URL is set", async () => {
+  // Nothing told anyone to set VITE_APP_ASSET_URL, so uploaded photos were looked for
+  // on the website itself and never showed.
+  it("looks on the backend when no asset base URL is set", async () => {
     vi.stubEnv("VITE_APP_ASSET_URL", "");
+    vi.stubEnv("VITE_APP_BACKEND_URL", "https://api.example.com/api");
+    vi.resetModules();
+    const { resolveAssetUrl } = await import("../assets");
+    expect(resolveAssetUrl("uploads/images/x.png")).toBe(
+      "https://api.example.com/uploads/images/x.png"
+    );
+  });
+
+  it("makes a relative path root-relative when no base URL is known", async () => {
+    vi.stubEnv("VITE_APP_ASSET_URL", "");
+    vi.stubEnv("VITE_APP_BACKEND_URL", "");
     vi.resetModules();
     const { resolveAssetUrl } = await import("../assets");
     // Leading slash so it resolves against the site root on any route depth.

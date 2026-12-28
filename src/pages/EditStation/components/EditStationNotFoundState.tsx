@@ -3,16 +3,12 @@ import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import EditStationHeader from "./EditStationHeader";
 
-type EditStationNotFoundStateProps = {
-  errorMessage?: string | null;
-  onBack: () => void;
-};
-
-// Shows a fallback message when the station cannot be loaded.
+// Shown for a station that does not exist, or not any more.
 export default function EditStationNotFoundState({
-  errorMessage,
   onBack,
-}: EditStationNotFoundStateProps) {
+}: {
+  onBack: () => void;
+}) {
   const { t } = useTranslation("editStation");
   return (
     <>
@@ -26,23 +22,12 @@ export default function EditStationNotFoundState({
         }}
       >
         <Typography sx={{ fontWeight: 900, color: UI.text }}>
-          {errorMessage || t("notFound.message")}
+          {t("notFound.message")}
         </Typography>
         <Typography sx={{ color: UI.text2, mt: 0.5 }}>
           {t("notFound.description")}
         </Typography>
-        <Button
-          variant="outlined"
-          onClick={onBack}
-          sx={{
-            mt: 1.5,
-            textTransform: "none",
-            borderRadius: 3,
-            borderColor: UI.border,
-            color: UI.text,
-            backgroundColor: "rgba(10,10,16,0.01)",
-          }}
-        >
+        <Button variant="outlined" onClick={onBack} sx={{ mt: 1.5 }}>
           {t("notFound.back")}
         </Button>
       </Box>

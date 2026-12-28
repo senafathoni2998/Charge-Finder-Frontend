@@ -1,7 +1,8 @@
 {
   "search": {
-    "label": "Cari",
-    "placeholder": "Cari stasiun atau area"
+    "label": "Cari stasiun",
+    "placeholder": "Nama atau alamat stasiun",
+    "clear": "Hapus pencarian"
   },
   "filters": {
     "title": "Filter",
@@ -10,9 +11,15 @@
     "distance": "Jarak",
     "myCar": "Mobil saya",
     "connectors": "Konektor",
-    "connectorsCarProfile": "Filter konektor mengikuti profil mobil Anda.",
     "minimumPower": "Daya minimum",
-    "minimumPowerCarProfile": "Daya minimum mengikuti profil mobil Anda."
+    "openActive_other": "Filter, {{count}} aktif",
+    "show_other": "Tampilkan {{count}} stasiun",
+    "summary": {
+      "distance": "Dalam {{distance}} km",
+      "or": "atau",
+      "power": "mulai {{power}} kW",
+      "car": "cocok untuk {{car}}"
+    }
   },
   "guestMode": {
     "title": "Mode tamu",
@@ -21,41 +28,83 @@
   },
   "car": {
     "selectedCar": "Mobil terpilih",
-    "useToFilter": "Gunakan mobil saya untuk memfilter stasiun",
+    "useToFilter": "Hanya yang cocok untuk mobil saya",
     "addPrompt": "Tambahkan mobil untuk menyesuaikan hasil.",
-    "addCar": "Tambah mobil"
+    "addCar": "Tambah mobil",
+    "fits": "Cocok untuk {{car}}"
   },
   "stations": {
     "title": "Stasiun",
     "empty": "Tidak ada stasiun yang cocok dengan filter Anda.",
-    "emptyHint": "Coba tambah jarak, hapus konektor, atau turunkan kW minimum."
+    "emptyHint": "Coba kata lain atau jarak yang lebih jauh, atau hapus filternya.",
+    "loading": "Memuat stasiun terdekat…",
+    "noneNearby": "Tidak ada stasiun pengisian di sekitar.",
+    "noneNearbyHint": "Coba perbesar jarak pencarian, atau geser peta ke area lain.",
+    "clearFilters": "Hapus filter",
+    "error": "Gagal memuat stasiun terdekat.",
+    "errorHint": "Periksa koneksi Anda, lalu coba lagi.",
+    "retry": "Coba lagi",
+    "openStation": "Buka {{name}}",
+    "within_other": "{{count}} stasiun dalam {{radius}} km",
+    "nearestFree": "Kosong terdekat: {{name}}",
+    "noneFree": "Belum ada yang kosong saat ini",
+    "freeUnreliable": "Yang kosong dilaporkan bermasalah",
+    "openList": "Daftar",
+    "widen": "Cari sampai {{radius}} km",
+    "nearestFreeAt": "Kosong terdekat {{distance}}: {{name}}"
   },
   "station": {
-    "distanceAway": "{{distance}} km dari sini",
-    "updatedAgo": "Diperbarui {{minutes}}m lalu",
+    "distanceAway": "{{distance}} dari sini",
+    "updatedAgo": "Diperbarui {{time}}",
     "viewDetails": "Lihat detail",
     "openInMaps": "Buka di Google Maps",
-    "portsFree": "{{count}} kosong",
+    "portsFree": "{{free}} dari {{total}} port kosong",
     "full": "Penuh"
   },
   "status": {
     "charging": "Mengisi daya"
   },
   "map": {
-    "title": "Penjelajah Peta",
     "hint": "Klik penanda untuk melihat pratinjau stasiun",
-    "yourLocation": "Lokasi Anda",
     "useMyLocation": "Gunakan lokasi saya",
     "clusterStations": "{{total}} stasiun",
-    "tooltipCharging": "Mengisi daya • {{status}}",
     "legend": {
       "you": "Anda"
     }
   },
   "offline": {
     "offline": "Anda sedang offline. Sambungkan kembali untuk memuat stasiun terdekat.",
-    "offlineCached": "Anda sedang offline — menampilkan stasiun yang disimpan {{minutes}} menit lalu.",
-    "cached": "Jaringan tidak tersedia — menampilkan stasiun yang disimpan {{minutes}} menit lalu."
+    "offlineCached": "Anda sedang offline — menampilkan stasiun yang disimpan {{time}}.",
+    "cached": "Stasiun terbaru belum bisa dimuat. Ini yang disimpan {{time}}."
   },
-  "demoHint": "Ini adalah stasiun demo yang ditempatkan di dekat Anda — satu untuk setiap status (Tersedia, Sibuk, Nonaktif) sehingga Anda dapat menjelajahi setiap keadaan. Stasiun asli akan muncul di sini saat ditambahkan."
+  "demoHint": "Belum ada stasiun asli di sekitar Anda, jadi kami tampilkan beberapa stasiun contoh untuk dicoba.",
+  "lowBattery": {
+    "entry": "Baterai hampir habis?",
+    "entryLow": "Baterai {{percent}}%",
+    "entryHint": "Lihat stasiun yang masih terjangkau",
+    "chip": "Baterai {{percent}}%, cari yang terjangkau",
+    "title": "Baterai hampir habis",
+    "range": "Sisa jarak",
+    "rangeHint": "Isi angka yang tampil di layar mobil, supaya yang terlalu jauh tidak ikut tampil.",
+    "rangeInvalid": "Isi angka dalam km, misalnya 40.",
+    "locating": "Mencari lokasi Anda…",
+    "needsLocation": "Untuk ini aplikasi perlu tahu lokasi Anda.",
+    "oldLocation": "Lokasi Anda belum bisa dibaca lagi, jadi ini dihitung dari lokasi sebelumnya.",
+    "saved": "Data terbaru belum bisa dimuat. Daftar ini disimpan {{time}}. Port kosongnya mungkin sudah berubah, dan belum tentu semua stasiun di sekitar sini ada di dalamnya.",
+    "count_other": "{{count}} stasiun masih terjangkau",
+    "countAll_other": "{{count}} stasiun yang cocok. Belum diketahui mana yang terjangkau.",
+    "nearest": "Paling dekat",
+    "nearestUsable": "Paling dekat, selain yang penuh atau bermasalah",
+    "proven": "Paling dekat yang dilaporkan berfungsi",
+    "nearestProven": "Paling dekat, dan dilaporkan berfungsi",
+    "others": "Terjangkau juga",
+    "othersAll": "Stasiun lain",
+    "road": "Kira-kira {{distance}} lewat jalan",
+    "roadLeft": "Kira-kira {{distance}} lewat jalan, sisa {{left}} saat sampai",
+    "roadShort": "Kira-kira {{distance}} lewat jalan, {{short}} lebih jauh dari sisa jarak Anda",
+    "noReports": "Belum ada laporan apakah stasiun ini berfungsi.",
+    "noneUsable": "Tidak ada yang bisa langsung dipakai: penuh, sibuk, atau dilaporkan bermasalah.",
+    "none": "Tidak ada stasiun yang cocok dalam {{distance}}.",
+    "noneSaved": "Di daftar yang tersimpan tidak ada stasiun yang cocok dalam {{distance}}."
+  }
 }

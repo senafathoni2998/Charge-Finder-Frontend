@@ -5,7 +5,6 @@ import {
     toProgressPercent,
     toChargingSpeed,
     toDateMs,
-    isVehicleCharging,
     buildChargingSocketUrl,
     buildTicketFromServer,
 } from '../parsing';
@@ -26,6 +25,9 @@ describe('toChargingStatus', () => {
         expect(toChargingStatus(' DONE ')).toBe('done');
         expect(toChargingStatus('completed')).toBe('done');
         expect(toChargingStatus('idle')).toBe('idle');
+        // What a ticket carries, as opposed to a progress message.
+        expect(toChargingStatus('IN_PROGRESS')).toBe('charging');
+        expect(toChargingStatus('NOT_STARTED')).toBe('idle');
         expect(toChargingStatus('weird')).toBeNull();
         expect(toChargingStatus(5)).toBeNull();
     });
@@ -66,15 +68,6 @@ describe('toDateMs', () => {
     });
 });
 
-describe('isVehicleCharging', () => {
-    it('is true only when chargingStatus is CHARGING', () => {
-        expect(isVehicleCharging({ chargingStatus: 'CHARGING' })).toBe(true);
-        expect(isVehicleCharging({ chargingStatus: ' charging ' })).toBe(true);
-        expect(isVehicleCharging({ chargingStatus: 'idle' })).toBe(false);
-        expect(isVehicleCharging({})).toBe(false);
-    });
-});
-
 describe('buildChargingSocketUrl', () => {
     it('builds a wss URL from an https backend', () => {
         vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.example.com');
@@ -94,31 +87,35 @@ describe('buildChargingSocketUrl', () => {
 });
 
 describe('buildTicketFromServer', () => {
-    it('maps a server payload to a Ticket', () => {
-        const ticket = buildTicketFromServer(
-            {
+    it('keeps what was agreed on when the ticket was bought', () => {
+        expect(
+            buildTicketFromServer({
                 id: 'T1',
-                status: 'PAID',
                 createdAt: '2024-01-01T00:00:00Z',
-                chargingStatus: 'charging',
-                progressPercent: 40,
-            },
-            'IDR 20,000'
-        );
-        expect(ticket).toMatchObject({
+                chargingStatus: 'NOT_STARTED',
+                ticketKwh: 12.5,
+                chargingSpeed: 'FAST',
+                amountIdr: 37500,
+                connectorType: 'CCS2',
+            })
+        ).toEqual({
             id: 'T1',
-            methodId: 'paid',
-            priceLabel: 'IDR 20,000',
             purchasedAt: '2024-01-01T00:00:00Z',
-            chargingStatus: 'charging',
-            progressPercent: 40,
+            chargingStatus: 'idle',
+            kwh: 12.5,
+            speed: 'FAST',
+            amountIdr: 37500,
+            connectorType: 'CCS2',
         });
     });
 
-    it('falls back when fields are missing', () => {
-        const ticket = buildTicketFromServer({}, 'X');
-        expect(ticket.id).toMatch(/^TICKET-/);
-        expect(ticket.methodId).toBe('ticket');
-        expect(ticket.priceLabel).toBe('X');
+    it('leaves out what the server did not say instead of guessing', () => {
+        expect(buildTicketFromServer({ _id: 'T2' })).toMatchObject({
+            id: 'T2',
+            kwh: null,
+            speed: null,
+            amountIdr: null,
+            connectorType: null,
+        });
     });
 });

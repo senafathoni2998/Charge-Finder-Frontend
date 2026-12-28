@@ -15,11 +15,5 @@
     "message": "Stasiun tidak ditemukan.",
     "description": "Kembali ke konsol admin untuk memilih stasiun lain.",
     "back": "Kembali ke admin"
-  },
-  "errors": {
-    "missingId": "ID stasiun tidak ada.",
-    "loadFailed": "Tidak dapat memuat stasiun.",
-    "notFound": "Stasiun tidak ditemukan.",
-    "updateFailed": "Tidak dapat memperbarui stasiun."
   }
 }

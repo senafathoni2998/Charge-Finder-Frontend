@@ -1,100 +1,25 @@
-import { Box, Button, Card, CardContent, Stack, Typography } from "@mui/material";
+import { Button } from "@mui/material";
 import ReportGmailerrorredIcon from "@mui/icons-material/ReportGmailerrorred";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { UI } from "../../theme/theme";
+import { ProblemPage, SEO } from "../../components";
 
-// Not found page that guides users back to valid routes.
+/** For an address that leads nowhere. */
 export default function NotFoundPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const { t } = useTranslation("notFound");
 
-  // Navigates to the app landing page.
-  const handleGoHome = () => {
-    navigate("/", { replace: true });
-  };
-
-  // Navigates back to the previous page.
-  const handleGoBack = () => {
-    navigate(-1);
-  };
-
   return (
-    <Box
-      sx={{
-        minHeight: "calc(100dvh - 64px)",
-        backgroundColor: UI.bg,
-        px: { xs: 2, md: 3 },
-        py: { xs: 3, md: 5 },
-      }}
+    <ProblemPage
+      icon={<ReportGmailerrorredIcon />}
+      title={t("title")}
+      description={t("description")}
+      detail={t("requestedPath", { path: pathname })}
     >
-      <Box sx={{ maxWidth: 720, mx: "auto" }}>
-        <Card
-          variant="outlined"
-          sx={{
-            borderRadius: 5,
-            borderColor: UI.border2,
-            background: UI.surface,
-            boxShadow: UI.shadow,
-            overflow: "hidden",
-          }}
-        >
-          <Box sx={{ height: 6, background: UI.brandGradStrong }} />
-          <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
-            <Stack spacing={2}>
-              <Box
-                sx={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 3,
-                  display: "grid",
-                  placeItems: "center",
-                  background: "rgba(244,67,54,0.12)",
-                  color: "rgba(244,67,54,0.9)",
-                }}
-              >
-                <ReportGmailerrorredIcon />
-              </Box>
-              <Typography sx={{ fontWeight: 900, fontSize: 28, color: UI.text }}>
-                {t("title")}
-              </Typography>
-              <Typography sx={{ color: UI.text2 }}>
-                {t("description")}
-              </Typography>
-              <Typography sx={{ color: UI.text3, fontSize: 13 }}>
-                {t("requestedPath", { path: location.pathname })}
-              </Typography>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-                <Button
-                  variant="contained"
-                  onClick={handleGoHome}
-                  sx={{
-                    textTransform: "none",
-                    borderRadius: 3,
-                    background: UI.brandGrad,
-                    boxShadow: "0 12px 24px rgba(124,92,255,0.2)",
-                  }}
-                >
-                  {t("goHome")}
-                </Button>
-                <Button
-                  variant="outlined"
-                  onClick={handleGoBack}
-                  sx={{
-                    textTransform: "none",
-                    borderRadius: 3,
-                    borderColor: UI.border,
-                    color: UI.text,
-                  }}
-                >
-                  {t("goBack")}
-                </Button>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Box>
-    </Box>
+      <SEO title={t("title")} noIndex />
+      <Button variant="contained" component={Link} to="/" replace>
+        {t("backToMap")}
+      </Button>
+    </ProblemPage>
   );
 }

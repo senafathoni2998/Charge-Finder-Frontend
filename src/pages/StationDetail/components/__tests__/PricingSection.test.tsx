@@ -1,167 +1,49 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { makeStation } from '../../__tests__/fixtures';
 import PricingSection from '../PricingSection';
-import type { Station } from '../../../types';
 
-// Mock dependencies
-vi.mock('../../../../utils/distance', () => ({
-    formatCurrency: (currency: string, amount: number) => `£${amount.toFixed(2)}`,
-}));
-
-vi.mock('../InfoRow', () => ({
-    default: ({ label, value }: any) => (
-        <div><span>{label}:</span> <span>{value}</span></div>
-    ),
-}));
-
-vi.mock('../SectionCard', () => ({
-    default: ({ title, subtitle, children }: any) => (
-        <div>
-            <h2>{title}</h2>
-            <p>{subtitle}</p>
-            {children}
-        </div>
-    ),
-}));
+const show = (pricing: object) =>
+    render(<PricingSection station={makeStation({ pricing: { currency: 'IDR', perKwh: 0, ...pricing } })} />);
 
 describe('PricingSection', () => {
-    const mockStation: Station = {
-        id: '1',
-        name: 'Test Station',
-        lat: 51.5074,
-        lng: -0.1278,
-        address: '123 Test Street',
-        connectors: [],
-        status: 'AVAILABLE',
-        lastUpdatedISO: '2024-01-01T00:00:00Z',
-        photos: [],
-        pricing: {
-            currency: 'GBP',
-            perKwh: 0.35,
-            perMinute: 0.10,
-            parkingFee: '£2.00/hour',
-        },
-        amenities: [],
-    };
-
-    const mockProps = {
-        loading: false,
-        station: mockStation,
-        paymentActionLabel: 'Buy ticket',
-        paymentDisabled: false,
-        onPaymentOpen: vi.fn(),
-    };
-
-    it('should render without crashing', () => {
-        render(<PricingSection {...mockProps} />);
-        expect(screen.getByText('Pricing')).toBeInTheDocument();
+    it('lists only the rates the station has', () => {
+        show({ perKwh: 2700 });
+        expect(screen.getByRole('heading', { name: 'Rates' })).toBeInTheDocument();
+        expect(screen.getByText('Per kWh')).toBeInTheDocument();
+        expect(screen.getByText(/2,700/)).toBeInTheDocument();
+        // It used to print a dash for each of the others.
+        expect(screen.queryByText('Per minute')).not.toBeInTheDocument();
+        expect(screen.queryByText('Parking')).not.toBeInTheDocument();
+        expect(screen.queryByText('—')).not.toBeInTheDocument();
     });
 
-    it('should render title and subtitle', () => {
-        render(<PricingSection {...mockProps} />);
-        expect(screen.getByText('Pricing')).toBeInTheDocument();
-        expect(screen.getByText('Estimated cost info (may vary by operator)')).toBeInTheDocument();
+    // Fast and ultra fast cost more, and nothing on the page said so until checkout.
+    it('shows what the faster speeds cost', () => {
+        show({ perKwh: 2500, fastPerKwh: 3000, ultraFastPerKwh: 4000, perMinute: 100, parkingFee: 'Free 1 hour' });
+        expect(screen.getByText('Per kWh, fast')).toBeInTheDocument();
+        expect(screen.getByText(/3,000/)).toBeInTheDocument();
+        expect(screen.getByText('Per kWh, ultra fast')).toBeInTheDocument();
+        expect(screen.getByText(/4,000/)).toBeInTheDocument();
+        expect(screen.getByText('Per minute')).toBeInTheDocument();
+        expect(screen.getByText('Free 1 hour')).toBeInTheDocument();
     });
 
-    it('should render payment action button', () => {
-        render(<PricingSection {...mockProps} />);
-        expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeInTheDocument();
+    it('shows what is asked once per session', () => {
+        show({ perKwh: 2500, fastServiceFee: 25_000, ultraFastServiceFee: 57_000 });
+        expect(screen.getByText('Service fee per session, fast')).toBeInTheDocument();
+        expect(screen.getByText(/25,000/)).toBeInTheDocument();
+        expect(screen.getByText('Service fee per session, ultra fast')).toBeInTheDocument();
+        expect(screen.getByText(/57,000/)).toBeInTheDocument();
     });
 
-    it('should call onPaymentOpen when button is clicked', () => {
-        render(<PricingSection {...mockProps} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Buy ticket' }));
-        expect(mockProps.onPaymentOpen).toHaveBeenCalled();
+    it('says so when the station has no rates', () => {
+        show({});
+        expect(screen.getByText('No rates for this station yet.')).toBeInTheDocument();
     });
 
-    it('should disable payment button when paymentDisabled is true', () => {
-        render(<PricingSection {...mockProps} paymentDisabled={true} />);
-        const button = screen.getByRole('button', { name: 'Buy ticket' });
-        expect(button).toBeDisabled();
-    });
-
-    it('shows a checking-status label + disabled button while statusLoading', () => {
-        render(<PricingSection {...mockProps} statusLoading={true} />);
-        const button = screen.getByRole('button', { name: /Checking status/ });
-        expect(button).toBeDisabled();
-        // The default "Buy ticket" label is not shown until the status is known.
-        expect(
-            screen.queryByRole('button', { name: 'Buy ticket' })
-        ).not.toBeInTheDocument();
-    });
-
-    it('should render per kWh pricing', () => {
-        render(<PricingSection {...mockProps} />);
-        expect(screen.getByText('Per kWh:')).toBeInTheDocument();
-        expect(screen.getByText('£0.35')).toBeInTheDocument();
-    });
-
-    it('should render per minute pricing', () => {
-        render(<PricingSection {...mockProps} />);
-        expect(screen.getByText('Per minute:')).toBeInTheDocument();
-        expect(screen.getByText('£0.10')).toBeInTheDocument();
-    });
-
-    it('should render parking fee', () => {
-        render(<PricingSection {...mockProps} />);
-        expect(screen.getByText('Parking:')).toBeInTheDocument();
-        expect(screen.getByText('£2.00/hour')).toBeInTheDocument();
-    });
-
-    it('should render dash when perKwh is not available', () => {
-        const stationWithoutPricing: Station = {
-            ...mockStation,
-            pricing: {
-                ...mockStation.pricing,
-                perKwh: 0,
-            },
-        };
-        render(<PricingSection {...mockProps} station={stationWithoutPricing} />);
-        expect(screen.getByText('—')).toBeInTheDocument();
-    });
-
-    it('should render dash when perMinute is not available', () => {
-        const stationWithoutPerMinute: Station = {
-            ...mockStation,
-            pricing: {
-                currency: 'GBP',
-                perKwh: 0.35,
-            },
-        };
-        render(<PricingSection {...mockProps} station={stationWithoutPerMinute} />);
-        expect(screen.getByText('Per minute:')).toBeInTheDocument();
-        expect(screen.getAllByText('—').length).toBeGreaterThan(0);
-    });
-
-    it('should render dash when parkingFee is not available', () => {
-        const stationWithoutParkingFee: Station = {
-            ...mockStation,
-            pricing: {
-                ...mockStation.pricing,
-                parkingFee: undefined,
-            },
-        };
-        render(<PricingSection {...mockProps} station={stationWithoutParkingFee} />);
-        expect(screen.getByText('—')).toBeInTheDocument();
-    });
-
-    it('should render skeletons when loading', () => {
-        render(<PricingSection {...mockProps} loading={true} />);
-        expect(screen.getByText('Pricing')).toBeInTheDocument();
-    });
-
-    it('should render skeletons when station is null', () => {
-        render(<PricingSection {...mockProps} station={null} />);
-        expect(screen.getByText('Pricing')).toBeInTheDocument();
-    });
-
-    it('should render custom action label', () => {
-        render(<PricingSection {...mockProps} paymentActionLabel="Purchase ticket" />);
-        expect(screen.getByRole('button', { name: 'Purchase ticket' })).toBeInTheDocument();
-    });
-
-    it('should not render pricing info when station is null', () => {
-        render(<PricingSection {...mockProps} station={null} />);
-        expect(screen.queryByText('Per kWh:')).not.toBeInTheDocument();
+    it('holds its place while the station loads', () => {
+        const { container } = render(<PricingSection station={null} />);
+        expect(container.querySelectorAll('.MuiSkeleton-root').length).toBeGreaterThan(0);
     });
 });

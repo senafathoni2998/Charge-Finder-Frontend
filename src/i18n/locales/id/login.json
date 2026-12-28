@@ -1,7 +1,4 @@
 {
-  "appBar": {
-    "tagline": "Temukan pengisi daya yang kompatibel lebih cepat"
-  },
   "heading": {
     "title": "Selamat datang kembali",
     "subtitle": "Masuk untuk mengakses profil mobil dan tiket Anda."
@@ -13,27 +10,46 @@
     },
     "password": {
       "label": "Kata sandi",
-      "placeholder": "Masukkan kata sandi Anda",
-      "show": "Tampilkan kata sandi",
-      "hide": "Sembunyikan kata sandi"
+      "placeholder": "Masukkan kata sandi Anda"
     }
   },
   "actions": {
     "forgotPassword": "Lupa kata sandi?",
-    "rememberMe": "Ingat saya",
+    "rememberMe": "Ingat email saya",
     "signIn": "Masuk",
-    "signingIn": "Sedang masuk"
+    "signingIn": "Sedang masuk…"
   },
   "signup": {
     "prompt": "Baru di sini?",
     "cta": "Buat akun"
   },
   "terms": "Dengan masuk, Anda menyetujui Ketentuan dan Privasi demo.",
-  "toast": {
-    "forgotPassword": "Lupa kata sandi (demo). Sambungkan ke alur reset."
-  },
   "errors": {
-    "backendNotConfigured": "URL backend belum dikonfigurasi.",
     "loginFailed": "Gagal masuk."
+  },
+  "forgot": {
+    "title": "Lupa kata sandi?",
+    "subtitle": "Kami kirim tautan ke email Anda untuk membuat yang baru.",
+    "send": "Kirim tautan",
+    "sending": "Mengirim…",
+    "sendAgain": "Kirim lagi",
+    "sent": "Kalau ada akun dengan email {{email}}, tautannya sedang dikirim. Tautan itu berlaku 1 jam.",
+    "notThere": "Belum ada juga? Cek folder spam, dan pastikan emailnya sama dengan yang Anda pakai saat mendaftar.",
+    "back": "Kembali ke halaman masuk",
+    "failed": "Tautannya gagal diminta. Coba lagi."
+  },
+  "reset": {
+    "title": "Buat kata sandi baru",
+    "subtitle": "Perangkat lain yang masih masuk dengan akun ini akan keluar.",
+    "password": "Kata sandi baru",
+    "confirm": "Ulangi kata sandi baru",
+    "save": "Simpan kata sandi",
+    "saving": "Menyimpan…",
+    "saved": "Kata sandi Anda sudah diganti. Anda sudah masuk di sini sebagai {{email}}, dan sudah keluar di perangkat lain.",
+    "toMap": "Buka peta",
+    "newLink": "Minta tautan baru",
+    "incomplete": "Tautan ini tidak lengkap. Buka lagi dari emailnya, atau minta yang baru.",
+    "notKept": "Kata sandi Anda sudah diganti, tetapi browser ini tidak menyimpan status masuk Anda. Izinkan cookie untuk situs ini, atau masuk di browser lain.",
+    "failed": "Kata sandi gagal diubah. Coba lagi."
   }
 }

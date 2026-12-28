@@ -1,244 +1,247 @@
-import { useState } from "react";
-import { Box, Button, Chip, Skeleton, Stack, Typography, useMediaQuery } from "@mui/material";
+import type { ReactNode } from "react";
+import {
+  Box,
+  Button,
+  Card,
+  Divider,
+  Skeleton,
+  Stack,
+  Typography,
+} from "@mui/material";
+import BlockIcon from "@mui/icons-material/Block";
+import CheckIcon from "@mui/icons-material/Check";
+import DirectionsIcon from "@mui/icons-material/Directions";
+import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import RateReviewIcon from "@mui/icons-material/RateReview";
+import ShareIcon from "@mui/icons-material/Share";
 import { useTranslation } from "react-i18next";
-import LaunchIcon from "@mui/icons-material/Launch";
-import ReportProblemIcon from "@mui/icons-material/ReportProblem";
-import { UI } from "../../../theme/theme";
-import { minutesAgo } from "../../../utils/time";
-import { resolveAssetUrl } from "../../../utils/assets";
-import { StarRating } from "../../../components";
-import type { Availability } from "../../../models/model";
+import { StarRating, TrustBadge } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
-import type { Station } from "../types";
+import { UI } from "../../../theme/theme";
+import { resolveAssetUrl } from "../../../utils/assets";
+import { carFits } from "../../../utils/cars";
+import StationFacts from "../../MainPage/components/StationFacts";
+import StationFootnote from "../../MainPage/components/StationFootnote";
 import StatusChip from "../../MainPage/components/StatusChip";
-import MiniPhoto from "./MiniPhoto";
-import SectionCard from "./SectionCard";
+import type { Station } from "../types";
+import CopyCoordinates from "./CopyCoordinates";
 
 type StationOverviewSectionProps = {
-  loading: boolean;
+  /** Null while the station is loading. */
   station: Station | null;
-  activeCar: UserCar | null;
-  isCompatible: boolean | null;
+  isChargingHere: boolean;
+  cars: UserCar[];
+  /** Null when we do not know where the driver is. */
   distanceKm: number | null;
-  onReportIssue: () => void;
+  onOpenMaps: () => void;
+  onShare: () => void;
+  /** Left out for visitors: both are done in someone's name. */
+  onReserve?: () => void;
+  onReport?: () => void;
 };
 
-// Renders the station overview section with photos and quick status.
-export default function StationOverviewSection({
-  loading,
-  station,
-  activeCar,
-  isCompatible,
-  distanceKm,
-  onReportIssue,
-}: StationOverviewSectionProps) {
+/** Which station this is, and whether it is worth driving to. */
+export default function StationOverviewSection(
+  props: StationOverviewSectionProps,
+) {
+  const { station } = props;
   const { t } = useTranslation("stationDetail");
-  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
-  const isMobile = useMediaQuery("(max-width: 600px)");
-  const title = loading
-    ? t("overview.loading")
-    : (station?.name ?? t("overview.stationFallback"));
-  const subtitle = loading ? "" : station?.address;
-
-  const photos = station?.photos ?? [];
-  const photoCount = photos.length || 3;
-  const featuredImageUrl = resolveAssetUrl(station?.featuredImage);
-
-  const handlePrevious = () => {
-    setCurrentPhotoIndex((prev) => (prev === 0 ? photoCount - 1 : prev - 1));
-  };
-
-  const handleNext = () => {
-    setCurrentPhotoIndex((prev) => (prev === photoCount - 1 ? 0 : prev + 1));
-  };
+  const photoUrl = resolveAssetUrl(station?.featuredImage);
 
   return (
-    <SectionCard
-      title={title}
-      subtitle={subtitle}
-      right={
-        loading ? (
-          <Skeleton variant="rounded" width={90} height={28} />
-        ) : station ? (
-          <Stack direction="row" spacing={1} alignItems="center">
-            <StatusChip
-              status={station.status as Availability}
-              isChargingHere={station.isChargingHere}
-            />
-            {activeCar && activeCar.connectorTypes.length ? (
-              <Chip
-                size="small"
-                label={isCompatible ? t("overview.compatible") : t("overview.notSupported")}
-                sx={{
-                  borderRadius: 999,
-                  backgroundColor: isCompatible
-                    ? "rgba(0,229,255,0.16)"
-                    : "rgba(244,67,54,0.16)",
-                  border: `1px solid ${
-                    isCompatible
-                      ? "rgba(0,229,255,0.35)"
-                      : "rgba(244,67,54,0.35)"
-                  }`,
-                  color: UI.text,
-                  fontWeight: 800,
-                }}
-              />
-            ) : null}
-          </Stack>
-        ) : null
-      }
+    <Card
+      variant="outlined"
+      sx={{
+        borderRadius: 4,
+        borderColor: UI.border2,
+        backgroundColor: UI.surface,
+        boxShadow: "0 10px 22px rgba(10,10,16,0.06)",
+      }}
     >
-      {loading || !station ? (
-        <Stack spacing={1.25}>
-          <Skeleton variant="rounded" height={140} />
-          <Skeleton variant="rounded" height={140} />
-        </Stack>
+      {station && photoUrl ? (
+        <Box
+          component="img"
+          src={photoUrl}
+          alt={t("overview.featuredAlt", { name: station.name })}
+          sx={{
+            display: "block",
+            width: "100%",
+            height: { xs: 180, sm: 260 },
+            objectFit: "cover",
+          }}
+        />
       ) : (
-        <Stack spacing={1.25}>
-          {station.ratingCount ? (
-            <StarRating
-              value={station.ratingAverage}
-              count={station.ratingCount}
-              showValue
-            />
-          ) : null}
-          {featuredImageUrl ? (
-            <Box
-              component="img"
-              src={featuredImageUrl}
-              alt={t("overview.featuredAlt", { name: station.name })}
-              sx={{
-                width: "100%",
-                height: { xs: 180, sm: 240 },
-                objectFit: "cover",
-                borderRadius: 4,
-                border: `1px solid ${UI.border2}`,
-              }}
-            />
-          ) : null}
-          {isMobile ? (
-            <Box sx={{ position: "relative" }}>
-              <MiniPhoto
-                key={currentPhotoIndex}
-                label={photos[currentPhotoIndex]?.label ?? t("overview.photoFallback")}
-                gradient={photos[currentPhotoIndex]?.gradient ?? UI.brandGrad}
-              />
-              {/* Navigation dots */}
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{
-                  position: "absolute",
-                  bottom: 10,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                }}
-              >
-                {Array.from({ length: photoCount }).map((_, index) => (
-                  <Box
-                    key={index}
-                    onClick={() => setCurrentPhotoIndex(index)}
-                    sx={{
-                      width: currentPhotoIndex === index ? 24 : 8,
-                      height: 8,
-                      borderRadius: 999,
-                      backgroundColor: currentPhotoIndex === index
-                        ? "rgba(255,255,255,0.95)"
-                        : "rgba(255,255,255,0.45)",
-                      cursor: "pointer",
-                      transition: "width 200ms ease, background-color 200ms ease",
-                    }}
-                  />
-                ))}
-              </Stack>
-            </Box>
-          ) : (
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
-              <MiniPhoto
-                label={photos[0]?.label ?? t("overview.photoFallback")}
-                gradient={photos[0]?.gradient ?? UI.brandGrad}
-              />
-              <MiniPhoto
-                label={photos[1]?.label ?? t("overview.photoFallback")}
-                gradient={photos[1]?.gradient ?? UI.brandGrad}
-              />
-              <MiniPhoto
-                label={photos[2]?.label ?? t("overview.photoFallback")}
-                gradient={photos[2]?.gradient ?? UI.brandGrad}
-              />
-            </Stack>
-          )}
-
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1}
-            alignItems={{ sm: "center" }}
-          >
-            <Chip
-              icon={<LaunchIcon />}
-              label={
-                distanceKm
-                  ? t("overview.kmAway", { distance: distanceKm.toFixed(1) })
-                  : "\u2014"
-              }
-              sx={{
-                borderRadius: 999,
-                backgroundColor: "rgba(10,10,16,0.04)",
-                border: `1px solid ${UI.border2}`,
-                color: UI.text2,
-                fontWeight: 750,
-                alignSelf: { xs: "flex-start", sm: "auto" },
-              }}
-            />
-            <Chip
-              label={t("overview.updatedAgo", {
-                minutes: minutesAgo(station.lastUpdatedISO),
-              })}
-              sx={{
-                borderRadius: 999,
-                backgroundColor: "rgba(10,10,16,0.04)",
-                border: `1px solid ${UI.border2}`,
-                color: UI.text2,
-                fontWeight: 750,
-                alignSelf: { xs: "flex-start", sm: "auto" },
-              }}
-            />
-            <Box sx={{ flex: 1 }} />
-            <Button
-              variant="outlined"
-              onClick={onReportIssue}
-              startIcon={<ReportProblemIcon />}
-              sx={{
-                textTransform: "none",
-                borderRadius: 3,
-                borderColor: UI.border,
-                color: UI.text,
-                alignSelf: { xs: "stretch", sm: "auto" },
-              }}
-            >
-              {t("overview.reportIssue")}
-            </Button>
-          </Stack>
-
-          {station.notes ? (
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: 3,
-                border: `1px dashed ${UI.border}`,
-                backgroundColor: "rgba(10,10,16,0.02)",
-              }}
-            >
-              <Typography sx={{ fontWeight: 900, color: UI.text }}>
-                {t("overview.notes")}
-              </Typography>
-              <Typography variant="body2" sx={{ color: UI.text2, mt: 0.5 }}>
-                {station.notes}
-              </Typography>
-            </Box>
-          ) : null}
-        </Stack>
+        <Box sx={{ height: 6, background: UI.brandGradStrong }} />
       )}
-    </SectionCard>
+      <Box sx={{ p: 2.25 }}>
+        {station ? (
+          <Overview {...props} station={station} />
+        ) : (
+          <Stack spacing={1.25}>
+            <Skeleton variant="rounded" height={26} width="70%" />
+            <Skeleton variant="rounded" height={18} width="50%" />
+            <Skeleton variant="rounded" height={26} width="60%" />
+            <Skeleton variant="rounded" height={56} />
+          </Stack>
+        )}
+      </Box>
+    </Card>
+  );
+}
+
+function Overview({
+  station,
+  isChargingHere,
+  cars,
+  distanceKm,
+  onOpenMaps,
+  onShare,
+  onReserve,
+  onReport,
+}: StationOverviewSectionProps & { station: Station }) {
+  const { t } = useTranslation("stationDetail");
+  const listed = { ...station, distanceKm };
+
+  return (
+    <Stack spacing={1.75}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography
+            component="h1"
+            sx={{
+              fontSize: 22,
+              fontWeight: 950,
+              lineHeight: 1.2,
+              color: UI.text,
+            }}
+          >
+            {station.name}
+          </Typography>
+          <Typography variant="body2" sx={{ color: UI.text2, mt: 0.5 }}>
+            {station.address}
+          </Typography>
+        </Box>
+        <StatusChip status={station.status} isChargingHere={isChargingHere} />
+      </Stack>
+
+      <Stack
+        direction="row"
+        spacing={1}
+        useFlexGap
+        sx={{ alignItems: "center", flexWrap: "wrap" }}
+      >
+        <StationFacts station={listed} />
+        {station.ratingCount ? (
+          <StarRating
+            value={station.ratingAverage}
+            count={station.ratingCount}
+            showValue
+            size="small"
+          />
+        ) : null}
+        <TrustBadge
+          score={station.trustScore}
+          sampleCount={station.trustSampleCount}
+          broken={station.reportedBroken}
+        />
+      </Stack>
+
+      <CarFit station={station} cars={cars} />
+
+      <StationFootnote station={listed} />
+
+      <Stack direction="row" spacing={1}>
+        <SideAction
+          icon={<DirectionsIcon />}
+          label={t("overview.directions")}
+          onClick={onOpenMaps}
+        />
+        {onReserve ? (
+          <SideAction
+            icon={<EventAvailableIcon />}
+            label={t("overview.reserve")}
+            onClick={onReserve}
+          />
+        ) : null}
+        {onReport ? (
+          <SideAction
+            icon={<RateReviewIcon />}
+            label={t("overview.report")}
+            onClick={onReport}
+          />
+        ) : null}
+        <SideAction
+          icon={<ShareIcon />}
+          label={t("overview.share")}
+          onClick={onShare}
+        />
+      </Stack>
+
+      <Divider sx={{ borderColor: UI.border2 }} />
+
+      {station.notes ? (
+        <Typography variant="body2" sx={{ color: UI.text }}>
+          {station.notes}
+        </Typography>
+      ) : null}
+      <CopyCoordinates lat={station.lat} lng={station.lng} />
+    </Stack>
+  );
+}
+
+/** Whether the driver's own car can plug in here. Says nothing when that is unknown. */
+function CarFit({ station, cars }: { station: Station; cars: UserCar[] }) {
+  const { t } = useTranslation("stationDetail");
+  const known = cars.filter((car) => car.connectorTypes.length);
+  if (!known.length || !station.connectors.length) return null;
+
+  const fitting = known.filter((car) => carFits(car, station.connectors));
+  const fits = fitting.length > 0;
+  const names = (fits ? fitting : known).map((car) => car.name).join(", ");
+  const Icon = fits ? CheckIcon : BlockIcon;
+
+  return (
+    <Stack
+      direction="row"
+      spacing={0.75}
+      sx={{ alignItems: "center", color: fits ? UI.brand : "error.main" }}
+    >
+      <Icon sx={{ fontSize: 18 }} />
+      {/* "pretty": without it the 5 of "Ioniq 5" ended up alone on a line. */}
+      <Typography variant="body2" sx={{ fontWeight: 700, textWrap: "pretty" }}>
+        {t(fits ? "overview.fits" : "overview.fitsNot", { cars: names })}
+      </Typography>
+    </Stack>
+  );
+}
+
+// Icon over label on phones, where four of them share one row.
+function SideAction({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="outlined"
+      onClick={onClick}
+      startIcon={icon}
+      sx={{
+        flex: { xs: 1, sm: "0 1 auto" },
+        minWidth: 0,
+        flexDirection: { xs: "column", sm: "row" },
+        px: { xs: 0.5, sm: 2 },
+        gap: { xs: 0.25, sm: 1 },
+        fontSize: { xs: 12.5, sm: 14 },
+        letterSpacing: 0,
+        "& .MuiButton-startIcon": { mx: 0, color: UI.brand },
+      }}
+    >
+      {label}
+    </Button>
   );
 }

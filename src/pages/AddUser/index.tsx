@@ -18,18 +18,9 @@ export default function AddUserPage() {
   // Validated by zodResolver(addUserFormSchema) before this runs.
   const handleSubmit = async (values: AddUserFormValues) => {
     setServerError(null);
-    const result = await createUserRequest(
-      {
-        name: values.name,
-        email: values.email,
-        role: values.role,
-        password: values.password,
-        region: values.region,
-      },
-      t("errors.createFailed"),
-    );
+    const result = await createUserRequest(values, t("errors.createFailed"));
     if (result.ok) {
-      navigate("/admin");
+      navigate("/admin", { state: { saved: values.name } });
     } else {
       setServerError(result.error);
     }
@@ -38,7 +29,6 @@ export default function AddUserPage() {
   return (
     <Box
       sx={{
-        minHeight: "calc(100dvh - 64px)",
         backgroundColor: UI.bg,
         px: { xs: 2, md: 3 },
         py: { xs: 2.5, md: 4 },

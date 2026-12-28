@@ -55,13 +55,19 @@ vi.mock('../../pages/Signup', () => ({
     default: () => 'Signup', 
     signupAction: () => 'signupAction' 
 }));
+vi.mock('../../pages/ForgotPassword', () => ({ default: () => 'ForgotPassword' }));
+vi.mock('../../pages/ResetPassword', () => ({ default: () => 'ResetPassword' }));
 vi.mock('../../pages/NotFound', () => ({ default: () => 'NotFound' }));
 
 // Import the router after mocks
 import '../route';
 
+// The router is built once, at import time. Vitest 5 clears mock call history
+// before every test (clearMocks defaults to true), so capture that call now.
+const createBrowserRouterCall = (router.createBrowserRouter as any).mock.calls[0];
+
 describe('Router Configuration', () => {
-    const getRouteConfig = () => (router.createBrowserRouter as any).mock.calls[0][0];
+    const getRouteConfig = () => createBrowserRouterCall[0];
 
     const findRoute = (routes: any[], path?: string) => {
         return routes.find(r => r.path === path);
@@ -76,9 +82,20 @@ describe('Router Configuration', () => {
     }
 
     it('should create browser router with correct configuration', () => {
-        expect(router.createBrowserRouter).toHaveBeenCalled();
+        expect(createBrowserRouterCall).toBeDefined();
         const routeConfig = getRouteConfig();
-        expect(routeConfig).toHaveLength(3); // /, /login, /signup
+        expect(routeConfig.map((route: any) => route.path)).toEqual([
+            '/',
+            '/login',
+            '/signup',
+            '/forgot-password',
+            '/reset-password',
+        ]);
+    });
+
+    // The screen stayed empty until the code of the first page had arrived.
+    it('has something to show while the first page is on its way', () => {
+        for (const route of getRouteConfig()) expect(route.HydrateFallback).toBeDefined();
     });
 
     it('should configure public routes properly', async () => {
@@ -166,6 +183,15 @@ describe('Router Configuration', () => {
         expect(addUserLoaded.Component()).toBe('AddUser');
         // AddUser is now a client-side react-hook-form form — no route action.
         expect(addUserLoaded.action).toBeUndefined();
+    });
+
+    // Somebody who is still signed in on this device can have forgotten it as well.
+    it('should let everybody set a new password', async () => {
+        const routes = getRouteConfig();
+        const pages = ['/forgot-password', '/reset-password'].map((path) => findRoute(routes, path));
+        const loaded = await Promise.all(pages.map((page) => page.lazy()));
+        expect(loaded.map((page) => page.Component())).toEqual(['ForgotPassword', 'ResetPassword']);
+        expect(pages.map((page) => page.errorElement)).not.toContain(undefined);
     });
 
     it('should configure auth routes (login/signup) properly', async () => {

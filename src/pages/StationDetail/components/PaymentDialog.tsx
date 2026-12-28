@@ -1,528 +1,391 @@
+import { useState } from "react";
 import {
-  Box,
+  Alert,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
-  Radio,
-  RadioGroup,
+  InputAdornment,
+  MenuItem,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
+import type { BusyProps } from "../../../components";
+import type { UserCar } from "../../../features/auth/authSlice";
+import type { ChargingSpeed, ConnectorType } from "../../../models/model";
 import { UI } from "../../../theme/theme";
+import { carFits } from "../../../utils/cars";
 import { formatCurrency } from "../../../utils/distance";
-import type { PaymentMethod } from "../types";
-import type { ChargingSpeed } from "../../../models/model";
-import InfoRow from "./InfoRow";
+import { formatAmount, formatKwh, parseAmount } from "../../../utils/energy";
+import { kwhToFull, pickConnector, speedsFor } from "../chargingOptions";
+import {
+  getPaymentMethods,
+  MAX_TICKET_KWH,
+  MIN_TICKET_KWH,
+  TICKET_KWH,
+} from "../constants";
+import type { Result } from "../hooks/useChargingSession";
+import { useTicketQuote } from "../hooks/useTicketQuote";
+import type { Station, Ticket } from "../types";
+import ChoiceList from "./ChoiceList";
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-const getSpeedOptions = (
-  t: TFunction
-): Array<{
-  value: ChargingSpeed;
-  label: string;
-  helper: string;
-}> => [
-  {
-    value: "NORMAL",
-    label: t("paymentDialog.speeds.normalLabel"),
-    helper: t("paymentDialog.speeds.normalHelper"),
-  },
-  {
-    value: "FAST",
-    label: t("paymentDialog.speeds.fastLabel"),
-    helper: t("paymentDialog.speeds.fastHelper"),
-  },
-  {
-    value: "ULTRA_FAST",
-    label: t("paymentDialog.speeds.ultraLabel"),
-    helper: t("paymentDialog.speeds.ultraHelper"),
-  },
-];
-
-const INFO_SECTION_SX = {
-  p: 1.25,
-  borderRadius: 3,
-  border: `1px solid ${UI.border2}`,
-  backgroundColor: "rgba(10,10,16,0.02)",
+export type TicketOrder = {
+  connectorType?: ConnectorType;
+  chargingSpeed: ChargingSpeed;
+  ticketKwh: number;
+  /** The price that was on screen. The server does not sell at another one. */
+  expectedAmountIdr: number;
 };
 
-const DIALOG_PAPER_SX = {
-  borderRadius: 4,
-  backgroundColor: UI.surface,
-  border: `1px solid ${UI.border}`,
-  color: UI.text,
-  boxShadow: "0 24px 70px rgba(10,10,16,0.18)",
-};
-
-// ============================================================================
-// TYPES
-// ============================================================================
-
-/** Dialog state controls the open/closed state and submission behavior */
-export interface PaymentDialogState {
+type PaymentDialogProps = {
   open: boolean;
+  station: Station;
+  cars: UserCar[];
+  carId: string | null;
+  onCarChange: (carId: string) => void;
+  /** The ticket being changed, if there is one already. */
+  ticket: Ticket | null;
   onClose: () => void;
-  onConfirm: () => void;
-  canSubmit: boolean;
-  hasTicket: boolean;
-  submitError?: string | null;
-  isSubmitting?: boolean;
-}
+  onBuy: (order: TicketOrder) => Promise<Result>;
+};
 
-/** Ticket configuration contains all ticket-related settings and handlers */
-export interface PaymentTicketConfig {
-  ticketKwh: number;
-  ticketKwhInput: string;
-  ticketKwhSuggested: number;
-  ticketKwhValid: boolean;
-  onTicketKwhChange: (value: string) => void;
-  chargingSpeed: ChargingSpeed;
-  onChargingSpeedChange: (value: ChargingSpeed) => void;
-}
+const QUICK_AMOUNTS = [10, 20];
 
-/** Pricing information for displaying ticket costs */
-export interface PaymentPricing {
-  pricePerKwh: number | null;
-  currency: string | null;
-  ticketPriceLabel: string;
-}
-
-/** Payment method selection state and handlers */
-export interface PaymentSelection {
-  selectedPaymentId: string;
-  onPaymentChange: (value: string) => void;
-  paymentMethods: PaymentMethod[];
-}
-
-/**
- * All props for the PaymentDialog component, grouped by domain.
- *
- * Usage example:
- * ```tsx
- * <PaymentDialog
- *   dialogState={{ open, onClose, onConfirm, canSubmit, hasTicket, submitError, isSubmitting }}
- *   ticketConfig={{ ticketKwh, ticketKwhInput, ... }}
- *   pricing={{ pricePerKwh, currency, ticketPriceLabel }}
- *   paymentSelection={{ selectedPaymentId, onPaymentChange, paymentMethods }}
- * />
- * ```
- */
-export interface PaymentDialogProps {
-  dialogState: PaymentDialogState;
-  ticketConfig: PaymentTicketConfig;
-  pricing: PaymentPricing;
-  paymentSelection: PaymentSelection;
-}
-
-// ============================================================================
-// HELPER COMPONENTS
-// ============================================================================
-
-/** Radio button option for charging speed selection */
-function SpeedOption({
-  value,
-  label,
-  helper,
-  isSelected,
-  onSelect,
-}: {
-  value: ChargingSpeed;
-  label: string;
-  helper: string;
-  isSelected: boolean;
-  onSelect: (value: ChargingSpeed) => void;
-}) {
-  return (
-    <Box
-      sx={{
-        p: 1.25,
-        borderRadius: 3,
-        border: `1px solid ${
-          isSelected ? "rgba(0,229,255,0.35)" : UI.border2
-        }`,
-        backgroundColor: isSelected
-          ? "rgba(0,229,255,0.08)"
-          : "rgba(10,10,16,0.02)",
-      }}
-    >
-      <FormControlLabel
-        value={value}
-        control={
-          <Radio
-            sx={{
-              color: UI.text3,
-              "&.Mui-checked": { color: UI.text },
-            }}
-          />
-        }
-        label={
-          <Box>
-            <Typography sx={{ fontWeight: 800, color: UI.text }}>
-              {label}
-            </Typography>
-            <Typography variant="caption" sx={{ color: UI.text3 }}>
-              {helper}
-            </Typography>
-          </Box>
-        }
-        sx={{ alignItems: "flex-start", m: 0 }}
-        onChange={() => onSelect(value)}
-      />
-    </Box>
-  );
-}
-
-/** Radio button option for payment method selection */
-function PaymentMethodOption({
-  id,
-  label,
-  helper,
-  isSelected,
-  onSelect,
-}: {
-  id: string;
-  label: string;
-  helper: string;
-  isSelected: boolean;
-  onSelect: (id: string) => void;
-}) {
-  return (
-    <Box
-      sx={{
-        p: 1.25,
-        borderRadius: 3,
-        border: `1px solid ${
-          isSelected ? "rgba(0,229,255,0.35)" : UI.border2
-        }`,
-        backgroundColor: isSelected
-          ? "rgba(0,229,255,0.08)"
-          : "rgba(10,10,16,0.02)",
-      }}
-    >
-      <FormControlLabel
-        value={id}
-        control={
-          <Radio
-            sx={{
-              color: UI.text3,
-              "&.Mui-checked": { color: UI.text },
-            }}
-          />
-        }
-        label={
-          <Box>
-            <Typography sx={{ fontWeight: 800, color: UI.text }}>
-              {label}
-            </Typography>
-            <Typography variant="caption" sx={{ color: UI.text3 }}>
-              {helper}
-            </Typography>
-          </Box>
-        }
-        sx={{ alignItems: "flex-start", m: 0 }}
-        onChange={() => onSelect(id)}
-      />
-    </Box>
-  );
-}
-
-/** Section for configuring ticket size and charging speed */
-function TicketSetupSection({
-  ticketKwhInput,
-  ticketKwhSuggested,
-  ticketKwhValid,
-  onTicketKwhChange,
-  chargingSpeed,
-  onChargingSpeedChange,
-}: {
-  ticketKwhInput: string;
-  ticketKwhSuggested: number;
-  ticketKwhValid: boolean;
-  onTicketKwhChange: (value: string) => void;
-  chargingSpeed: ChargingSpeed;
-  onChargingSpeedChange: (value: ChargingSpeed) => void;
-}) {
-  const { t } = useTranslation("stationDetail");
-  const speedOptions = getSpeedOptions(t);
-  const hasInput = ticketKwhInput.trim().length > 0;
-
-  return (
-    <Box sx={INFO_SECTION_SX}>
-      <Stack spacing={1.25}>
-        <Typography
-          variant="subtitle2"
-          sx={{ color: UI.text, fontWeight: 800, letterSpacing: 0.3 }}
-        >
-          {t("paymentDialog.ticketSetup")}
-        </Typography>
-
-        {/* Ticket size input */}
-        <TextField
-          label={t("paymentDialog.ticketSizeLabel")}
-          type="number"
-          value={ticketKwhInput}
-          onChange={(event) => onTicketKwhChange(event.target.value)}
-          inputProps={{ min: 1, step: 0.1 }}
-          error={!ticketKwhValid}
-          helperText={
-            !ticketKwhValid
-              ? t("paymentDialog.invalidKwh")
-              : !hasInput
-              ? t("paymentDialog.suggested", { amount: ticketKwhSuggested })
-              : " "
-          }
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 3,
-              backgroundColor: "rgba(10,10,16,0.02)",
-            },
-          }}
-        />
-
-        {/* Charging speed selection */}
-        <Box>
-          <Typography
-            variant="subtitle2"
-            sx={{ color: UI.text2, fontWeight: 800, letterSpacing: 0.2 }}
-          >
-            {t("paymentDialog.chargingSpeed")}
-          </Typography>
-          <RadioGroup
-            value={chargingSpeed}
-            onChange={(event) =>
-              onChargingSpeedChange(event.target.value as ChargingSpeed)
-            }
-            sx={{ gap: 1, mt: 1 }}
-          >
-            {speedOptions.map((option) => (
-              <SpeedOption
-                key={option.value}
-                value={option.value}
-                label={option.label}
-                helper={option.helper}
-                isSelected={chargingSpeed === option.value}
-                onSelect={onChargingSpeedChange}
-              />
-            ))}
-          </RadioGroup>
-        </Box>
-      </Stack>
-    </Box>
-  );
-}
-
-/** Section displaying ticket details and pricing summary */
-function TicketDetailsSection({
-  ticketKwh,
-  chargingSpeed,
-  pricePerKwh,
-  currency,
-  ticketPriceLabel,
-}: {
-  ticketKwh: number;
-  chargingSpeed: ChargingSpeed;
-  pricePerKwh: number | null;
-  currency: string | null;
-  ticketPriceLabel: string;
-}) {
-  const { t } = useTranslation("stationDetail");
-  const speedOptions = getSpeedOptions(t);
-  const perKwhLabel =
-    Number.isFinite(pricePerKwh) && currency
-      ? formatCurrency(currency, Number(pricePerKwh))
-      : "—";
-
-  const speedLabel =
-    speedOptions.find((option) => option.value === chargingSpeed)?.label ??
-    speedOptions[0].label;
-
-  return (
-    <Box sx={INFO_SECTION_SX}>
-      <Stack spacing={0.75}>
-        <Typography
-          variant="subtitle2"
-          sx={{ color: UI.text, fontWeight: 800, letterSpacing: 0.3 }}
-        >
-          {t("paymentDialog.ticketDetails")}
-        </Typography>
-        <InfoRow label={t("paymentDialog.ticketSize")} value={`${ticketKwh} kWh`} />
-        <InfoRow label={t("paymentDialog.speed")} value={speedLabel} />
-        <InfoRow label={t("paymentDialog.perKwh")} value={perKwhLabel} />
-        <InfoRow label={t("paymentDialog.total")} value={ticketPriceLabel} />
-        <Typography variant="caption" sx={{ color: UI.text3 }}>
-          {t("paymentDialog.priceNote")}
-        </Typography>
-      </Stack>
-    </Box>
-  );
-}
-
-/** Section for selecting payment method */
-function PaymentMethodSection({
-  selectedPaymentId,
-  paymentMethods,
-  onPaymentChange,
-}: {
-  selectedPaymentId: string;
-  paymentMethods: PaymentMethod[];
-  onPaymentChange: (value: string) => void;
-}) {
-  const { t } = useTranslation("stationDetail");
-  return (
-    <Box sx={INFO_SECTION_SX}>
-      <Stack spacing={1}>
-        <Typography
-          variant="subtitle2"
-          sx={{ color: UI.text, fontWeight: 800, letterSpacing: 0.3 }}
-        >
-          {t("paymentDialog.paymentMethod")}
-        </Typography>
-        <RadioGroup
-          value={selectedPaymentId}
-          onChange={(event) => onPaymentChange(event.target.value)}
-          sx={{ gap: 1 }}
-        >
-          {paymentMethods.map((method) => (
-            <PaymentMethodOption
-              key={method.id}
-              id={method.id}
-              label={method.label}
-              helper={method.helper}
-              isSelected={selectedPaymentId === method.id}
-              onSelect={onPaymentChange}
-            />
-          ))}
-        </RadioGroup>
-      </Stack>
-    </Box>
-  );
-}
-
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
-
-/**
- * PaymentDialog - Dialog for purchasing or updating a charging ticket.
- */
+/** Buys a charging ticket: how much, how fast, and what that costs. */
 export default function PaymentDialog(props: PaymentDialogProps) {
+  const [busy, setBusy] = useState(false);
   const { t } = useTranslation("stationDetail");
-  // ===== EXTRACT PROPS =====
-  const { dialogState, ticketConfig, pricing, paymentSelection } = props;
-
-  // Dialog state
-  const { open, onClose, onConfirm, canSubmit, hasTicket, submitError, isSubmitting = false } = dialogState;
-
-  // Ticket config
-  const { ticketKwh, ticketKwhInput, ticketKwhSuggested, ticketKwhValid, onTicketKwhChange, chargingSpeed, onChargingSpeedChange } = ticketConfig;
-
-  // Pricing
-  const { pricePerKwh, currency, ticketPriceLabel } = pricing;
-
-  // Payment selection
-  const { selectedPaymentId, onPaymentChange, paymentMethods } = paymentSelection;
-
-  // ===== DERIVED VALUES =====
-  const confirmLabel = isSubmitting
-    ? t("paymentDialog.processing")
-    : hasTicket
-    ? t("paymentDialog.updatePayment")
-    : t("paymentDialog.buyTicket");
-
-  const isFormDisabled = !canSubmit || isSubmitting || !ticketKwhValid;
-
   return (
     <Dialog
-      open={open}
-      onClose={onClose}
+      open={props.open}
+      // Closed too soon, nobody sees how it went.
+      onClose={busy ? undefined : props.onClose}
       fullWidth
-      maxWidth="sm"
-      PaperProps={{ sx: DIALOG_PAPER_SX }}
+      maxWidth="xs"
+      aria-labelledby="ticket-dialog-title"
     >
-      {/* ===== DIALOG HEADER ===== */}
-      <DialogTitle sx={{ fontWeight: 950, fontSize: 22 }}>
-        {t("paymentDialog.title")}
+      <DialogTitle id="ticket-dialog-title">
+        {t(props.ticket ? "ticketDialog.titleAnother" : "ticketDialog.titleBuy")}
       </DialogTitle>
+      {props.open ? (
+        <PaymentDialogBody {...props} busy={busy} onBusy={setBusy} />
+      ) : null}
+    </Dialog>
+  );
+}
 
-      {/* ===== DIALOG CONTENT ===== */}
-      <DialogContent dividers sx={{ borderColor: UI.border2 }}>
-        <Stack spacing={2}>
-          <Typography variant="body2" sx={{ color: UI.text3 }}>
-            {t("paymentDialog.chooseMethod", { amount: ticketKwh })}
-          </Typography>
+function PaymentDialogBody({
+  station,
+  cars,
+  carId,
+  onCarChange,
+  ticket,
+  onClose,
+  onBuy,
+  busy,
+  onBusy,
+}: PaymentDialogProps & BusyProps) {
+  const { t } = useTranslation("stationDetail");
+  const [payment] = getPaymentMethods(t);
 
-          {/* Ticket setup: size and speed */}
-          <TicketSetupSection
-            ticketKwhInput={ticketKwhInput}
-            ticketKwhSuggested={ticketKwhSuggested}
-            ticketKwhValid={ticketKwhValid}
-            onTicketKwhChange={onTicketKwhChange}
-            chargingSpeed={chargingSpeed}
-            onChargingSpeedChange={onChargingSpeedChange}
+  const fittingCars = cars.filter((car) => carFits(car, station.connectors));
+  const car =
+    fittingCars.find((item) => item.id === carId) ?? fittingCars[0] ?? null;
+  const carTypes = car?.connectorTypes ?? [];
+  const toFull = kwhToFull(car);
+
+  // Until something is typed the amount follows the selected car.
+  const [typed, setTyped] = useState<string | null>(
+    ticket?.kwh ? formatAmount(ticket.kwh) : null,
+  );
+  // With a full battery the ticket is for later.
+  const amountText = typed ?? formatAmount(toFull || TICKET_KWH);
+  const kwh = parseAmount(amountText);
+  const valid = kwh >= MIN_TICKET_KWH && kwh <= MAX_TICKET_KWH;
+
+  const speeds = speedsFor(station.connectors, carTypes);
+  const [chosenSpeed, setChosenSpeed] = useState<ChargingSpeed>(
+    ticket?.speed ?? "NORMAL",
+  );
+  const speed = speeds.includes(chosenSpeed)
+    ? chosenSpeed
+    : (speeds[0] ?? "NORMAL");
+
+  const {
+    quote: price,
+    loading: pricing,
+    error,
+    retry,
+  } = useTicketQuote({
+    stationId: station.id,
+    ticketKwh: valid ? kwh : 0,
+    chargingSpeed: speed,
+  });
+
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const handleBuy = async () => {
+    if (!price) return;
+    onBusy(true);
+    setProblem(null);
+    const result = await onBuy({
+      connectorType: pickConnector(station.connectors, carTypes, speed),
+      chargingSpeed: speed,
+      ticketKwh: kwh,
+      expectedAmountIdr: price.amountIdr,
+    });
+    onBusy(false);
+    if (result.ok) return onClose();
+    setProblem(result.error ?? t("page.couldNotBuy"));
+    // It can be that this is not the price any more.
+    retry();
+  };
+
+  const listedRates = {
+    NORMAL: station.pricing.perKwh,
+    FAST: station.pricing.fastPerKwh,
+    ULTRA_FAST: station.pricing.ultraFastPerKwh,
+  };
+  const listedFees = {
+    NORMAL: 0,
+    FAST: station.pricing.fastServiceFee,
+    ULTRA_FAST: station.pricing.ultraFastServiceFee,
+  };
+  const formatRate = (rate: number, currency: string) =>
+    t("ticketDialog.rate", { rate: formatCurrency(currency, rate) });
+
+  // Nobody needs a quick button for more than the battery takes.
+  const quickAmounts = QUICK_AMOUNTS.filter(
+    (amount) => !toFull || amount < toFull,
+  );
+
+  return (
+    <>
+      <DialogContent>
+        <Stack spacing={2.5}>
+          {fittingCars.length > 1 && car ? (
+            <TextField
+              select
+              fullWidth
+              label={t("ticketDialog.car")}
+              value={car.id}
+              onChange={(event) => onCarChange(event.target.value)}
+              sx={{ mt: 1 }}
+            >
+              {fittingCars.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : null}
+
+          <Stack spacing={1.25} useFlexGap>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 800, color: UI.text }}
+            >
+              {t("ticketDialog.amount")}
+            </Typography>
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              sx={{ flexWrap: "wrap" }}
+            >
+              {quickAmounts.map((amount) => (
+                <QuickAmount
+                  key={amount}
+                  label={formatKwh(amount)}
+                  selected={kwh === amount}
+                  onClick={() => setTyped(formatAmount(amount))}
+                />
+              ))}
+              {toFull ? (
+                <QuickAmount
+                  label={`${t("ticketDialog.untilFull")}, ${formatKwh(toFull)}`}
+                  selected={kwh === toFull}
+                  onClick={() => setTyped(formatAmount(toFull))}
+                />
+              ) : null}
+            </Stack>
+            <TextField
+              fullWidth
+              size="small"
+              label={t("ticketDialog.amountLabel")}
+              value={amountText}
+              onChange={(event) => setTyped(event.target.value)}
+              // The server sells by the tenth: "1,15" becomes "1,2".
+              onBlur={() => {
+                if (typed !== null && valid) setTyped(formatAmount(kwh));
+              }}
+              error={!valid}
+              // Room for the label, which sits on top of the border.
+              sx={{ mt: 0.5 }}
+              helperText={
+                !valid
+                  ? t("ticketDialog.amountInvalid", {
+                      min: formatAmount(MIN_TICKET_KWH),
+                      max: MAX_TICKET_KWH,
+                    })
+                  : toFull === 0
+                    ? t("ticketDialog.full")
+                    : toFull !== null && kwh > toFull
+                      ? t("ticketDialog.tooMuch", { kwh: formatKwh(toFull) })
+                      : car?.batteryPercent != null
+                        ? t("ticketDialog.battery", {
+                            percent: car.batteryPercent,
+                          })
+                        : null
+              }
+              slotProps={{
+                htmlInput: { inputMode: "decimal", autoComplete: "off" },
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">kWh</InputAdornment>
+                  ),
+                },
+              }}
+            />
+          </Stack>
+
+          <ChoiceList
+            label={t("ticketDialog.speed")}
+            value={speed}
+            onChange={setChosenSpeed}
+            choices={speeds.map((value) => {
+              const rate = listedRates[value];
+              return {
+                value,
+                label: t(`speeds.${value}`),
+                detail: t(`ticketDialog.speedHints.${value}`),
+                aside: rate
+                  ? formatRate(rate, station.pricing.currency)
+                  : undefined,
+              };
+            })}
           />
-
-          {/* Pricing summary */}
-          <TicketDetailsSection
-            ticketKwh={ticketKwh}
-            chargingSpeed={chargingSpeed}
-            pricePerKwh={pricePerKwh}
-            currency={currency}
-            ticketPriceLabel={ticketPriceLabel}
-          />
-
-          {/* Payment method selection */}
-          <PaymentMethodSection
-            selectedPaymentId={selectedPaymentId}
-            paymentMethods={paymentMethods}
-            onPaymentChange={onPaymentChange}
-          />
-
-          {/* Error message */}
-          {submitError && (
-            <Box sx={{ color: "rgba(244,67,54,0.9)", fontSize: 13 }}>
-              {submitError}
-            </Box>
-          )}
         </Stack>
       </DialogContent>
 
-      {/* ===== DIALOG ACTIONS ===== */}
-      <DialogActions sx={{ p: 2 }}>
-        <Button
-          variant="outlined"
-          onClick={onClose}
-          sx={{
-            textTransform: "none",
-            borderRadius: 3,
-            borderColor: UI.border,
-            color: UI.text,
-          }}
+      {/* Outside the scrolling part, so what it costs is always in view. */}
+      <Stack
+        spacing={1}
+        sx={{ px: 2.5, pt: 1.5, borderTop: `1px solid ${UI.border2}` }}
+      >
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ justifyContent: "space-between", alignItems: "baseline" }}
         >
+          <Typography sx={{ fontWeight: 800, color: UI.text }}>
+            {t("ticketDialog.total")}
+          </Typography>
+          {/* As high as a price with its rate, and its fee, or the dialog would jump
+              each time the amount changes and the price is worked out again. */}
+          <Stack
+            role="status"
+            sx={{ alignItems: "flex-end", minHeight: listedFees[speed] ? 73 : 53 }}
+          >
+            {price ? (
+              <>
+                <Typography
+                  sx={{ fontSize: 22, fontWeight: 900, color: UI.text }}
+                >
+                  {formatCurrency("IDR", price.amountIdr)}
+                </Typography>
+                <Typography variant="caption" sx={{ color: UI.text2 }}>
+                  {formatRate(price.pricePerKwhIdr, "IDR")}
+                </Typography>
+                {price.serviceFeeIdr > 0 ? (
+                  <Typography variant="caption" sx={{ color: UI.text2 }}>
+                    {t("ticketDialog.includesFee", {
+                      fee: formatCurrency("IDR", price.serviceFeeIdr),
+                    })}
+                  </Typography>
+                ) : null}
+              </>
+            ) : pricing ? (
+              <Typography
+                variant="body2"
+                sx={{ color: UI.text2, lineHeight: "33px" }}
+              >
+                {t("ticketDialog.calculating")}
+              </Typography>
+            ) : null}
+          </Stack>
+        </Stack>
+
+        {error !== null ? (
+          <Alert
+            severity="error"
+            sx={{ borderRadius: 3 }}
+            action={
+              <Button color="inherit" size="small" onClick={retry}>
+                {t("ticketDialog.retry")}
+              </Button>
+            }
+          >
+            {error || t("ticketDialog.priceFailed")}
+          </Alert>
+        ) : null}
+        {/* Without a connection the price above says so already. */}
+        {problem && error === null ? (
+          <Alert severity="error" sx={{ borderRadius: 3 }}>
+            {problem}
+          </Alert>
+        ) : null}
+
+        <Typography variant="caption" sx={{ color: UI.text2 }}>
+          {ticket ? `${t("ticketDialog.replacesCurrent")} ` : null}
+          {payment.helper}
+        </Typography>
+      </Stack>
+
+      <DialogActions>
+        <Button variant="outlined" onClick={onClose} disabled={busy}>
           {t("actions.cancel", { ns: "common" })}
         </Button>
         <Button
           variant="contained"
-          onClick={onConfirm}
-          disabled={isFormDisabled}
-          sx={{
-            textTransform: "none",
-            borderRadius: 3,
-            background: UI.brandGradStrong,
-            color: "white",
-          }}
+          onClick={() => void handleBuy()}
+          disabled={!price || busy}
         >
-          {confirmLabel}
+          {busy
+            ? t("ticketDialog.buying")
+            : t("ticketDialog.buy")}
         </Button>
       </DialogActions>
-    </Dialog>
+    </>
+  );
+}
+
+function QuickAmount({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Chip
+      label={label}
+      onClick={onClick}
+      aria-pressed={selected}
+      sx={{
+        borderRadius: 999,
+        fontWeight: 700,
+        color: selected ? UI.brand : UI.text2,
+        border: `1px solid ${selected ? "rgba(124,92,255,0.45)" : UI.border}`,
+        backgroundColor: selected ? UI.brandTint : "transparent",
+        "&:hover": { backgroundColor: UI.brandTint },
+      }}
+    />
   );
 }

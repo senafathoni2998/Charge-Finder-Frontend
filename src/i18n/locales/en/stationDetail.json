@@ -1,53 +1,77 @@
 {
   "overview": {
-    "loading": "Loading",
-    "stationFallback": "Station",
-    "photoFallback": "Photo",
-    "featuredAlt": "{{name}} feature image",
-    "compatible": "Compatible",
-    "notSupported": "Not supported",
-    "kmAway": "{{distance}} km away",
-    "updatedAgo": "Updated {{minutes}}m ago",
-    "reportIssue": "Report issue",
-    "notes": "Notes"
+    "featuredAlt": "Photo of {{name}}",
+    "fits": "Fits {{cars}}",
+    "fitsNot": "Doesn't fit {{cars}}",
+    "directions": "Directions",
+    "reserve": "Reserve",
+    "report": "Report",
+    "share": "Share",
+    "coordinates": "Coordinates",
+    "copyCoordinates": "Copy coordinates",
+    "copied": "Copied"
+  },
+  "chargePanel": {
+    "title": "Charge here",
+    "actions": {
+      "checking": "Checking…",
+      "viewCharging": "View charging",
+      "offline": "Find another station",
+      "login": "Log in to charge",
+      "addCar": "Add your car",
+      "noFit": "Find another station",
+      "buy": "Buy ticket",
+      "chargingElsewhere": "Start charging",
+      "wait": "Start charging",
+      "start": "Start charging"
+    },
+    "hints": {
+      "offline": "This station is offline right now.",
+      "offlineWithTicket": "This station is offline right now. Your ticket stays valid.",
+      "addCar": "Tell us which car you drive, so we only offer what it can use.",
+      "noFit": "None of the connectors here fit your car.",
+      "buyFull": "Every port is in use. You can buy a ticket now and start once one is free.",
+      "chargingElsewhere": "Your car is still charging at another station. End that session first.",
+      "wait": "Every port is in use. This button turns on as soon as one is free."
+    },
+    "ticket": "{{kwh}} ticket",
+    "ticketOnly": "Charging ticket",
+    "anotherTicket": "Another ticket"
+  },
+  "speeds": {
+    "NORMAL": "Normal",
+    "FAST": "Fast",
+    "ULTRA_FAST": "Ultra fast"
   },
   "connectors": {
     "title": "Connectors",
-    "subtitle": "Compatibility + realtime availability per connector type",
-    "available": "{{available}}/{{total}} available",
-    "freeInUse": "{{free}} free · {{inUse}} in use",
+    "free": "{{free}} of {{total}} free",
     "full": "Full",
-    "live": "Live"
+    "live": "Live",
+    "fits": "Fits your car",
+    "none": "No connector information yet."
   },
   "amenities": {
-    "title": "Amenities",
-    "subtitle": "Helpful things near this station"
-  },
-  "actionsCard": {
-    "title": "Actions",
-    "loginToBuy": "Log in to buy a ticket and start charging.",
-    "buyToStart": "Buy a ticket to start charging.",
-    "notCompatible": "Not compatible with your car's connector types.",
-    "checkingStatus": "Checking status…",
-    "openInMaps": "Open in Google Maps",
-    "chargingStatus": "Charging status",
-    "minutesAgoShort": "{{minutes}}m",
-    "busyMessage": "All ports are currently in use. You can still navigate here and queue.",
-    "offlineMessage": "This station is currently offline. Use “Open in Google Maps” for alternatives."
+    "title": "Amenities"
   },
   "pricing": {
-    "title": "Pricing",
-    "subtitle": "Estimated cost info (may vary by operator)",
-    "checkingStatus": "Checking status…",
+    "title": "Rates",
     "perKwh": "Per kWh",
+    "fastPerKwh": "Per kWh, fast",
+    "ultraFastPerKwh": "Per kWh, ultra fast",
+    "fastServiceFee": "Service fee per session, fast",
+    "ultraFastServiceFee": "Service fee per session, ultra fast",
     "perMinute": "Per minute",
-    "parking": "Parking"
+    "parking": "Parking",
+    "none": "No rates for this station yet."
   },
-  "coordinates": {
-    "title": "Coordinates",
-    "subtitle": "For debugging and precise navigation",
-    "latitude": "Latitude",
-    "longitude": "Longitude"
+  "reports": {
+    "title": "Driver reports",
+    "subtitle": "Last {{days}} days",
+    "none": "Nobody has reported in the last {{days}} days.",
+    "people_one": "{{count}} driver reported",
+    "people_other": "{{count}} drivers reported",
+    "latest": "Latest"
   },
   "reviews": {
     "title": "Reviews & ratings",
@@ -73,127 +97,169 @@
     "loading": "Loading...",
     "loadFailed": "Could not load reviews.",
     "submitFailed": "Could not submit your review.",
-    "deleteFailed": "Could not delete the review."
+    "deleteFailed": "Could not delete the review.",
+    "deleteConfirmTitle": "Delete this review?",
+    "deleteConfirmMessage": "It will disappear from the station right away and can't be brought back."
   },
-  "paymentDialog": {
-    "title": "Charging ticket",
-    "chooseMethod": "Choose a payment method for a {{amount}} kWh ticket.",
-    "ticketSetup": "Ticket setup",
-    "ticketSizeLabel": "Ticket size (kWh)",
-    "invalidKwh": "Enter a valid kWh amount.",
-    "suggested": "Suggested: {{amount}} kWh",
-    "chargingSpeed": "Charging speed",
-    "ticketDetails": "Ticket details",
-    "ticketSize": "Ticket size",
-    "speed": "Speed",
-    "perKwh": "Per kWh",
+  "ticketDialog": {
+    "titleBuy": "Buy a ticket",
+    "titleAnother": "Buy another ticket",
+    "car": "Car",
+    "amount": "How much?",
+    "amountLabel": "Energy",
+    "amountInvalid": "Enter a number from {{min}} to {{max}} kWh.",
+    "untilFull": "Until full",
+    "battery": "Battery {{percent}}% now",
+    "tooMuch": "Your battery only has room for about {{kwh}}. The rest would be lost.",
+    "full": "This car's battery is full. You can use the ticket once it has gone down.",
+    "speed": "Charging speed",
+    "speedHints": {
+      "NORMAL": "Works on every connector",
+      "FAST": "Connectors from 50 kW",
+      "ULTRA_FAST": "Connectors from 120 kW"
+    },
+    "rate": "{{rate}}/kWh",
     "total": "Total",
-    "priceNote": "Price based on station rate.",
-    "paymentMethod": "Payment method",
-    "processing": "Processing...",
-    "updatePayment": "Update payment",
-    "buyTicket": "Buy ticket",
-    "speeds": {
-      "normalLabel": "Normal",
-      "normalHelper": "Standard charging speed.",
-      "fastLabel": "Fast",
-      "fastHelper": "Higher power delivery.",
-      "ultraLabel": "Ultra fast",
-      "ultraHelper": "Highest power option."
-    }
+    "includesFee": "Includes a service fee of {{fee}}",
+    "calculating": "Working out the price…",
+    "retry": "Try again",
+    "buy": "Buy ticket",
+    "buying": "Processing…",
+    "replacesCurrent": "This replaces your current ticket, which hasn't been used.",
+    "priceFailed": "We couldn't get the price."
   },
-  "chargingDialog": {
-    "battery": "Battery {{progress}}%",
-    "delivered": "{{delivered}} / {{ticket}} kWh",
-    "complete": "Charging complete.",
-    "estimatedTimeRemaining": "Estimated time remaining:",
-    "minShort": "min",
-    "ticketId": "Ticket ID",
-    "paidWith": "Paid with {{method}}",
-    "chargeFinderAccount": "ChargeFinder account",
+  "startDialog": {
+    "title": "Start charging",
+    "ticket": "Uses your {{kwh}} ticket",
+    "car": "Which car?",
+    "battery": "Battery {{percent}}%",
+    "batteryNow": "Battery now (%)",
+    "batteryKnown": "What the car shows. Left empty, it stays {{percent}}%.",
+    "batteryUnknown": "What the car shows. Leave it empty if you don't know.",
+    "batteryInvalid": "Enter a number from 0 to 100.",
+    "carCharging": "Already charging",
+    "carNoFit": "Doesn't fit here",
+    "connector": "Which connector?",
+    "connectorFree": "{{power}} kW, {{free}} of {{total}} free",
+    "connectorFull": "{{power}} kW, full",
+    "noConnector": "No connector here can deliver {{speed}} to this car. Buy a ticket for another speed.",
+    "notify": "Tell me when the battery reaches {{percent}}%",
+    "notifyOff": "Tell me before it's done",
+    "notifyHint": "You'll also hear when charging ends, as long as Charge Finder stays open in this browser.",
+    "start": "Start charging",
+    "starting": "Starting…",
+    "plugIn": "Plug the connector in before you start.",
+    "full": "This car's battery is full, so there is nothing to charge. If the number is wrong, change it above.",
+    "tooMuch": "Your battery only has room for about {{kwh}}. The rest of the ticket would be lost."
+  },
+  "charging": {
+    "title": {
+      "charging": "Charging",
+      "completed": "Charging complete",
+      "cancelled": "Charging stopped",
+      "unknown": "Session ended"
+    },
+    "message": {
+      "charging": "Leave the connector plugged in. You can close this window; charging goes on.",
+      "completed": "You can unplug and drive on.",
+      "cancelled": "You can unplug. This ticket can't be used again.",
+      "unknown": "We lost the connection and couldn't get the result. Check your history in a moment."
+    },
+    "stale": "Connection lost. These numbers may be out of date; we keep trying to reconnect.",
+    "battery": "Battery {{percent}}%",
+    "progress": "Ticket used",
+    "delivered": "{{delivered}} of {{total}}",
+    "remaining_one": "about {{count}} minute left",
+    "remaining_other": "about {{count}} minutes left",
+    "announcement": "{{percent}} percent of your ticket used.",
+    "hide": "Close",
+    "stop": "Stop charging",
+    "done": "Done",
+    "review": "Write a review",
     "stopConfirmTitle": "Stop charging?",
-    "stopWarning1": "Stopping ends this session and the ticket cannot be reused.",
-    "stopWarning2": "You will need to buy a new ticket to charge again.",
+    "stopConfirmMessage": "This ends the session, and what's left of the ticket is lost.",
     "keepCharging": "Keep charging",
-    "stopCharging": "Stop charging",
-    "titleStopped": "Charging stopped",
-    "titleComplete": "Charging complete",
-    "titleInProgress": "Charging in progress",
-    "statusStopped": "Charging stopped. You can unplug when it is safe.",
-    "statusComplete": "Session complete. You can unplug when it is safe.",
-    "statusInProgress": "Keep the connector plugged in while we deliver your ticket.",
-    "hide": "Hide",
-    "done": "Done"
-  },
-  "startChargingDialog": {
-    "title": "Choose connector",
-    "vehicle": "Vehicle",
-    "connector": "Connector",
-    "vehicleCharging": "{{label}} (Charging)",
-    "allVehiclesCharging": "All your vehicles are currently charging.",
-    "noConnectors": "No connectors are available for this station.",
-    "startCharging": "Start charging",
-    "notifyAt": "Notify me at battery %",
-    "notifyAtHint": "We'll alert you when your battery reaches {{percent}}%.",
-    "notifyAtOff": "You'll still be notified when charging completes."
+    "stopConfirm": "Stop charging"
   },
   "notify": {
     "completeTitle": "Charging complete",
-    "completeBody": "Your EV finished charging at {{station}}.",
+    "completeBody": "Your car finished charging at {{station}}.",
     "targetTitle": "Battery at {{percent}}%",
-    "targetBody": "Your EV reached {{percent}}% at {{station}}."
-  },
-  "reportDialog": {
-    "title": "Report an issue",
-    "description": "Help improve data quality — your report will update station trust.",
-    "issueType": "Issue type",
-    "notesLabel": "Notes (optional)",
-    "notesPlaceholder": "Example: CCS2 #2 not working, error code 14",
-    "submitReport": "Submit report"
+    "targetBody": "Your car's battery reached {{percent}}% at {{station}}."
   },
   "shareDialog": {
     "title": "Share",
-    "description": "Your browser doesn’t support native share here. Copy the details manually.",
-    "done": "Done"
+    "link": "Link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "close": "Close"
   },
   "page": {
-    "chargingActionView": "View charging",
-    "chargingActionStart": "Start charging",
-    "paymentLogin": "Log in to buy ticket",
-    "paymentChange": "Change payment",
-    "paymentBuy": "Buy charging ticket",
-    "couldNotUpdatePayment": "Could not update payment.",
-    "couldNotRequestTicket": "Could not request ticket.",
-    "couldNotStartCharging": "Could not start charging.",
-    "noConnectorsAvailable": "No connectors available for this station.",
-    "allVehiclesAlreadyCharging": "All your vehicles are already charging.",
-    "selectVehicleNotCharging": "Select a vehicle that is not charging.",
-    "vehicleAlreadyCharging": "That vehicle is already charging.",
-    "couldNotStopCharging": "Could not stop charging.",
-    "stationUnavailable": "Station unavailable",
-    "couldNotLoadStation": "We couldn't load this station right now.",
+    "ticketReady": "Your ticket is ready. Plug in, then start charging.",
+    "couldNotBuy": "We couldn't buy the ticket. Try again.",
+    "couldNotStart": "We couldn't start charging. Try again.",
+    "couldNotStop": "We couldn't stop charging. Try again.",
+    "notFoundTitle": "Station not found",
+    "notFound": "It may have been removed, or the link is incomplete.",
+    "loadFailedTitle": "We couldn't load this station",
+    "loadFailed": "Check your connection, then try again.",
+    "retry": "Try again",
     "backToMap": "Back to map"
-  },
-  "stationData": {
-    "missingId": "Station ID is missing.",
-    "loadFailed": "Could not load station data.",
-    "notFound": "Station not found."
   },
   "constants": {
     "payment": {
-      "cardLabel": "Card - Visa **** 4242",
-      "cardHelper": "Instant approval",
-      "ewalletLabel": "E-Wallet - GoPay",
-      "ewalletHelper": "Balance required",
-      "bankLabel": "Bank transfer - BCA",
-      "bankHelper": "May take 1-3 min"
-    },
-    "report": {
-      "brokenConnector": "Broken connector",
-      "occupied": "Occupied but shown available",
-      "paymentProblem": "Payment problem",
-      "stationOffline": "Station offline",
-      "other": "Other"
+      "simulatedLabel": "Simulated payment",
+      "simulatedHelper": "No payment is taken — this session is a demonstration."
     }
+  },
+  "reserveDialog": {
+    "title": "Reserve a slot",
+    "notGuaranteed": "This books your plan, not the port. Another driver may still be plugged in when you arrive.",
+    "connector": "Connector",
+    "startTime": "Starts",
+    "duration": "Duration",
+    "vehicle": "Car",
+    "checking": "Checking availability…",
+    "available": "{{available}} of {{ports}} slots free for this window.",
+    "full": "No slots free for this window. Try another time.",
+    "reserve": "Reserve",
+    "reserving": "Reserving…",
+    "cancel": "Cancel",
+    "errors": {
+      "start-invalid": "Pick a start time.",
+      "start-in-past": "That start time has already passed.",
+      "start-too-far": "You can book up to 7 days ahead.",
+      "duration-too-short": "A reservation must be at least 15 minutes.",
+      "duration-too-long": "A reservation can be at most 4 hours."
+    },
+    "confirmed": "Reserved. You can see it on your profile.",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "failed": "We couldn't make this reservation. Try again."
+  },
+  "checkInDialog": {
+    "title": "How was it?",
+    "intro": "Your report helps the next driver. You can only send it from the station.",
+    "outcome": {
+      "working": "It worked fine",
+      "occupied": "All ports were busy",
+      "broken": "The charger is broken",
+      "inaccessible": "I couldn't get to it"
+    },
+    "connector": "Connector (optional)",
+    "anyConnector": "Not specific",
+    "note": "Anything else? (optional)",
+    "locationRequired": "We couldn't get your location. Allow it for this site, then try again.",
+    "submit": "Send report",
+    "submitting": "Sending…",
+    "cancel": "Cancel",
+    "thanks": "Thanks — that helps the next driver.",
+    "locating": "Checking that you're at the station…",
+    "tooFar": "You seem to be {{distance}} from this station. Reports only count from the station itself.",
+    "retryLocation": "Check again",
+    "question": "What did you find?",
+    "failed": "We couldn't send your report. Try again."
   }
 }

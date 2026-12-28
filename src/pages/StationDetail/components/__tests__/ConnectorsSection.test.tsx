@@ -1,150 +1,49 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { makeCar, makeStation } from '../../__tests__/fixtures';
 import ConnectorsSection from '../ConnectorsSection';
-import type { Station } from '../../../types';
-import { useStationAvailability } from '../../hooks/useStationAvailability';
-
-// Mock dependencies
-vi.mock('../ConnectorRow', () => ({
-    default: ({ c }: { c: { type: string; availablePorts: number } }) => (
-        <div data-testid={`connector-${c.type}`}>
-            {c.type}:{c.availablePorts}
-        </div>
-    ),
-}));
-
-vi.mock('../SectionCard', () => ({
-    default: ({ title, subtitle, right, children }: any) => (
-        <div>
-            <h2>{title}</h2>
-            <p>{subtitle}</p>
-            <div data-testid="section-right">{right}</div>
-            {children}
-        </div>
-    ),
-}));
-
-// The live-availability polling hook is exercised in its own test; here we control
-// its return value so the section's overlay/fallback logic is what's under test.
-vi.mock('../../hooks/useStationAvailability', () => ({
-    useStationAvailability: vi.fn(),
-}));
-
-const mockedHook = vi.mocked(useStationAvailability);
-
-const hookState = (overrides = {}) => ({
-    connectors: null,
-    status: null,
-    lastUpdatedISO: null,
-    updatedAt: null,
-    live: false,
-    ...overrides,
-});
-
-beforeEach(() => {
-    mockedHook.mockReturnValue(hookState() as any);
-});
 
 describe('ConnectorsSection', () => {
-    const mockStation: Station = {
-        id: '1',
-        name: 'Test Station',
-        lat: 51.5074,
-        lng: -0.1278,
-        address: '123 Test Street',
-        connectors: [
-            { type: 'CCS2', powerKW: 50, ports: 4, availablePorts: 2 },
-            { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
-        ],
-        status: 'AVAILABLE',
-        lastUpdatedISO: '2024-01-01T00:00:00Z',
-        photos: [],
-        pricing: {
-            currency: 'GBP',
-            perKwh: 0.35,
-        },
-        amenities: [],
-    };
-
-    it('should render without crashing', () => {
-        render(<ConnectorsSection loading={false} station={mockStation} />);
-        expect(screen.getByText('Connectors')).toBeInTheDocument();
+    it('lists every connector with its power and free ports', () => {
+        render(<ConnectorsSection station={makeStation()} live={false} cars={[]} />);
+        expect(screen.getByRole('heading', { name: 'Connectors' })).toBeInTheDocument();
+        expect(screen.getByText('CCS2')).toBeInTheDocument();
+        expect(screen.getByText('100 kW')).toBeInTheDocument();
+        expect(screen.getByText('2 of 4 free')).toBeInTheDocument();
+        expect(screen.getByText('5 of 6 free')).toBeInTheDocument();
     });
 
-    it('should render the title and subtitle', () => {
-        render(<ConnectorsSection loading={false} station={mockStation} />);
-        expect(screen.getByText('Connectors')).toBeInTheDocument();
-        expect(screen.getByText(/Compatibility.*availability per connector type/)).toBeInTheDocument();
+    it('marks the ones that fit the driver', () => {
+        render(<ConnectorsSection station={makeStation()} live={false} cars={[makeCar()]} />);
+        expect(screen.getAllByText('Fits your car')).toHaveLength(1);
     });
 
-    it('should render connectors when not loading and station is provided', () => {
-        render(<ConnectorsSection loading={false} station={mockStation} />);
-        expect(screen.getByTestId('connector-CCS2')).toBeInTheDocument();
-        expect(screen.getByTestId('connector-Type2')).toBeInTheDocument();
-    });
-
-    it('should render skeletons when loading', () => {
-        render(<ConnectorsSection loading={true} station={null} />);
-        expect(screen.getByText('Connectors')).toBeInTheDocument();
-        // Skeletons are rendered in the component, just verify the section exists
-        expect(screen.getByText('Connectors')).toBeInTheDocument();
-    });
-
-    it('should render skeletons when station is null', () => {
-        render(<ConnectorsSection loading={false} station={null} />);
-        expect(screen.getByText('Connectors')).toBeInTheDocument();
-    });
-
-    it('should render all connectors from the station', () => {
-        const stationWithManyConnectors: Station = {
-            ...mockStation,
-            connectors: [
-                { type: 'CCS2', powerKW: 50, ports: 2, availablePorts: 1 },
-                { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 2 },
-                { type: 'CHAdeMO', powerKW: 50, ports: 1, availablePorts: 0 },
-            ],
-        };
-        render(<ConnectorsSection loading={false} station={stationWithManyConnectors} />);
-        expect(screen.getByTestId('connector-CCS2')).toBeInTheDocument();
-        expect(screen.getByTestId('connector-Type2')).toBeInTheDocument();
-        expect(screen.getByTestId('connector-CHAdeMO')).toBeInTheDocument();
-    });
-
-    it('should render empty connector list when station has no connectors', () => {
-        const stationWithNoConnectors: Station = {
-            ...mockStation,
-            connectors: [],
-        };
-        render(<ConnectorsSection loading={false} station={stationWithNoConnectors} />);
-        expect(screen.getByText('Connectors')).toBeInTheDocument();
-    });
-
-    it('falls back to the station connectors before the first live poll', () => {
-        render(<ConnectorsSection loading={false} station={mockStation} />);
-        // station's baseline availablePorts (CCS2:2) is shown.
-        expect(screen.getByTestId('connector-CCS2')).toHaveTextContent('CCS2:2');
-        expect(screen.queryByText('Live')).not.toBeInTheDocument();
-    });
-
-    it('overlays live availability and shows the Live indicator once polling succeeds', () => {
-        mockedHook.mockReturnValue(
-            hookState({
-                live: true,
-                connectors: [
-                    { type: 'CCS2', powerKW: 50, ports: 4, availablePorts: 0 },
-                    { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
-                ],
-            }) as any
+    it('says when the numbers are live', () => {
+        const { rerender } = render(
+            <ConnectorsSection station={makeStation()} live={false} cars={[]} />
         );
-        render(<ConnectorsSection loading={false} station={mockStation} />);
-        // Live availablePorts (CCS2:0) overrides the station baseline (CCS2:2).
-        expect(screen.getByTestId('connector-CCS2')).toHaveTextContent('CCS2:0');
+        expect(screen.queryByText('Live')).not.toBeInTheDocument();
+        rerender(<ConnectorsSection station={makeStation()} live cars={[]} />);
         expect(screen.getByText('Live')).toBeInTheDocument();
     });
 
-    it('does not show the Live indicator while loading', () => {
-        mockedHook.mockReturnValue(hookState({ live: true }) as any);
-        render(<ConnectorsSection loading={true} station={null} />);
+    // The port counter keeps its last value when a station goes down, so an offline
+    // one still promised free ports.
+    it('promises no free ports at a station that is offline', () => {
+        render(
+            <ConnectorsSection station={makeStation({ status: 'OFFLINE' })} live cars={[]} />
+        );
+        expect(screen.queryByText(/free/)).not.toBeInTheDocument();
         expect(screen.queryByText('Live')).not.toBeInTheDocument();
+    });
+
+    it('says so when nothing is known about the connectors', () => {
+        render(<ConnectorsSection station={makeStation({ connectors: [] })} live cars={[]} />);
+        expect(screen.getByText('No connector information yet.')).toBeInTheDocument();
+    });
+
+    it('holds its place while the station loads', () => {
+        const { container } = render(<ConnectorsSection station={null} live={false} cars={[]} />);
+        expect(container.querySelectorAll('.MuiSkeleton-root').length).toBeGreaterThan(0);
     });
 });

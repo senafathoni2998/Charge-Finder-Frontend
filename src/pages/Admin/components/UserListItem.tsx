@@ -1,93 +1,82 @@
-import type { MouseEvent } from "react";
-import { Box, Button, Chip, Divider, IconButton, Stack, Typography } from "@mui/material";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { Box, Stack, Typography } from "@mui/material";
+import BlockIcon from "@mui/icons-material/Block";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useTranslation } from "react-i18next";
-import type { AdminUser } from "../types";
+import { RowMenu, Tag } from "../../../components";
 import { UI } from "../../../theme/theme";
-import { roleChipStyles, userActionLabel, userStatusChipStyles } from "../utils";
+import type { AdminUser } from "../types";
 
-type UserListItemProps = {
-  user: AdminUser;
-  isUpdating: boolean;
-  onStatusAction: (user: AdminUser) => void;
-  onOpenMenu: (event: MouseEvent<HTMLElement>, user: AdminUser) => void;
-};
+export type UserAction = "suspend" | "activate" | "delete";
 
-// Renders a single user row with actions and status badges.
+/** One account in the admin list. Only what is out of the ordinary gets a label. */
 export default function UserListItem({
   user,
-  isUpdating,
-  onStatusAction,
-  onOpenMenu,
-}: UserListItemProps) {
+  isYou,
+  onAction,
+}: {
+  user: AdminUser;
+  /** Your own account has no actions: deleting it would lock you out. */
+  isYou: boolean;
+  onAction: (action: UserAction) => void;
+}) {
   const { t } = useTranslation("admin");
+  const isSuspended = user.status === "suspended";
 
   return (
-    <Box>
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        spacing={1.5}
-        alignItems={{ md: "center" }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, color: UI.text, fontSize: 15 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Stack
+          direction="row"
+          useFlexGap
+          spacing={1}
+          sx={{ alignItems: "center", flexWrap: "wrap" }}
+        >
+          <Typography
+            component="h3"
+            sx={{ fontWeight: 800, color: UI.text, overflowWrap: "anywhere" }}
+          >
             {user.name}
           </Typography>
-          <Typography sx={{ color: UI.text2, fontSize: 13 }}>
-            {user.email}
-          </Typography>
-          <Typography sx={{ color: UI.text3, fontSize: 12 }}>
-            {t("userItem.lastActive", { value: user.lastActive })}
-          </Typography>
-        </Box>
-        <Box sx={{ flex: 1 }} />
-        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-          <Chip
-            label={user.role}
-            size="small"
-            sx={{
-              borderRadius: 999,
-              fontWeight: 700,
-              textTransform: "capitalize",
-              ...roleChipStyles(user.role),
-            }}
-          />
-          <Chip
-            label={user.status}
-            size="small"
-            sx={{
-              borderRadius: 999,
-              fontWeight: 700,
-              textTransform: "capitalize",
-              ...userStatusChipStyles(user.status),
-            }}
-          />
-          {user.status !== "active" ? (
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={() => onStatusAction(user)}
-              disabled={isUpdating}
-              sx={{
-                textTransform: "none",
-                borderRadius: 3,
-                borderColor: UI.border2,
-                color: UI.text,
-              }}
-            >
-              {userActionLabel(t, user.status)}
-            </Button>
+          {isYou ? <Tag label={t("userItem.you")} /> : null}
+          {user.role === "admin" ? (
+            <Tag tone="brand" label={t("userItem.admin")} />
           ) : null}
-          <IconButton
-            onClick={(event) => onOpenMenu(event, user)}
-            sx={{ borderRadius: 2.5, border: `1px solid ${UI.border2}` }}
-            aria-label={t("userItem.actionsAria")}
-          >
-            <MoreVertIcon fontSize="small" />
-          </IconButton>
+          {isSuspended ? (
+            <Tag tone="bad" label={t("userItem.suspended")} />
+          ) : null}
         </Stack>
-      </Stack>
-      <Divider sx={{ my: 2, borderColor: UI.border2 }} />
-    </Box>
+        <Typography
+          variant="body2"
+          sx={{ color: UI.text2, overflowWrap: "anywhere" }}
+        >
+          {user.email}
+        </Typography>
+      </Box>
+      {isYou ? null : (
+        <RowMenu
+          label={t("actionsFor", { name: user.name })}
+          actions={[
+            isSuspended
+              ? {
+                  label: t("activate.action"),
+                  icon: <CheckCircleOutlineIcon fontSize="small" />,
+                  onClick: () => onAction("activate"),
+                }
+              : {
+                  label: t("suspend.action"),
+                  icon: <BlockIcon fontSize="small" />,
+                  onClick: () => onAction("suspend"),
+                },
+            {
+              label: t("delete.action"),
+              icon: <DeleteOutlineIcon fontSize="small" />,
+              danger: true,
+              onClick: () => onAction("delete"),
+            },
+          ]}
+        />
+      )}
+    </Stack>
   );
 }

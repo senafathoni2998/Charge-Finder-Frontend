@@ -1,34 +1,29 @@
-import type { TFunction } from "i18next";
 import { updateStation } from "../../api/adminStations";
-import { buildStationPayload } from "../AddStation/stationFormUtils";
-import type { StationRequestResult } from "../AddStation/addStationRoute";
-import type { StationImageSelection } from "../AddStation/components/StationFormCard";
+import { fetchStationAvailability } from "../../api/stations";
 import type { StationFormValues } from "../../forms/schemas";
 import type { Station } from "../../models/model";
+import type { StationPhotoChange } from "../AddStation/components/StationPhoto";
+import { buildStationChanges, withFreePorts } from "./utils";
 
-type StationPayload = Omit<Station, "id"> & { id?: string };
-
-/**
- * Updates a station from typed react-hook-form values, applying any feature-image
- * change (new upload or removal). Validation is the form's job
- * (zodResolver(stationFormSchema)); navigation is the caller's.
- */
-export async function updateStationRequest(
-  stationId: string,
+/** Saves what the form changed. It has checked the values already. */
+export const updateStationRequest = async (
+  station: Station,
   values: StationFormValues,
-  image: StationImageSelection,
-  t: TFunction
-): Promise<StationRequestResult> {
-  if (!stationId) {
-    return { ok: false, error: t("errors.missingId") };
+  photo: StationPhotoChange,
+): Promise<{ ok: boolean; error?: string }> => {
+  let changes = buildStationChanges(station, values);
+  if (changes.connectors) {
+    // They are stored in one piece, and people may have plugged in or left since the
+    // form was opened. A count that is wrong now stays wrong.
+    const now = await fetchStationAvailability(station.id);
+    if (!now.availability) return { ok: false, error: now.error };
+    changes = buildStationChanges(
+      station,
+      withFreePorts(station, values, now.availability.connectors),
+    );
   }
-  const payload = buildStationPayload(values);
-  const result = await updateStation(stationId, payload as StationPayload, {
-    image: image.file,
-    removeFeaturedImage: image.remove,
+  return updateStation(station.id, changes, {
+    image: photo.file,
+    removeFeaturedImage: photo.remove,
   });
-  if (!result.ok) {
-    return { ok: false, error: result.error || t("errors.updateFailed") };
-  }
-  return { ok: true };
-}
+};

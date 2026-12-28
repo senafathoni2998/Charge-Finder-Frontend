@@ -4,6 +4,7 @@
 // shape the response.
 
 import i18n from "../i18n";
+import { serverMessage, thrownMessage } from "./messages";
 
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }
@@ -19,44 +20,56 @@ export type ApiRequestOptions = {
   body?: unknown;
   /** Caller's AbortSignal (e.g. from a component effect cleanup). */
   signal?: AbortSignal;
-  /** Per-request timeout. Set to 0 to disable. Defaults to 15s. */
+  /** Per-request timeout. Set to 0 to disable. Defaults to 15s, and 60s for a photo. */
   timeoutMs?: number;
   headers?: Record<string, string>;
   credentials?: RequestCredentials;
-  /** When true, `path` is treated as a full URL; no base URL or credentials are applied. */
-  absolute?: boolean;
+  /** "no-store" asks the server itself, not the browser's copy. */
+  cache?: "no-store";
   /** Error message used when neither the response nor the thrown error has its own. */
   fallbackError?: string;
 };
 
-const DEFAULT_TIMEOUT_MS = 15000;
+const DEFAULT_TIMEOUT_MS = 15_000;
+// Half a megabyte takes a while on a slow connection.
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+let onRefused: (() => void) | undefined;
+
+/**
+ * What to do when the server does not accept who is asking (401 or 403). The request
+ * itself still ends in an error.
+ */
+export const whenRefused = (listener: typeof onRefused) => {
+  onRefused = listener;
+};
 
 export async function apiRequest<T = unknown>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<ApiResult<T>> {
+  // FormData bodies must be passed through untouched so the browser can attach the
+  // multipart boundary; only non-FormData bodies are JSON-encoded.
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
   const {
     method = "GET",
     body,
     signal,
-    timeoutMs = DEFAULT_TIMEOUT_MS,
+    timeoutMs = isFormData ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS,
     headers,
     credentials = "include",
-    absolute = false,
+    cache,
     fallbackError = i18n.t("client.requestFailed", { ns: "api" }),
   } = options;
 
-  let url = path;
-  if (!absolute) {
-    const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-    if (!baseUrl) {
-      return {
-        ok: false,
-        status: 0,
-        error: i18n.t("client.backendNotConfigured", { ns: "api" }),
-      };
-    }
-    url = `${baseUrl}${path}`;
+  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
+  if (!baseUrl) {
+    return {
+      ok: false,
+      status: 0,
+      error: i18n.t("client.backendNotConfigured", { ns: "api" }),
+    };
   }
 
   // Combine the caller's signal with an internal timeout into one abort signal so
@@ -77,13 +90,9 @@ export async function apiRequest<T = unknown>(
       : null;
 
   const hasBody = body !== undefined && body !== null;
-  // FormData bodies must be passed through untouched so the browser can attach the
-  // multipart boundary; only non-FormData bodies are JSON-encoded.
-  const isFormData =
-    typeof FormData !== "undefined" && body instanceof FormData;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${baseUrl}${path}`, {
       method,
       ...(hasBody
         ? { body: isFormData ? (body as FormData) : JSON.stringify(body) }
@@ -94,19 +103,22 @@ export async function apiRequest<T = unknown>(
           : {}),
         ...headers,
       },
-      ...(absolute ? {} : { credentials }),
+      credentials,
+      ...(cache ? { cache } : {}),
       signal: controller.signal,
     });
 
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      const message =
-        data && typeof data === "object" &&
-        typeof (data as { message?: unknown }).message === "string"
-          ? (data as { message: string }).message
-          : fallbackError;
-      return { ok: false, status: response.status, error: message };
+      if (response.status === 401 || response.status === 403) {
+        onRefused?.();
+      }
+      return {
+        ok: false,
+        status: response.status,
+        error: serverMessage(data, fallbackError),
+      };
     }
 
     return { ok: true, status: response.status, data: data as T };
@@ -130,7 +142,7 @@ export async function apiRequest<T = unknown>(
     return {
       ok: false,
       status: 0,
-      error: err instanceof Error ? err.message : fallbackError,
+      error: thrownMessage(err, fallbackError),
     };
   } finally {
     if (timeoutId) clearTimeout(timeoutId);

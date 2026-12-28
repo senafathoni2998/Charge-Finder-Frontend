@@ -1,8 +1,7 @@
 {
-  "title": "Something went wrong",
-  "defaultMessage": "We hit an unexpected error while loading this page. Please try again.",
-  "status": "Status: {{status}}",
-  "path": "Path: {{path}}",
-  "goHome": "Go to home",
-  "goBack": "Go back"
+  "title": "This page didn't load",
+  "description": "Check your connection, then try again.",
+  "detail": "Details: {{detail}}",
+  "retry": "Try again",
+  "backToMap": "Back to map"
 }

@@ -1,3 +1,4 @@
+import { apiRequest } from "../../api/client";
 import i18n from "../../i18n";
 
 type VehicleRequestResult = {
@@ -21,11 +22,6 @@ export const deleteVehicleRequest = async ({
   vehicleId,
   userId,
 }: DeleteVehicleParams): Promise<VehicleRequestResult> => {
-  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-  if (!baseUrl) {
-    return { ok: false, error: i18n.t("client.backendNotConfigured", { ns: "api" }) };
-  }
-
   if (!vehicleId) {
     return { ok: false, error: i18n.t("vehicles.missing", { ns: "api" }) };
   }
@@ -35,27 +31,12 @@ export const deleteVehicleRequest = async ({
     payload.userId = userId.trim();
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/vehicles/delete-vehicle`, {
-      method: "DELETE",
-      body: JSON.stringify(payload),
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
-    const responseData = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: responseData.message || i18n.t("cars.deleteFailed", { ns: "api" }),
-      };
-    }
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : i18n.t("cars.deleteFailed", { ns: "api" }),
-    };
-  }
+  const result = await apiRequest("/vehicles/delete-vehicle", {
+    method: "DELETE",
+    body: payload,
+    fallbackError: i18n.t("cars.deleteFailed", { ns: "api" }),
+  });
+  return result.ok ? { ok: true } : { ok: false, error: result.error };
 };
 
 // Sends a request to mark a vehicle active.
@@ -64,11 +45,6 @@ export const setActiveVehicleRequest = async ({
   userId,
   active = true,
 }: SetActiveVehicleParams): Promise<VehicleRequestResult> => {
-  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-  if (!baseUrl) {
-    return { ok: false, error: i18n.t("client.backendNotConfigured", { ns: "api" }) };
-  }
-
   if (!vehicleId) {
     return { ok: false, error: i18n.t("vehicles.missing", { ns: "api" }) };
   }
@@ -81,26 +57,10 @@ export const setActiveVehicleRequest = async ({
     payload.userId = userId.trim();
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/vehicles/set-active-vehicle`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
-    const responseData = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: responseData.message || i18n.t("cars.setActiveFailed", { ns: "api" }),
-      };
-    }
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error:
-        err instanceof Error ? err.message : i18n.t("cars.setActiveFailed", { ns: "api" }),
-    };
-  }
+  const result = await apiRequest("/vehicles/set-active-vehicle", {
+    method: "PATCH",
+    body: payload,
+    fallbackError: i18n.t("cars.setActiveFailed", { ns: "api" }),
+  });
+  return result.ok ? { ok: true } : { ok: false, error: result.error };
 };

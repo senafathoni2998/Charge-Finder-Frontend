@@ -1,26 +1,20 @@
-import { useMemo, useState } from "react";
-import { Box, CssBaseline } from "@mui/material";
-import { useNavigate, useSearchParams } from "react-router";
-import { UI } from "../../theme/theme";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { AuthPage } from "../../components";
 import type { SignupFormValues } from "../../forms/schemas";
 import { signupRequest } from "./signupRoute";
-import { safeNextPath } from "./signupUtils";
-import SignupAppBar from "./components/SignupAppBar";
-import SignupBackground from "./components/SignupBackground";
 import SignupFormCard from "./components/SignupFormCard";
 
 // Signup page container. The form state lives in SignupFormCard (react-hook-form);
-// this page owns the submit side-effects (API call) and navigation.
+// this page owns the submit side-effects (API call). Once somebody has an account they
+// are signed in, and RedirectIfAuth takes them on.
 export default function ChargeFinderSignupPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const { search, state } = useLocation();
+  const { t } = useTranslation("signup");
 
   const [serverError, setServerError] = useState<string | null>(null);
-
-  const nextPath = useMemo(
-    () => safeNextPath(searchParams.get("next")),
-    [searchParams]
-  );
 
   // Validated by zodResolver(signupFormSchema) before this runs.
   const handleSignup = async (
@@ -36,51 +30,22 @@ export default function ChargeFinderSignupPage() {
       remember: opts.remember,
       image: opts.image,
     });
-    if (result.ok) {
-      navigate(nextPath);
-    } else {
-      setServerError(result.error);
-    }
+    if (!result.ok) setServerError(result.error);
   };
 
+  // Takes the place of this page, so that Back leads to where somebody came from.
   const handleNavigateToLogin = () => {
-    navigate(`/login?next=${encodeURIComponent(nextPath)}`);
+    navigate(`/login${search}`, { replace: true, state });
   };
 
   return (
-    <Box sx={{ minHeight: "100dvh", backgroundColor: UI.bg }}>
-      <CssBaseline />
-
-      <SignupAppBar />
-
-      <Box
-        sx={{
-          height: { xs: "auto", md: "calc(100dvh - 65px)" },
-          position: "relative",
-          px: { xs: 2, md: 3 },
-          py: { xs: 2.5, md: 4 },
-        }}
-      >
-        <SignupBackground />
-
-        <Box
-          sx={{
-            display: "grid",
-            gap: 2,
-            gridTemplateColumns: "1fr",
-            alignItems: "start",
-            maxWidth: 520,
-            mx: "auto",
-          }}
-        >
-          <SignupFormCard
-            serverError={serverError}
-            onDismissError={() => setServerError(null)}
-            onSubmit={handleSignup}
-            onNavigateToLogin={handleNavigateToLogin}
-          />
-        </Box>
-      </Box>
-    </Box>
+    <AuthPage title={t("submit")}>
+      <SignupFormCard
+        serverError={serverError}
+        onDismissError={() => setServerError(null)}
+        onSubmit={handleSignup}
+        onNavigateToLogin={handleNavigateToLogin}
+      />
+    </AuthPage>
   );
 }

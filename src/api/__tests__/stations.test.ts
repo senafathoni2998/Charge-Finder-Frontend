@@ -27,6 +27,30 @@ describe('stations API', () => {
       expect(fetch).toHaveBeenCalledWith(`${baseUrl}/stations`, expect.objectContaining({ method: 'GET' }));
     });
 
+    // The service worker answers with a list from before when the server cannot be reached.
+    it('passes on how old the list is', async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ stations: [], savedAt: 1_700_000_000_000 }),
+      });
+      expect(await fetchStations()).toMatchObject({ ok: true, savedAt: 1_700_000_000_000 });
+    });
+
+    // Right after a change, the browser's copy still has the old name.
+    it('skips the copy the browser keeps when it has to be up to date', async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ stations: [] }),
+      });
+      await fetchStations({ fresh: true });
+      expect(fetch).toHaveBeenLastCalledWith(
+        `${baseUrl}/stations`,
+        expect.objectContaining({ cache: 'no-store' })
+      );
+      await fetchStations();
+      expect((fetch as any).mock.lastCall[1]).not.toHaveProperty('cache');
+    });
+
     it('should fetch stations with params', async () => {
       const params = { lat: 10, lng: 20, radiusKm: 5 };
       const mockStations = [{ id: '1', name: 'Station 1' }];
@@ -42,9 +66,29 @@ describe('stations API', () => {
         expect.objectContaining({ method: 'GET' })
       );
     });
+
+    it('can ask for the nearest ones with a plug that fits', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ stations: [] }) });
+      const asked = async (connectorTypes: string) => {
+        await fetchStations({ lat: 10, lng: 20, connectorTypes });
+        return new URL((fetch as any).mock.lastCall[0]).searchParams;
+      };
+      expect((await asked('CCS2,Type2')).get('connectorTypes')).toBe('CCS2,Type2');
+      expect((await asked('')).has('connectorTypes')).toBe(false);
+    });
   });
 
   describe('fetchStationById', () => {
+    // Browsers may show an old version for five minutes. Whoever edits a station then
+    // would put back what somebody else has just changed.
+    it('can ask for the latest version', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ station: { id: '1' } }) });
+      await fetchStationById('1', { fresh: true });
+      expect((fetch as any).mock.lastCall[1]).toMatchObject({ cache: 'no-store' });
+      await fetchStationById('1');
+      expect((fetch as any).mock.lastCall[1]).not.toHaveProperty('cache');
+    });
+
     const stationId = '123';
 
     it('should return error if stationId is missing', async () => {
@@ -73,6 +117,21 @@ describe('stations API', () => {
         const result = await fetchStationById(stationId);
         expect(result).toEqual({ ok: false, station: null, error: "Station not found." });
       });
+
+    it('tells a missing station from a failure worth retrying', async () => {
+      const reply = (status: number) =>
+        (global.fetch as any).mockResolvedValue({
+          ok: false,
+          status,
+          json: async () => ({ message: 'x' }),
+        });
+      reply(404);
+      expect((await fetchStationById(stationId)).notFound).toBe(true);
+      reply(422);
+      expect((await fetchStationById(stationId)).notFound).toBe(true);
+      reply(500);
+      expect((await fetchStationById(stationId)).notFound).toBeUndefined();
+    });
   });
 
   describe('fetchStationAvailability', () => {

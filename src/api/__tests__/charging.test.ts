@@ -51,6 +51,21 @@ describe('charging API', () => {
       expect(JSON.parse(init.body)).toMatchObject({ notifyAtPercent: 80 });
     });
 
+    it('passes the battery level on, also when it is 0', async () => {
+      (fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ ticket: { id: 't1' } }),
+      });
+      const sent = (call: number) =>
+        JSON.parse((fetch as any).mock.calls[call][1].body);
+
+      await startChargingSession({ ...validParams, batteryPercent: 0 });
+      expect(sent(0)).toMatchObject({ batteryPercent: 0 });
+
+      await startChargingSession({ ...validParams, batteryPercent: null });
+      expect(sent(1)).not.toHaveProperty('batteryPercent');
+    });
+
     it('omits notifyAtPercent when null or out of range', async () => {
       (global.fetch as any).mockResolvedValue({
         ok: true,
@@ -109,20 +124,6 @@ describe('charging API', () => {
 
       const result = await completeChargingSession({ stationId });
       expect(result).toEqual({ ok: true, ticket: mockTicket });
-    });
-
-    it('should handle cancel inside complete', async () => {
-        const mockTicket = { id: 'ticket-1', status: 'cancelled' };
-        (global.fetch as any).mockResolvedValue({
-            ok: true,
-            json: async () => ({ cancelledTicket: mockTicket }),
-        });
-
-        const result = await completeChargingSession({ stationId, cancel: true });
-        expect(result).toEqual({ ok: true, ticket: mockTicket });
-        expect(fetch).toHaveBeenCalledWith(`${baseUrl}/stations/complete-charging`, expect.objectContaining({
-             body: JSON.stringify({ stationId, cancel: true }),
-        }));
     });
   });
 

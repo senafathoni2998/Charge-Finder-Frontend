@@ -9,12 +9,12 @@ import {
   Typography,
 } from "@mui/material";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import { useNavigate, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
-import { StarRating } from "../../../components";
+import { formatRating } from "../../../utils/rating";
+import { ConfirmDialog, SectionCard, StarRating } from "../../../components";
+import { useDetour } from "../../../hooks/useDetour";
 import type { StationReview } from "../../../models/model";
-import SectionCard from "./SectionCard";
 import ReviewForm from "./ReviewForm";
 import ReviewItem from "./ReviewItem";
 import { useStationReviews } from "../hooks/useStationReviews";
@@ -41,10 +41,10 @@ export default function ReviewsSection({
   onReviewsChanged,
 }: ReviewsSectionProps) {
   const { t } = useTranslation("stationDetail");
-  const navigate = useNavigate();
-  const location = useLocation();
+  const detour = useDetour();
   const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  // What is being deleted, once the person has asked for it.
+  const [deleting, setDeleting] = useState<StationReview | null>(null);
 
   const {
     reviews,
@@ -75,23 +75,11 @@ export default function ReviewsSection({
     if (!res.ok) setFormError(res.error ?? t("reviews.submitFailed"));
   };
 
-  const handleDeleteOwn = async () => {
-    setFormError(null);
-    const res = await remove();
-    if (!res.ok) setFormError(res.error ?? t("reviews.deleteFailed"));
-  };
-
-  const handleModerate = async (review: StationReview) => {
-    setActionError(null);
-    const res = await moderateRemove(review.id);
-    if (!res.ok) setActionError(res.error ?? t("reviews.deleteFailed"));
-  };
-
-  const handleLoginRedirect = () => {
-    const next = encodeURIComponent(
-      `${location.pathname}${location.search}${location.hash}`
-    );
-    navigate(`/login?next=${next}`);
+  const handleDelete = async (review: StationReview) => {
+    const res = await (review.id === myReview?.id
+      ? remove()
+      : moderateRemove(review.id));
+    return res.ok ? null : (res.error ?? t("reviews.deleteFailed"));
   };
 
   return (
@@ -116,11 +104,11 @@ export default function ReviewsSection({
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={2}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
             >
-              <Stack alignItems="center" sx={{ minWidth: 96 }}>
+              <Stack sx={{ alignItems: "center", minWidth: 96 }}>
                 <Typography sx={{ fontWeight: 950, fontSize: 40, color: UI.text, lineHeight: 1 }}>
-                  {average.toFixed(1)}
+                  {formatRating(average)}
                 </Typography>
                 <StarRating value={average} size="small" />
                 <Typography variant="caption" sx={{ color: UI.text3, mt: 0.5 }}>
@@ -132,12 +120,11 @@ export default function ReviewsSection({
                   const count = summary?.distribution?.[String(star)] ?? 0;
                   const percent = total > 0 ? (count / total) * 100 : 0;
                   return (
-                    <Stack key={star} direction="row" spacing={1} alignItems="center">
+                    <Stack key={star} direction="row" spacing={1} sx={{ alignItems: "center" }}>
                       <Stack
                         direction="row"
                         spacing={0.25}
-                        alignItems="center"
-                        sx={{ width: 28 }}
+                        sx={{ alignItems: "center", width: 28 }}
                       >
                         <Typography variant="caption" sx={{ color: UI.text2, fontWeight: 700 }}>
                           {star}
@@ -188,7 +175,7 @@ export default function ReviewsSection({
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1}
-              alignItems={{ sm: "center" }}
+              sx={{ alignItems: { sm: "center" } }}
             >
               <Typography variant="body2" sx={{ color: UI.text2, flex: 1 }}>
                 {t("reviews.loginPrompt")}
@@ -196,7 +183,7 @@ export default function ReviewsSection({
               <Button
                 variant="outlined"
                 size="small"
-                onClick={handleLoginRedirect}
+                onClick={() => detour("/login")}
                 sx={{ textTransform: "none", borderRadius: 3, borderColor: UI.border, color: UI.text }}
               >
                 {t("reviews.login")}
@@ -212,7 +199,7 @@ export default function ReviewsSection({
                 submitting={submitting}
                 error={formError}
                 onSubmit={handleSubmit}
-                onDelete={myReview ? handleDeleteOwn : undefined}
+                onDelete={myReview ? () => setDeleting(myReview) : undefined}
               />
               {!myReview ? (
                 <Typography variant="caption" sx={{ color: UI.text3 }}>
@@ -226,11 +213,6 @@ export default function ReviewsSection({
           {otherReviews.length > 0 ? (
             <>
               <Divider sx={{ borderColor: UI.border2 }} />
-              {actionError ? (
-                <Typography sx={{ color: "rgba(244,67,54,0.9)", fontSize: 13 }}>
-                  {actionError}
-                </Typography>
-              ) : null}
               <Stack spacing={1.25}>
                 {otherReviews.map((review) => (
                   <ReviewItem
@@ -240,7 +222,7 @@ export default function ReviewsSection({
                       !!currentUserId && review.user.id === currentUserId
                     }
                     canDelete={isAdmin}
-                    onDelete={handleModerate}
+                    onDelete={setDeleting}
                   />
                 ))}
               </Stack>
@@ -258,6 +240,14 @@ export default function ReviewsSection({
           ) : null}
         </Stack>
       )}
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t("reviews.deleteConfirmTitle")}
+        message={t("reviews.deleteConfirmMessage")}
+        confirmLabel={t("reviews.delete")}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => (deleting ? handleDelete(deleting) : null)}
+      />
     </SectionCard>
   );
 }

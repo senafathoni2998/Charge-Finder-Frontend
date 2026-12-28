@@ -1,5 +1,5 @@
 import { Avatar, Box, IconButton, Stack, Typography } from "@mui/material";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n";
 import { UI } from "../../../theme/theme";
@@ -54,7 +54,7 @@ export default function ReviewItem({
         backgroundColor: "rgba(10,10,16,0.02)",
       }}
     >
-      <Stack direction="row" spacing={1.25} alignItems="flex-start">
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
         <Avatar
           src={avatarUrl ?? undefined}
           sx={{ width: 36, height: 36, bgcolor: "rgba(124,92,255,0.18)", color: UI.text }}
@@ -62,7 +62,7 @@ export default function ReviewItem({
           {initialOf(review.user.name)}
         </Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
             <Typography sx={{ fontWeight: 800, color: UI.text }}>{name}</Typography>
             {isOwn ? (
               <Box

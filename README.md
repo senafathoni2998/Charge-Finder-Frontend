@@ -1,6 +1,6 @@
 # Charge Finder Frontend
 
-A React single-page application for finding EV charging stations on an interactive map, filtering by availability and connector, and driving live charging sessions in real time.
+A React single-page application for finding EV charging stations on an interactive map, planning a trip along them, reserving a slot, and following a charging session live. In English and Indonesian, installable, and still usable without a connection.
 
 ## About the project
 
@@ -18,28 +18,35 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 - Marker clustering via `supercluster` (cluster radius 64, max zoom 17); cluster bubbles are sized by point count and expand-on-click via `getClusterExpansionZoom`.
 - Viewport-driven station fetching — panning the map emits a debounced (400 ms) `onViewportChange(lat, lng, radiusKm)` that refetches nearby stations, with pan-distance thresholding to prevent refetch loops.
 - Station status color coding on markers and chips: available (cyan), busy (amber), offline (red), charging-here (green).
-- Auto-fit-to-bounds, focus-on-selected-station, floating legend, and a one-time map hint.
+- Auto-fit-to-bounds, focus-on-selected-station, and a legend.
+- "Battery almost empty": from how far the car still gets, the closest station with a free port and the closest that drivers report as working, by road (estimated). Works on the last saved stations without a connection.
 - MapTiler raster tiles (`streets-v2`, 512 px, zoom offset −1) when `VITE_MAPTILER_KEY` is set, with public OpenStreetMap tiles as a dev fallback; attribution always rendered.
 
 **Charging**
-- Station detail screen with start-charging, payment, report, and share dialogs.
+- Station screen with connectors, prices per charging speed, amenities, reviews, a trust score made of recent drivers' check-ins ("did it work?"), and what they found in the last 7 days.
+- Dialogs to buy a ticket (always with the price the server quotes), start charging, reserve a slot, check in, and share the station.
 - Live charging progress over a WebSocket (`/ws/charging-progress?stationId=…`) — handles `initial` / `started` / `progress` / `completed` / `cancelled` frames (camelCase and snake_case tolerant), driving progress %, battery %, and estimated completion in component state.
 - Auto-completes a session at ≥100% progress; REST actions for start / progress / complete (with cancel) / cancel.
-- MainPage polls the actively-charging station every 60 s while a session is running.
+- The cars, and the battery of the one that charges, are asked for again every 60 s while a session is running.
+
+**Trips**
+- Plan a trip between two places, found by name or put on the map: the quickest way along stations that fit the car's plugs and range, with the charging stops, the time, and the distance by road (estimated). Trips can be saved.
 
 **Accounts & profile**
 - Email/password login and signup with cookie-based sessions.
-- Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-password, and logout.
+- Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-password, reservations, charging history per month with its total and receipts, and logout.
 - Manage vehicles/cars: add and edit cars with connector types and power selection; an active car can be used to filter the map.
 
 **Admin**
 - Admin dashboard for station and user management plus stats, gated by both authentication and the `admin` role.
+- A list of stations with something that is probably wrong (reported broken, closed with people coming, odd prices or ports, not on the map), what harms drivers most first.
 - Add/edit stations (with a map location picker) and create users.
 
 **Cross-cutting**
 - Forms built on react-hook-form + zod with a single validation source of truth (`src/forms/schemas.ts`).
-- Internationalization (i18next) in English and Indonesian across 18 namespaces, with a browser language detector.
-- Responsive shell: a fixed filters sidebar on desktop that becomes a MUI `Drawer` on mobile.
+- Internationalization (i18next) in English and Indonesian across 20 namespaces, with a browser language detector.
+- Responsive shell: a fixed filters sidebar on desktop; a search bar above the map, with a sheet that slides up from below, on phones.
+- Installable, and usable without a connection (see [Offline and updates](#architecture)).
 - Vercel Analytics + Speed Insights, and imperative SEO/OG meta management.
 - One-time demo-station hint for first-time users.
 
@@ -47,15 +54,15 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 | Area | Libraries |
 |---|---|
-| Core | React 19.2, TypeScript 5.9, Vite 7.2 |
-| Routing | react-router 7.11 (data router: `createBrowserRouter` + `RouterProvider`) |
-| State | Redux Toolkit 2.11, react-redux 9.2 |
-| UI | MUI 7.3 (`@mui/material`, `@mui/icons-material`) + Emotion 11 |
-| Maps | leaflet 1.9.4, react-leaflet 5.0, supercluster 8.0 |
-| Forms | react-hook-form 7.80, zod 4.4, `@hookform/resolvers` 5.4 |
-| i18n | i18next 25.10, react-i18next 15.7, `i18next-browser-languagedetector` 8.2 |
-| Analytics | `@vercel/analytics` 1.6, `@vercel/speed-insights` 1.3 |
-| Tooling | Vitest 4, `@testing-library/react` 16, jsdom 27, ESLint 9 |
+| Core | React 19.3, TypeScript 6.0, Vite 8.4 |
+| Routing | react-router 8.5 (data router: `createBrowserRouter` + `RouterProvider`) |
+| State | Redux Toolkit 2.15, react-redux 9.3 |
+| UI | MUI 9.6 (`@mui/material`, `@mui/icons-material`) + Emotion 11 |
+| Maps | leaflet 1.9.4, react-leaflet 5.0, supercluster 9.1 |
+| Forms | react-hook-form 7.92, zod 4.6, `@hookform/resolvers` 7.0 |
+| i18n | i18next 27.2, react-i18next 18.0, `i18next-browser-languagedetector` 8.3 |
+| Analytics | `@vercel/analytics` 2.0, `@vercel/speed-insights` 2.1 |
+| Tooling | Vitest 5, `@testing-library/react` 16, jsdom 31, ESLint 10 |
 
 ## Architecture
 
@@ -63,7 +70,7 @@ The app is a client-rendered SPA. Data flows from routed pages into a thin typed
 
 ```
 index.html → main.tsx
-  └─ <Provider store>          Redux Toolkit store (app + auth slices)
+  └─ <Provider store>          Redux Toolkit store (auth slice)
        └─ <RouterProvider>     createBrowserRouter (3 route trees)
             ├─ RootLayout      app shell: glassmorphic AppBar, back/title/lang/admin/profile/filters,
             │    └─ <Outlet>   route-transition Backdrop, lazy-loaded pages
@@ -79,34 +86,36 @@ index.html → main.tsx
 
 **Request/data flow**
 - **Routing → pages:** `src/router/route.ts` defines three top-level trees. Every page is code-split via `lazy:` importers and shares an `errorElement` (`RouteError`). Guards (`RequireAuth`, `RequireAdmin`, `RedirectIfAuth`) read `state.auth` from Redux and are wired as pathless layout routes.
-- **Pages → API:** Most data access goes through `src/api/client.ts`'s `apiRequest<T>()`, which returns a discriminated `ApiResult<T>` (`{ ok:true, status, data } | { ok:false, status, error, aborted? }`), prepends `VITE_APP_BACKEND_URL`, sends `credentials: "include"`, applies a 15 s timeout merged with the caller's `AbortSignal`, and localizes errors via the `api` i18n namespace. Domain modules (`stations`, `charging`, `tickets`, `adminStations`, `users`, `vehicles`, `chargingHistory`, `geocode`) wrap it. A few legacy route/request modules still call `fetch` directly (login, signup, profile, cars) — notably `profileRequests.ts`, which uses `FormData` for avatar upload.
-- **Auth/session:** Cookie-based — every request carries the backend session cookie. A JWT is also stored in `localStorage` for client-side use only (there is no `Authorization`/`Bearer` header). The `auth` slice is hydrated from `localStorage` on startup; page-level storage modules handle persistence. `src/utils/session.ts` decodes the JWT `exp` to detect expiry.
+- **Pages → API:** Most data access goes through `src/api/client.ts`'s `apiRequest<T>()`, which returns a discriminated `ApiResult<T>` (`{ ok:true, status, data } | { ok:false, status, error, aborted? }`), prepends `VITE_APP_BACKEND_URL`, sends `credentials: "include"`, applies a timeout (15 s, or 60 s for a photo) merged with the caller's `AbortSignal`, and localizes errors via the `api` i18n namespace. Domain modules (`stations`, `charging`, `tickets`, `reservations`, `reviews`, `trips`, …) wrap it. It is the only place that calls `fetch`.
+- **Auth/session:** Cookie-based — every request carries the backend session cookie. A JWT is also stored in `localStorage` for client-side use only (there is no `Authorization`/`Bearer` header). The `auth` slice is hydrated from `localStorage` on startup; page-level storage modules handle persistence. `src/utils/session.ts` asks `GET /auth/session` whether the person is still signed in: when the app opens, after any 401 or 403, when the server closes the charging socket with 1008, and when another tab signs in or out. Whoever is not any more is signed out here and told why; without an answer nothing changes.
 - **Live charging:** `buildChargingSocketUrl(stationId)` derives `ws`/`wss` from `VITE_APP_BACKEND_URL` and opens `new WebSocket(...)` in `StationDetail`; live charging state lives in component state, not Redux.
-- **Theming:** No MUI `ThemeProvider`/`createTheme`. A hand-rolled design-token object `UI` (in `src/theme/theme.ts`, purple→cyan brand gradient) is applied through the `sx` prop. The app is effectively light-only.
+- **Offline and updates:** `public/sw.js` keeps the app's files, the map tiles that were looked at, and the last lists of stations. A new version is installed in the background and used from the next page load on. Pages that are open keep running the version they have and offer to reload; nothing is reloaded while somebody is filling in a form. `vite.config.ts` gives every build a `sw.js` of its own, which is how browsers notice.
+- **Theming:** `src/theme/muiTheme.ts` gives MUI's own controls the app's look, through the `ThemeProvider` in `src/main.tsx`. The design tokens in `src/theme/theme.ts` (`UI`, purple→cyan brand gradient) are applied through the `sx` prop. The app is light-only.
 
 ## Project Structure
 
 ```
 Charge_Finder_Frontend/
 ├─ index.html                # single #root mount, PWA manifest, SEO/OG meta
-├─ vite.config.ts            # Vite + inline Vitest config (jsdom), dev port 3000
-├─ vercel.json               # SPA rewrites (Vercel deploy)
+├─ vite.config.ts            # Vite + inline Vitest config (jsdom), dev port 3000, version of sw.js
+├─ vercel.json               # Vercel: rewrites, caching, security headers
+├─ public/                   # icons, manifest, offline page, sw.js (service worker)
 ├─ .env.example              # documents VITE_APP_BACKEND_URL, VITE_MAPTILER_KEY
 └─ src/
    ├─ main.tsx               # app bootstrap: Provider + RouterProvider, SEO/Analytics
    ├─ api/                   # typed HTTP layer — client.ts (apiRequest<T>) + domain modules
    ├─ app/                   # Redux store.ts + typed hooks.ts
    ├─ components/            # shared UI: SEO, LanguageSwitcher/Card, Map/ (MapCanvas, …)
-   ├─ features/              # Redux slices: app (UI) + auth
+   ├─ features/              # Redux slice: auth
    ├─ forms/                 # zod schemas.ts — single validation source of truth
-   ├─ hooks/                 # geolocation-hook.ts
-   ├─ i18n/                  # i18next setup + en/id locales (18 namespaces)
-   ├─ layout/               # RootLayout.tsx — the in-app shell
-   ├─ models/               # domain types (model.ts)
+   ├─ hooks/                 # shared by several pages: location, cars, connection, updates, …
+   ├─ i18n/                  # i18next setup + en/id locales (20 namespaces)
+   ├─ layout/                # RootLayout.tsx — the in-app shell
+   ├─ models/                # domain types (model.ts)
    ├─ pages/                 # one folder per screen (index.tsx + components/hooks/utils)
    ├─ router/                # route.ts (config) + guards.tsx
-   ├─ theme/                 # theme.ts — UI design tokens
-   └─ utils/                 # distance, map, session, time, validate
+   ├─ theme/                 # theme.ts (design tokens), muiTheme.ts (MUI's controls)
+   └─ utils/                 # distance, map, prices, session, time, …
 ```
 
 Each page folder follows a consistent convention: `index.tsx` (container), local `components/` and `hooks/` (each with colocated `__tests__/`), plus `constants.ts`, `utils.ts`, and `*Route.ts` / `*Storage.ts` helpers.
@@ -114,7 +123,7 @@ Each page folder follows a consistent convention: `index.tsx` (container), local
 ## Getting Started
 
 ### Prerequisites
-- Node.js 20 (matches CI)
+- Node.js 24 LTS (matches CI; 22.22.2+ also works)
 - npm
 - A running `Charge_Finder_Backend` instance for the API and WebSocket
 
@@ -162,11 +171,12 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 | Path | Screen | Auth |
 |---|---|---|
 | `/` | Map / home — Leaflet map, station list, filters | Public |
-| `/station/:id` | Station detail — live charging, payment, report, share | Public |
+| `/station/:id` | Station detail — live charging, tickets, reservations, check-ins, reviews, share | Public |
+| `/trip` | Trip planner and saved trips | `RequireAuth` |
 | `/profile` | Profile (uses react-router `loader`/`action`) | `RequireAuth` |
 | `/profile/cars/new` | Add car | `RequireAuth` |
 | `/profile/cars/:carId/edit` | Edit car | `RequireAuth` |
-| `/admin` | Admin dashboard — stations, users, stats | `RequireAuth` + `RequireAdmin` |
+| `/admin` | Admin dashboard — stats, stations that need a look, stations, users | `RequireAuth` + `RequireAdmin` |
 | `/admin/stations/new` | Add station (map location picker) | `RequireAuth` + `RequireAdmin` |
 | `/admin/stations/:stationId/edit` | Edit station | `RequireAuth` + `RequireAdmin` |
 | `/admin/users/new` | Add user | `RequireAuth` + `RequireAdmin` |
@@ -184,15 +194,14 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 ### How it talks to the backend
 
 - **REST base URL:** `VITE_APP_BACKEND_URL` (expected to already include `/api`).
-- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/users` (+ `/admin/users/:userId`).
+- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/reservations`, `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/station-issues`, `/admin/users` (+ `/admin/users/:userId`).
 - **WebSocket:** `${ws|wss}://<backend host>/ws/charging-progress?stationId=<id>` for live charging progress.
-- **External call:** reverse geocoding hits OpenStreetMap Nominatim directly (the one non-backend, non-credentialed request).
 
 ## Testing
 
-- **Framework:** Vitest 4 (globals enabled) in a **jsdom** environment, with `@testing-library/react` 16 and `@testing-library/jest-dom` 6.
+- **Framework:** Vitest 5 (globals enabled) in a **jsdom** environment, with `@testing-library/react` 16 and `@testing-library/jest-dom` 8.
 - **Setup:** `src/setupTests.ts` loads jest-dom, initializes the shared i18next instance (so components using `useTranslation` need no per-test provider), and resets the language to `en` before each test.
-- **Coverage:** ~138 `*.test.ts(x)` files colocated in `__tests__/` directories across `api`, `hooks`, `router`, `i18n`, `forms`, `app`, `components` (incl. `Map`), `layout`, `utils`, `features`, and every page and its subcomponents.
+- **Coverage:** more than 170 `*.test.ts(x)` files, colocated in `__tests__/` directories across `api`, `hooks`, `router`, `i18n`, `forms`, `app`, `components` (incl. `Map`), `layout`, `utils`, `features`, and every page and its subcomponents.
 
 ```bash
 npm test            # watch mode
@@ -206,21 +215,21 @@ npm test -- --run   # single non-watch run (as CI does)
 | `dev` | `vite` | Start the dev server (port 3000) |
 | `build` | `vite build` | Production build |
 | `preview` | `vite preview` | Preview the production build locally |
-| `typecheck` | `tsc --noEmit` | TypeScript type check (strict mode; test files excluded) |
+| `typecheck` | `tsc --noEmit` | TypeScript type check (strict mode, tests included) |
 | `lint` | `eslint .` | Run ESLint (flat config; not yet gated in CI) |
 | `test` | `vitest` | Run the test suite (append `-- --run` for a single run) |
 
 ### Continuous integration
 
-A single GitHub Actions workflow (`.github/workflows/unit-tests.yml`, **Unit Tests**) runs on pushes to `main` and all pull requests. On Node 20 it runs: `npm ci` → `npm run typecheck` → `npm test -- --run` → `npm run build`. Linting is intentionally not gated yet.
+A single GitHub Actions workflow (`.github/workflows/unit-tests.yml`, **Unit Tests**) runs on pushes to `main` and all pull requests. On Node 24 it runs: `npm ci` → `npm run typecheck` → `npm test -- --run` → `npm run build`. Linting is intentionally not gated yet.
 
 ## Deployment
 
 Deployment is handled by **Vercel** (there is no deploy GitHub Actions workflow). Configuration lives in `vercel.json`:
 
 - SPA fallback rewrite `{"source": "/(.*)", "destination": "/"}` so all routes serve `index.html`.
+- Caching: the files in `/assets/` have a new name in every version and may be kept for a year; `sw.js` and `manifest.json` are asked for again every time.
+- Security headers on every page. The content security policy is `Content-Security-Policy-Report-Only`: the browser only reports what it would block, in its console. Once a deployment has been clicked through without such reports, rename the header to `Content-Security-Policy` to enforce it. Its `https:` and `wss:` can then be narrowed to the backend and the map tile hosts.
 - Runtime analytics are provided by the `@vercel/analytics` and `@vercel/speed-insights` packages wired into `main.tsx`.
 
 Set `VITE_APP_BACKEND_URL` (and optionally `VITE_MAPTILER_KEY`) as environment variables in the Vercel project so the built client points at your deployed `Charge_Finder_Backend`.
-
-> Note: `vercel.json` also contains a backend-proxy rewrite, but because the SPA-fallback rule `/(.*)` matches everything first, the SPA fallback is the effective behavior.

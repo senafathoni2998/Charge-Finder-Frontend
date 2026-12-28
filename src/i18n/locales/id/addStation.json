@@ -1,76 +1,67 @@
 {
   "header": {
     "title": "Tambah stasiun",
-    "subtitle": "Buat dan kelola detail stasiun untuk jaringan."
+    "subtitle": "Setelah disimpan, stasiunnya bisa ditemukan di peta."
   },
   "sections": {
     "basics": "Dasar",
     "location": "Lokasi",
     "connectors": "Konektor",
     "pricing": "Tarif",
-    "amenities": "Fasilitas",
-    "featuredImage": "Gambar utama",
-    "photos": "Foto",
-    "notes": "Catatan"
-  },
-  "featuredImage": {
-    "hint": "Ditampilkan sebagai gambar utama stasiun. PNG atau JPG, maksimal 500 KB.",
-    "empty": "Belum ada gambar utama yang dipilih.",
-    "choose": "Pilih gambar",
-    "change": "Ganti gambar",
-    "remove": "Hapus",
-    "previewAlt": "Pratinjau gambar utama",
-    "typeError": "Silakan pilih gambar PNG atau JPG.",
-    "sizeError": "Gambar harus lebih kecil dari 500 KB."
+    "more": "Info lain"
   },
   "fields": {
     "name": "Nama stasiun",
     "namePlaceholder": "mis. Central Plaza Fast Charge",
-    "address": "Alamat",
-    "addressPlaceholder": "Jalan, kota, wilayah",
     "status": "Status",
-    "latitude": "Lintang",
-    "longitude": "Bujur",
     "type": "Tipe",
     "powerKw": "Daya (kW)",
     "ports": "Port",
-    "availablePorts": "Port tersedia",
-    "currency": "Mata uang",
-    "perKwh": "Per kWh",
-    "perMinute": "Per menit (opsional)",
-    "parkingFee": "Biaya parkir (opsional)",
+    "availablePorts": "Port kosong",
     "amenities": "Fasilitas",
-    "amenitiesHelper": "Daftar dipisahkan koma (mis. Toilet, Kopi, Wi-Fi)",
-    "photoLabel": "Label",
-    "photoGradient": "Gradien",
-    "photoGradientPlaceholder": "linear-gradient(135deg, ...)",
+    "amenitiesHelper": "Pisahkan dengan koma, mis. Toilet, Kopi, Wi-Fi",
     "notes": "Catatan"
   },
   "location": {
-    "hint": "Klik peta untuk menetapkan koordinat.",
+    "place": "Cari tempat atau koordinat",
     "useMyLocation": "Gunakan lokasi saya",
-    "locating": "Mencari lokasi...",
-    "lookingUpAddress": "Mencari alamat..."
+    "locating": "Mencari lokasi…",
+    "mapHint": "Ketuk peta untuk menaruh titiknya, atau menggesernya.",
+    "address": "Alamat",
+    "lookingUp": "Mencari alamatnya…",
+    "noAddress": "Alamat di titik ini tidak ditemukan. Tulis sendiri."
   },
   "connectors": {
     "add": "Tambah konektor",
     "item": "Konektor {{number}}",
-    "remove": "Hapus konektor"
+    "remove": "Hapus konektor {{number}}"
   },
-  "photos": {
-    "add": "Tambah foto",
-    "item": "Foto",
+  "pricing": {
+    "perKwh": "Harga per kWh",
+    "fastPerKwh": "Cepat, per kWh",
+    "ultraFastPerKwh": "Sangat cepat, per kWh",
+    "perMinute": "Per menit",
+    "parking": "Parkir",
+    "parkingPlaceholder": "mis. Gratis 1 jam",
+    "optional": "Tarif lain, kalau ada",
+    "optionalHelper": "Tanpa tarif cepat, pengisian cepat memakai harga per kWh di atas.",
+    "serviceFee": "Biaya layanan, kalau ada",
+    "serviceFeeHelper": "Ditambahkan sekali ke harga setiap tiket dengan kecepatan itu.",
+    "fastServiceFee": "Cepat, per sesi",
+    "ultraFastServiceFee": "Sangat cepat, per sesi",
+    "currency": "Mata uang",
+    "onlyIdr": "Tiket hanya bisa dibeli dalam IDR."
+  },
+  "photo": {
+    "title": "Foto",
+    "hint": "Tampil paling atas di halaman stasiun.",
+    "choose": "Pilih foto",
+    "change": "Ganti foto",
     "remove": "Hapus foto",
-    "empty": "Belum ada foto yang ditambahkan."
+    "alt": "Foto stasiun"
   },
   "actions": {
     "createStation": "Buat stasiun",
-    "creating": "Membuat...",
-    "saveStation": "Simpan stasiun",
-    "saving": "Menyimpan..."
-  },
-  "errors": {
-    "createStation": "Tidak dapat membuat stasiun.",
-    "resolveAddress": "Tidak dapat menemukan alamat."
+    "creating": "Membuat…"
   }
 }

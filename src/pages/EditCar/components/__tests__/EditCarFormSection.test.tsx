@@ -1,9 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import EditCarFormSection from '../EditCarFormSection';
-import type { EditCarFormValues } from '../../types';
-import type { EditCarFormHandlers } from '../../types';
-import type { ConnectorType } from '../../../models/model';
+import type { CarFormValues } from '../../../../forms/schemas';
 
 // Mock AddCarFormCard to simplify testing
 vi.mock('../../../AddCar/components/AddCarFormCard', () => ({
@@ -26,30 +24,19 @@ vi.mock('../../../AddCar/components/AddCarHeader', () => ({
 }));
 
 describe('EditCarFormSection', () => {
-    const mockValues: EditCarFormValues = {
+    const defaultValues: CarFormValues = {
         name: 'Tesla Model 3',
-        connectors: new Set<ConnectorType>(['Type2', 'CCS2']),
+        connectorTypes: ['Type2', 'CCS2'],
         minKW: 22,
         batteryCapacity: '75',
     };
 
-    const mockHandlers: EditCarFormHandlers = {
-        onNameChange: vi.fn(),
-        onToggleConnector: vi.fn(),
-        onMinKWChange: vi.fn(),
-        onBatteryCapacityChange: vi.fn(),
-    };
-
     const defaultProps = {
-        values: mockValues,
-        handlers: mockHandlers,
-        submitError: null,
-        isSubmitting: false,
+        defaultValues,
+        serverError: null,
+        onDismissError: vi.fn(),
         onSubmit: vi.fn(),
         onCancel: vi.fn(),
-        userId: 'user123',
-        email: 'test@example.com',
-        vehicleId: 'car123',
     };
 
     it('should render EditCarHeader', () => {

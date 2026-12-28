@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import authReducer, {
   login,
   logout,
+  noticeSeen,
+  sessionEnded,
   updateProfile,
   setCars,
   addCar,
@@ -20,6 +22,7 @@ describe('authSlice', () => {
         role: null,
         cars: [],
         activeCarId: null,
+        notice: null,
     };
 
     const mockCar: UserCar = {
@@ -52,6 +55,18 @@ describe('authSlice', () => {
         expect(actual.role).toBe(payload.role);
     });
 
+    // The link for a new password signs in, also when somebody else is signed in here. Their
+    // car stayed on the map until the new list arrived, and longer when it did not.
+    it('does not keep the cars of somebody else at login', () => {
+        const rina = { userId: 'u2', email: 'rina@example.com', name: 'Rina', region: null };
+        const budi = { ...initialState, isAuthenticated: true, userId: 'u1', cars: [mockCar], activeCarId: 'car-1' };
+        expect(authReducer(budi, login(rina))).toMatchObject({ userId: 'u2', cars: [], activeCarId: null });
+        expect(authReducer(budi, login({ ...rina, userId: 'u1' }))).toMatchObject({
+            cars: [mockCar],
+            activeCarId: 'car-1',
+        });
+    });
+
     it('should handle logout', () => {
         const loggedInState = {
             ...initialState,
@@ -60,6 +75,16 @@ describe('authSlice', () => {
         };
         const actual = authReducer(loggedInState, logout());
         expect(actual).toEqual(initialState);
+    });
+
+    it('keeps why somebody was signed out until they have seen it', () => {
+        const signedIn = { ...initialState, isAuthenticated: true, userId: 'u1', cars: [mockCar] };
+        const ended = authReducer(signedIn, sessionEnded('Your session has expired.'));
+        expect(ended).toEqual({ ...initialState, notice: 'Your session has expired.' });
+
+        expect(authReducer(ended, noticeSeen())).toEqual(initialState);
+        const again = { userId: 'u1', email: 'a@b.test', name: null, region: null };
+        expect(authReducer(ended, login(again)).notice).toBeNull();
     });
 
     it('should handle updateProfile', () => {

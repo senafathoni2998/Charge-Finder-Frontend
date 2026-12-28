@@ -19,6 +19,9 @@ export type StationPricing = {
   perKwh: number;
   fastPerKwh?: number;
   ultraFastPerKwh?: number;
+  /** Asked once per session, on top of the price per kWh. */
+  fastServiceFee?: number;
+  ultraFastServiceFee?: number;
   perMinute?: number;
   parkingFee?: string;
 };
@@ -46,6 +49,17 @@ export type Station = {
   // default 0 for stations with no reviews yet).
   ratingAverage?: number;
   ratingCount?: number;
+  /**
+   * Crowdsourced "does this actually work" score, 0-100.
+   *
+   * NULLABLE on purpose, and null is not 0: "nobody has reported yet" and
+   * "everyone says it's broken" are opposite facts. The server withholds the
+   * score below its confidence threshold rather than inventing one.
+   */
+  trustScore?: number | null;
+  trustSampleCount?: number;
+  /** More drivers could not charge there in the last week than could. */
+  reportedBroken?: boolean;
 };
 
 // Live connector availability for a station (from the uncached availability

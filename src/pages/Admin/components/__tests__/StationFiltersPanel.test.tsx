@@ -2,11 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import StationFiltersPanel from '../StationFiltersPanel';
 import type { ConnectorType } from '../../../../models/model';
+import type { StationFilterStatus } from '../../types';
 
 describe('StationFiltersPanel', () => {
     const defaultProps = {
         open: true,
-        statusFilter: '',
+        statusFilter: '' as StationFilterStatus,
         onStatusFilterChange: vi.fn(),
         connectorOptions: ['Type2', 'CCS2', 'CHAdeMO'] as ConnectorType[],
         connectorSet: new Set<ConnectorType>(),
@@ -26,14 +27,17 @@ describe('StationFiltersPanel', () => {
         expect(screen.getByText('Minimum power')).toBeInTheDocument();
     });
 
-    it('should not render content when closed', () => {
+    // Out of sight but still there, it left a gap above the list.
+    it('is not there at all when closed', () => {
         const { container } = render(<StationFiltersPanel {...defaultProps} open={false} />);
+        expect(container).toBeEmptyDOMElement();
+    });
 
-        // The Collapse component from MUI still renders children but with display: none
-        // We can't easily test the visibility without checking computed styles
-        // So let's just test the component doesn't crash and renders properly when open
-        const box = container.querySelector('.MuiCollapse-root');
-        expect(box).toBeInTheDocument();
+    it('tells a screen reader which connectors are chosen', () => {
+        render(<StationFiltersPanel {...defaultProps} connectorSet={new Set(['CCS2'])} />);
+        expect(screen.getByRole('button', { name: 'CCS2', pressed: true })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Type2', pressed: false })).toBeInTheDocument();
+        expect(screen.getByRole('slider', { name: 'Minimum power' })).toBeInTheDocument();
     });
 
     it('should render status filter buttons', () => {

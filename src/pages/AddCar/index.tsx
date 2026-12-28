@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Box, Stack } from "@mui/material";
-import { useNavigate } from "react-router";
 import { UI } from "../../theme/theme";
 import { useAppSelector } from "../../app/hooks";
+import { useDetourEnd } from "../../hooks/useDetour";
 import type { CarFormValues } from "../../forms/schemas";
 import { CONNECTOR_OPTIONS, POWER_MAX, POWER_MIN, POWER_STEP } from "./constants";
 import { createCarRequest } from "./addCarRoute";
@@ -12,10 +12,12 @@ import AddCarFormCard from "./components/AddCarFormCard";
 // Add car page container. The form state lives in AddCarFormCard
 // (react-hook-form); this page owns the submit side-effect and navigation.
 export default function AddCarPage() {
-  const navigate = useNavigate();
   const email = useAppSelector((state) => state.auth.email) || "";
   const userId = useAppSelector((state) => state.auth.userId) || "";
   const [serverError, setServerError] = useState<string | null>(null);
+
+  // Back to the page that sent the person here to add a car first, if there is one.
+  const leave = useDetourEnd("/profile");
 
   // Validated by zodResolver(carFormSchema) before this runs.
   const handleSubmit = async (values: CarFormValues) => {
@@ -29,7 +31,7 @@ export default function AddCarPage() {
       batteryCapacity: values.batteryCapacity,
     });
     if (result.ok) {
-      navigate("/profile");
+      leave();
     } else {
       setServerError(result.error);
     }
@@ -38,7 +40,6 @@ export default function AddCarPage() {
   return (
     <Box
       sx={{
-        minHeight: "calc(100dvh - 64px)",
         backgroundColor: UI.bg,
         px: { xs: 2, md: 3 },
         py: { xs: 2.5, md: 4 },
@@ -53,7 +54,7 @@ export default function AddCarPage() {
             serverError={serverError}
             onDismissError={() => setServerError(null)}
             onSubmit={handleSubmit}
-            onCancel={() => navigate("/profile")}
+            onCancel={leave}
           />
         </Stack>
       </Box>

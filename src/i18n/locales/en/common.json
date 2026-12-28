@@ -1,7 +1,6 @@
 {
   "language": {
     "title": "Language",
-    "subtitle": "Choose your preferred language",
     "indonesia": "Indonesia",
     "english": "English",
     "change": "Change language"
@@ -18,17 +17,65 @@
     "retry": "Retry",
     "submit": "Submit"
   },
+  "showMore": "Show more ({{left}} left)",
   "status": {
     "available": "Available",
     "busy": "Busy",
     "offline": "Offline"
   },
   "session": {
-    "missing": "Your session is missing. Please log in again.",
-    "expired": "Your session has expired. Please log in again."
+    "expired": "Your session has expired. Please log in again.",
+    "notKept": "This browser did not keep you signed in. Allow cookies for this site, or try another browser."
+  },
+  "update": {
+    "ready": "A new version is ready.",
+    "reload": "Reload"
   },
   "geolocation": {
-    "unsupported": "Geolocation is not supported in this environment.",
-    "failed": "Failed to get location."
+    "unsupported": "This browser can't read your location.",
+    "failed": "We couldn't get your location. Check that this site is allowed to use it, then try again."
+  },
+  "trust": {
+    "score": "{{score}}% works",
+    "explain": "Based on {{count}} recent driver reports. Newer reports count for more.",
+    "tooFew": "{{count}} report",
+    "tooFewExplain": "Not enough reports yet to show a score.",
+    "broken": "Reported as not working",
+    "brokenExplain": "In the last week more drivers could not charge here than could."
+  },
+  "timeAgo": {
+    "justNow": "just now",
+    "minutes_one": "{{count}} min ago",
+    "minutes_other": "{{count}} min ago",
+    "hours_one": "{{count}} hour ago",
+    "hours_other": "{{count}} hours ago",
+    "days_one": "{{count}} day ago",
+    "days_other": "{{count}} days ago"
+  },
+  "photo": {
+    "label": "Profile photo (optional)",
+    "choose": "Choose photo",
+    "change": "Change photo",
+    "preparing": "Preparing photo…",
+    "undo": "Undo",
+    "failed": "This file cannot be opened as a photo. Choose another one."
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password",
+    "hint": "At least 7 characters, including a number"
+  },
+  "place": {
+    "placeholder": "City, place or address",
+    "search": "Search",
+    "found_one": "{{count}} place found",
+    "found_other": "{{count}} places found",
+    "none": "No place found. Try another name, or pick it on the map."
+  },
+  "receipt": {
+    "delivered": "Delivered",
+    "ticket": "Ticket, {{kwh}} × {{rate}}",
+    "serviceFee": "Service fee",
+    "total": "Total"
   }
 }

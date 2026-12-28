@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { Dialog } from '@mui/material';
 import RootLayout from '../RootLayout';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
+import { noticeSeen } from '../../features/auth/authSlice';
+import { updateReady, updateSeen } from '../../hooks/useAppUpdate';
 
 // Mock react-router
 vi.mock('react-router', async () => {
@@ -36,22 +39,117 @@ describe('RootLayout', () => {
         (reduxHooks.useAppDispatch as any).mockReturnValue(mockDispatch);
     });
 
-    const setup = (path = '/', appState = {}, authState = {}) => {
-        (router.useLocation as any).mockReturnValue({ pathname: path });
+    // `behind` is how many pages the person can go back in this tab.
+    const setup = (path = '/', authState = {}, behind = 1) => {
+        window.history.replaceState({ idx: behind }, '');
+        (router.useLocation as any).mockReturnValue({ pathname: path, search: '', hash: '', key: 'k1' });
         (reduxHooks.useAppSelector as any).mockImplementation((selector: any) => {
             const state = {
-                app: { isMdMode: false, ...appState },
                 auth: { isAuthenticated: false, role: 'user', ...authState },
             };
             return selector(state);
         });
-        render(<RootLayout />);
+        return render(<RootLayout />);
     };
+
+    // On a page that is open to everybody, the page itself does not lead to signing in.
+    it('says that a session has ended, and leads to signing in and back again', () => {
+        setup('/station/s1', { notice: 'Your session has expired.' });
+        expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2Fstation%2Fs1', {
+            state: { detour: true },
+        });
+    });
+
+    describe('a new version', () => {
+        const ready = 'A new version is ready.';
+        afterEach(() => act(updateSeen));
+
+        it('is there, and waits until somebody loads it', () => {
+            setup('/trip');
+            expect(screen.queryByText(ready)).not.toBeInTheDocument();
+            act(updateReady);
+            expect(screen.getByRole('alert')).toHaveTextContent(ready);
+            expect(mockNavigate).not.toHaveBeenCalled();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+            expect(mockNavigate).toHaveBeenCalledWith(0);
+        });
+
+        // The first page of somebody who opens the app can come later than the news.
+        it('is not forgotten before there is a page to say it on', () => {
+            updateReady();
+            setup('/');
+            expect(screen.getByRole('alert')).toHaveTextContent(ready);
+        });
+
+        it('can wait until later', async () => {
+            setup('/trip');
+            act(updateReady);
+            fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+            await waitFor(() => expect(screen.queryByText(ready)).not.toBeInTheDocument());
+        });
+
+        it('lets the end of a session go first', () => {
+            setup('/trip', { notice: 'Your session has expired.' });
+            act(updateReady);
+            expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
+        });
+    });
+
+    // An open dialog hides the rest of the page from screen readers. It closes when the
+    // session ends, but not before this has been said.
+    it('says it to a screen reader too while a dialog is open', () => {
+        const { rerender } = setup('/station/s1');
+        render(<Dialog open>Buy a ticket</Dialog>);
+        (reduxHooks.useAppSelector as any).mockImplementation((selector: any) =>
+            selector({ auth: { isAuthenticated: false, notice: 'Your session has expired.' } })
+        );
+        rerender(<RootLayout />);
+        expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
+        expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    });
+
+    it('says it until somebody has seen it', () => {
+        setup('/', { notice: 'Your session has expired.' });
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(mockDispatch).toHaveBeenCalledWith(noticeSeen());
+        cleanup();
+
+        setup('/');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    // The app had no landmarks at all: no <main>, no skip link, no <h1>. A screen
+    // reader user had to traverse the entire toolbar on every page to reach the
+    // content, and a keyboard user had no way to jump past it.
+    it('wraps page content in a main landmark', () => {
+        setup();
+        expect(screen.getByRole('main')).toBeInTheDocument();
+    });
+
+    it('offers a skip link as the first focusable element', () => {
+        setup();
+        const skip = screen.getByRole('link', { name: /skip to main content/i });
+        expect(skip).toBeInTheDocument();
+        expect(skip.getAttribute('href')).toBe('#main-content');
+    });
 
     it('should render correct title for root path', () => {
         setup('/');
         expect(screen.getByText('ChargeFinder')).toBeInTheDocument();
         expect(screen.getByTestId('outlet')).toBeInTheDocument();
+    });
+
+    // Every page was called the same, in the history and between the open tabs.
+    it('gives every page its own title', () => {
+        setup('/profile');
+        expect(document.title).toBe('Profile | Charge Finder Demo');
+        cleanup();
+        setup('/');
+        expect(document.title).toMatch(/^Charge Finder - EV Charging Station Locator/);
     });
 
     it('should show Back button on non-root path', () => {
@@ -71,8 +169,32 @@ describe('RootLayout', () => {
         expect(mockNavigate).toHaveBeenCalledWith(-1);
     });
 
+    // A shared link opens a station with nothing behind it, and the button did nothing.
+    // The same after signing in on the way to a page.
+    it.each([
+        ['/station/123', '/'],
+        ['/admin/stations/new', '/admin'],
+        ['/profile/cars/new', '/profile'],
+    ])('goes one page up from %s when there is nothing to go back to', (path, above) => {
+        setup(path, {}, 0);
+        fireEvent.click(screen.getByLabelText('Go back'));
+        expect(mockNavigate).toHaveBeenCalledWith(above);
+    });
+
+    // The page before it is often the form that was just saved.
+    it('goes to the map from the admin page', () => {
+        setup('/admin', { isAuthenticated: true, role: 'admin' });
+        fireEvent.click(screen.getByLabelText('Go back'));
+        expect(mockNavigate).toHaveBeenCalledWith('/');
+    });
+
+    it('says that a car is being edited', () => {
+        setup('/profile/cars/c1/edit');
+        expect(screen.getByText('Edit Car')).toBeInTheDocument();
+    });
+
     it('should show Admin button for admin users', () => {
-        setup('/', {}, { isAuthenticated: true, role: 'admin' });
+        setup('/', { isAuthenticated: true, role: 'admin' });
         const adminButton = screen.getByLabelText('Open admin console');
         expect(adminButton).toBeInTheDocument();
         
@@ -81,8 +203,25 @@ describe('RootLayout', () => {
     });
 
     it('should not show Admin button for non-admin users', () => {
-        setup('/', {}, { isAuthenticated: true, role: 'user' });
+        setup('/', { isAuthenticated: true, role: 'user' });
         expect(screen.queryByLabelText('Open admin console')).not.toBeInTheDocument();
+    });
+
+    // It led to the page that was already open.
+    it('leaves the Admin button out on the admin page itself', () => {
+        setup('/admin', { isAuthenticated: true, role: 'admin' });
+        expect(screen.queryByLabelText('Open admin console')).not.toBeInTheDocument();
+    });
+
+    // Every other page has a heading of its own.
+    it('is the heading of the map only', () => {
+        setup('/');
+        expect(
+            screen.getByRole('heading', { level: 1, name: 'ChargeFinder' })
+        ).toBeInTheDocument();
+        cleanup();
+        setup('/trip');
+        expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     });
 
     it('should show loading indicator when navigating', () => {
@@ -91,20 +230,10 @@ describe('RootLayout', () => {
         expect(screen.getByText('Loading data...')).toBeInTheDocument();
     });
 
-    it('should show filter button when not in Md mode', () => {
-        setup('/', { isMdMode: false });
-        const filterButton = screen.getByLabelText('Open filters');
-        expect(filterButton).toBeInTheDocument();
-
-        fireEvent.click(filterButton);
-        expect(mockDispatch).toHaveBeenCalled();
-        // Check if correct action was dispatched? 
-        // We'd need to mock the action creator or check the object passed.
-        // For now verifying interaction is good.
-    });
-
-     it('should hide filter button in Md mode', () => {
-        setup('/', { isMdMode: true });
+    // It sits next to the search box on the map now. Up here it was the fifth icon in
+    // a row that no longer fitted on a small phone.
+    it('leaves the filters to the map page', () => {
+        setup('/');
         expect(screen.queryByLabelText('Open filters')).not.toBeInTheDocument();
     });
 });

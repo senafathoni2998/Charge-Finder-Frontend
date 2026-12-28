@@ -81,6 +81,9 @@ describe('createCarRequest', () => {
 
         const result = await createCarRequest(base);
 
-        expect(result).toEqual({ ok: false, error: 'Network fail' });
+        expect(result).toEqual({
+            ok: false,
+            error: 'No connection. Check your internet, then try again.',
+        });
     });
 });

@@ -3,11 +3,10 @@ import i18n from "../i18n";
 import { apiRequest } from "./client";
 import {
   buildStationFormData,
+  type StationChanges,
   type StationFormPayload,
 } from "../pages/AddStation/stationFormUtils";
 import { isAllowedImageType, MAX_IMAGE_UPLOAD_BYTES } from "../utils/assets";
-
-type StationPayload = Omit<Station, "id"> & { id?: string };
 
 // Feature-image upload options shared by create/update. When `image` is set (or
 // `removeFeaturedImage` on update), the request is sent as multipart FormData;
@@ -47,7 +46,7 @@ type StationResponse = { station?: Station; data?: Station };
 // Creates a new station using admin credentials. When `options.image` is provided
 // the request is multipart (feature image + JSON-encoded fields); otherwise JSON.
 export const createStation = async (
-  payload: StationPayload,
+  payload: StationFormPayload,
   options: StationImageOptions = {}
 ): Promise<StationMutationResult> => {
   const { image, signal } = options;
@@ -59,7 +58,7 @@ export const createStation = async (
     if (imageError) {
       return { ok: false, station: null, error: imageError };
     }
-    const form = buildStationFormData(payload as unknown as StationFormPayload);
+    const form = buildStationFormData(payload);
     form.append("featuredImage", image);
     body = form;
   }
@@ -77,12 +76,13 @@ export const createStation = async (
   return { ok: true, station };
 };
 
-// Updates a station using admin credentials. A new `options.image` replaces the
-// feature image; `options.removeFeaturedImage` clears it. Either triggers a
-// multipart request; without them the classic JSON path is used.
+// Changes the given fields of a station using admin credentials. The server keeps the
+// others. A new `options.image` replaces the feature image; `options.removeFeaturedImage`
+// clears it. Either triggers a multipart request; without them the classic JSON path is
+// used.
 export const updateStation = async (
   stationId: string,
-  payload: StationPayload,
+  changes: StationChanges,
   options: StationImageOptions = {}
 ): Promise<StationMutationResult> => {
   if (!stationId) {
@@ -96,7 +96,7 @@ export const updateStation = async (
   const { image, removeFeaturedImage, signal } = options;
   const fallbackError = i18n.t("stations.updateFailed", { ns: "api" });
 
-  let body: unknown = { ...payload, stationId };
+  let body: unknown = { ...changes, stationId };
   if (image || removeFeaturedImage) {
     if (image) {
       const imageError = validateFeatureImage(image);
@@ -104,7 +104,7 @@ export const updateStation = async (
         return { ok: false, station: null, error: imageError };
       }
     }
-    const form = buildStationFormData(payload as unknown as StationFormPayload);
+    const form = buildStationFormData(changes);
     form.append("stationId", stationId);
     if (image) {
       form.append("featuredImage", image);
@@ -147,4 +147,62 @@ export const deleteStation = async (
     return { ok: false, error: res.error };
   }
   return { ok: true };
+};
+
+type PriceField =
+  | "perKwh"
+  | "fastPerKwh"
+  | "ultraFastPerKwh"
+  | "fastServiceFee"
+  | "ultraFastServiceFee";
+
+/** Something about a station that is probably wrong. The server decides what is. */
+export type StationIssue =
+  | {
+      kind: "reportedBroken";
+      bad: number;
+      people: number;
+      latest: string;
+      notes: string[];
+    }
+  | { kind: "closedReserved"; reservations: number; first: string }
+  | { kind: "closedInUse"; cars: number }
+  | { kind: "abroad"; lat: number; lng: number }
+  | { kind: "notOnMap" }
+  | { kind: "price"; field: PriceField; amount: number }
+  | { kind: "serviceFee"; field: PriceField; amount: number; most: number }
+  | {
+      kind: "freePorts";
+      connectorType: string;
+      recorded: number;
+      possible: number;
+    }
+  | { kind: "looksFull"; since: string }
+  | { kind: "power"; connectorType: string; powerKW: number }
+  | { kind: "twin"; address: string; distanceKm: number };
+
+export type StationWithIssues = Pick<Station, "id" | "name" | "address"> & {
+  issues: StationIssue[];
+};
+
+type StationIssues = {
+  /** How many stations were looked at, and how many of them have something odd. */
+  checked: number;
+  found: number;
+  /** The worst first, and not always all of them. */
+  stations: StationWithIssues[];
+};
+
+export type StationIssuesResult = StationIssues & { ok: boolean; error?: string };
+
+export const fetchStationIssues = async (
+  signal?: AbortSignal
+): Promise<StationIssuesResult> => {
+  const res = await apiRequest<StationIssues>("/admin/station-issues", {
+    signal,
+    fallbackError: i18n.t("stations.issuesFailed", { ns: "api" }),
+  });
+  return res.ok
+    ? { ok: true, ...res.data }
+    : { ok: false, checked: 0, found: 0, stations: [], error: res.error };
 };

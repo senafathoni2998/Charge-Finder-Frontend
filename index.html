@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/app-logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icon-any.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary Meta Tags -->
@@ -13,25 +13,35 @@
     <meta name="author" content="Sena Fathoni" />
     <meta name="robots" content="index, follow" />
     <meta name="language" content="English" />
-    <meta name="theme-color" content="#1976d2" />
+    <meta name="theme-color" content="#ffffff" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://chargefinder.senafathoni.dev/" />
     <meta property="og:title" content="Charge Finder - Full-Stack EV Charging Station Locator Demo" />
     <meta property="og:description" content="A full-stack demo for finding EV charging stations. Frontend: React, TypeScript, Leaflet. Backend: Node.js, Express, Redis, MongoDB. Portfolio project showcasing full-stack web development." />
     <meta property="og:image" content="https://chargefinder.senafathoni.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="Charge Finder Demo" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://chargefinder.senafathoni.dev/" />
     <meta property="twitter:title" content="Charge Finder - Full-Stack EV Charging Station Locator Demo" />
     <meta property="twitter:description" content="A full-stack demo for finding EV charging stations. Frontend: React, TypeScript, Leaflet. Backend: Node.js, Express, Redis, MongoDB. Portfolio project." />
     <meta property="twitter:image" content="https://chargefinder.senafathoni.dev/og-image.png" />
 
-    <!-- Canonical URL -->
-    <link rel="canonical" href="https://chargefinder.senafathoni.dev/" />
+    <!-- This file is the start of every page, so it does not say which address the page
+         has: SEO.tsx does. -->
+
+    <!-- What there is to see until the app has a page, which takes seconds on a slow phone. -->
+    <style>
+      #splash { position: fixed; inset: 0; display: grid; place-items: center; background: #f6f7fb; }
+      #splash img { width: 36px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, rgba(124, 92, 255, 0.95), rgba(0, 229, 255, 0.85)); }
+      #splash p { position: absolute; top: calc(50% + 48px); left: 16px; right: 16px; text-align: center; font: 14px/1.6 system-ui, sans-serif; color: rgba(10, 10, 16, 0.72); visibility: hidden; animation: splash-help 0s 15s forwards; }
+      #splash a { color: #5b3df5; }
+      @keyframes splash-help { to { visibility: visible; } }
+      #root:not(:empty) + #splash { display: none; }
+    </style>
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json" />
@@ -47,6 +57,14 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash">
+      <img src="/app-logo.svg" alt="Charge Finder" />
+      <!-- After fifteen seconds: the app itself did not load. -->
+      <p>
+        Belum terbuka juga? <a href="">Muat ulang</a><br />
+        <span lang="en">Still nothing here? <a href="">Reload</a></span>
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

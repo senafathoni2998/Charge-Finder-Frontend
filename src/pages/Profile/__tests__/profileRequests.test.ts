@@ -4,7 +4,7 @@ import { updateProfileRequest, changePasswordRequest } from '../profileRequests'
 describe('updateProfileRequest', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
     });
 
     const base = { userId: 'user-1', name: 'Jane', region: 'Jakarta', image: null as File | null };
@@ -14,17 +14,8 @@ describe('updateProfileRequest', () => {
         expect(result).toEqual({ ok: false, error: 'User session is missing.' });
     });
 
-    it('rejects a non-image file', async () => {
-        const bad = new File(['x'], 'doc.pdf', { type: 'application/pdf' });
-        const result = await updateProfileRequest({ ...base, image: bad });
-        expect(result).toEqual({
-            ok: false,
-            error: 'Profile photo must be an image file.',
-        });
-    });
-
     it('errors when the backend URL is not configured', async () => {
-        import.meta.env.VITE_APP_BACKEND_URL = '';
+        vi.stubEnv('VITE_APP_BACKEND_URL', '');
         const result = await updateProfileRequest(base);
         expect(result).toEqual({ ok: false, error: 'Backend URL is not configured.' });
     });
@@ -42,6 +33,21 @@ describe('updateProfileRequest', () => {
         expect(options.credentials).toBe('include');
         expect(options.body).toBeInstanceOf(FormData);
         expect(result).toEqual({ ok: true });
+    });
+
+    // The server keeps what is left out. The region looked removed until the next time
+    // somebody signed in.
+    it('says so when the region is emptied', async () => {
+        global.fetch = vi.fn(() =>
+            Promise.resolve({ ok: true, json: () => Promise.resolve({}) })
+        ) as any;
+
+        await updateProfileRequest({ ...base, region: '' });
+
+        expect((fetch as any).mock.calls[0][1].body.get('region')).toBe('');
+
+        await updateProfileRequest({ ...base, region: undefined });
+        expect((fetch as any).mock.calls[1][1].body.has('region')).toBe(false);
     });
 
     it('returns the server error message on a non-OK response', async () => {
@@ -62,7 +68,7 @@ describe('updateProfileRequest', () => {
 describe('changePasswordRequest', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
     });
 
     const base = { userId: 'user-1', currentPassword: 'old123456', newPassword: 'new123456' };
@@ -73,7 +79,7 @@ describe('changePasswordRequest', () => {
     });
 
     it('errors when the backend URL is not configured', async () => {
-        import.meta.env.VITE_APP_BACKEND_URL = '';
+        vi.stubEnv('VITE_APP_BACKEND_URL', '');
         const result = await changePasswordRequest(base);
         expect(result).toEqual({ ok: false, error: 'Backend URL is not configured.' });
     });

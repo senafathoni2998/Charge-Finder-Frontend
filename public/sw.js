@@ -16,13 +16,18 @@
  * Live availability (/stations/:id/availability) and single-station detail are
  * intentionally NOT cached here — the backend marks availability `no-store`, and
  * stale port counts would be worse than a failed poll.
+ *
+ * Version __BUILD__, which vite.config.ts makes another one for every build. A browser
+ * only installs this file again when it has changed.
  */
 
-const VERSION = "v1";
-const SHELL_CACHE = `cf-shell-${VERSION}`;
-const ASSETS_CACHE = `cf-assets-${VERSION}`;
-const TILES_CACHE = `cf-tiles-${VERSION}`;
-const STATIONS_CACHE = `cf-stations-${VERSION}`;
+// These names stay the same from one version to the next, or every release would take
+// away the map and the stations that somebody has for when there is no connection.
+// Give one another number when what it holds is no good any more.
+const SHELL_CACHE = "cf-shell-v1";
+const ASSETS_CACHE = "cf-assets-v2";
+const TILES_CACHE = "cf-tiles-v1";
+const STATIONS_CACHE = "cf-stations-v2";
 const CURRENT_CACHES = new Set([
   SHELL_CACHE,
   ASSETS_CACHE,
@@ -33,6 +38,8 @@ const CURRENT_CACHES = new Set([
 // Bounds so runtime caches can't grow without limit on a long-lived install.
 const MAX_TILES = 350;
 const MAX_STATION_ENTRIES = 60;
+// One version of the app has about 50 files.
+const MAX_ASSETS = 200;
 
 // App-shell resources at stable (non-hashed) URLs. Hashed JS/CSS are cached at
 // runtime instead — their names aren't known here at build time.
@@ -82,6 +89,9 @@ const isStaticAsset = (request, url) => {
 const isCacheableResponse = (response) =>
   Boolean(response) && response.ok && response.type !== "opaque";
 
+const isPage = (response) =>
+  (response.headers.get("content-type") || "").includes("text/html");
+
 // ---------------------------------------------------------------------------
 // LRU trim: Cache.keys() preserves insertion order, so the oldest entries are
 // first. Delete from the front until we're back under the cap.
@@ -108,8 +118,7 @@ const handleNavigation = async (request) => {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetch(request);
-    const contentType = response.headers.get("content-type") || "";
-    if (response.ok && contentType.includes("text/html")) {
+    if (response.ok && isPage(response)) {
       // Keep the shell fresh so offline navigations get the latest deploy.
       cache.put("/index.html", response.clone()).catch(() => {});
     }
@@ -127,22 +136,29 @@ const handleNavigation = async (request) => {
   }
 };
 
+const keepList = async (cache, request, response) => {
+  const list = JSON.stringify({ ...(await response.json()), savedAt: Date.now() });
+  const headers = { "Content-Type": "application/json" };
+  await cache.put(request, new Response(list, { headers }));
+};
+
 // Network-first with a cached fallback so the map still shows the last stations
-// you loaded while offline. On a total miss we return an empty 503 so the app's
-// own last-known cache (localStorage) can take over.
+// you loaded while offline. `savedAt` in it tells the app that it is one, and how old.
+// On a total miss we return an empty 503 so the app's own last-known cache
+// (localStorage) can take over.
 const handleStationsList = async (request) => {
   const cache = await caches.open(STATIONS_CACHE);
   try {
     const response = await fetch(request);
     if (isCacheableResponse(response)) {
-      cache.put(request, response.clone()).then(
+      keepList(cache, request, response.clone()).then(
         () => trimCache(STATIONS_CACHE, MAX_STATION_ENTRIES),
         () => {},
       );
     }
     return response;
   } catch {
-    const cached = await cache.match(request, { ignoreVary: true });
+    const cached = await cache.match(request);
     if (cached) return cached;
     return new Response(JSON.stringify({ stations: [], offline: true }), {
       status: 503,
@@ -171,6 +187,13 @@ const handleMapTile = async (request) => {
   }
 };
 
+// The host may answer with the start page for a file that is gone. That is not kept.
+const keepAsset = async (cache, request, response) => {
+  if (!isCacheableResponse(response) || isPage(response)) return;
+  await cache.put(request, response);
+  await trimCache(ASSETS_CACHE, MAX_ASSETS);
+};
+
 // Stale-while-revalidate for build assets: serve cache instantly, refresh in the
 // background. Vite's content-hashed filenames mean an updated asset is a new URL.
 const handleStaticAsset = async (request) => {
@@ -178,9 +201,7 @@ const handleStaticAsset = async (request) => {
   const cached = await cache.match(request);
   const network = fetch(request)
     .then((response) => {
-      if (isCacheableResponse(response)) {
-        cache.put(request, response.clone()).catch(() => {});
-      }
+      keepAsset(cache, request, response.clone()).catch(() => {});
       return response;
     })
     .catch(() => undefined);
@@ -220,6 +241,23 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// A page says which files it had loaded before this worker was there to keep them.
+// Without them, whoever has only been here once gets the logo and nothing else offline.
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "KEEP") return;
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(ASSETS_CACHE);
+      await Promise.allSettled(
+        event.data.files.map(
+          async (file) =>
+            (await cache.match(file)) || keepAsset(cache, file, await fetch(file)),
+        ),
+      );
+    })(),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -249,12 +287,4 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // Anything else (auth, profile, other API calls) is left untouched.
-});
-
-// Lets the page trigger an immediate activation of a waiting worker if we ever
-// switch away from install-time skipWaiting.
-self.addEventListener("message", (event) => {
-  if (event.data === "SKIP_WAITING" || event.data?.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
 });

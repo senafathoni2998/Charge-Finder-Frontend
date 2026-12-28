@@ -3,7 +3,8 @@
     "backendNotConfigured": "Backend URL is not configured.",
     "requestFailed": "Request failed, please try again.",
     "timedOut": "Request timed out.",
-    "cancelled": "Request was cancelled."
+    "cancelled": "Request was cancelled.",
+    "offline": "No connection. Check your internet, then try again."
   },
   "stations": {
     "loadFailed": "Could not load stations.",
@@ -16,7 +17,8 @@
     "deleteFailed": "Could not delete station.",
     "availabilityFailed": "Could not load live availability.",
     "imageInvalidType": "The feature image must be a PNG or JPG image.",
-    "imageTooLarge": "The feature image must be smaller than 500 KB."
+    "imageTooLarge": "The feature image must be smaller than 500 KB.",
+    "issuesFailed": "Couldn't check the stations."
   },
   "reviews": {
     "idMissing": "Station is missing.",
@@ -44,11 +46,13 @@
   "geocode": {
     "invalidCoordinates": "Invalid coordinates.",
     "resolveFailed": "Could not resolve address.",
-    "noAddress": "No address found."
+    "noAddress": "No address found.",
+    "searchFailed": "The search did not work. Try again, or pick the place on the map."
   },
   "tickets": {
     "requestFailed": "Could not request ticket.",
-    "loadActiveFailed": "Could not load active ticket."
+    "loadActiveFailed": "Could not load active ticket.",
+    "quoteFailed": "Couldn't get a price for this ticket."
   },
   "users": {
     "loadFailed": "Could not load users.",
@@ -60,14 +64,12 @@
   },
   "vehicles": {
     "missing": "Vehicle is missing.",
-    "loadFailed": "Could not load vehicle.",
-    "notFound": "Vehicle not found."
+    "loadFailed": "Could not load vehicle."
   },
   "session": {
     "userMissing": "User session is missing."
   },
   "profile": {
-    "photoMustBeImage": "Profile photo must be an image file.",
     "updateFailed": "Could not update profile.",
     "passwordUpdateFailed": "Failed to update password."
   },
@@ -81,5 +83,16 @@
   },
   "auth": {
     "signupFailed": "Failed to sign up."
+  },
+  "reservations": {
+    "loadFailed": "Couldn't load your reservations.",
+    "createFailed": "Couldn't create that reservation.",
+    "cancelFailed": "Couldn't cancel that reservation.",
+    "availabilityFailed": "Couldn't check availability for that window.",
+    "idMissing": "Reservation not specified."
+  },
+  "checkIns": {
+    "createFailed": "Couldn't file that report.",
+    "fetchFailed": "Couldn't load the reports."
   }
 }

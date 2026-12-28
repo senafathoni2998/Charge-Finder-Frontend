@@ -7,6 +7,8 @@ type RequestChargingTicketParams = {
   connectorType?: ConnectorType;
   chargingSpeed?: ChargingSpeed;
   ticketKwh?: number;
+  /** The price somebody agreed to. */
+  expectedAmountIdr?: number;
   signal?: AbortSignal;
 };
 
@@ -29,6 +31,7 @@ export const requestChargingTicket = async ({
   connectorType,
   chargingSpeed,
   ticketKwh,
+  expectedAmountIdr,
   signal,
 }: RequestChargingTicketParams): Promise<RequestChargingTicketResult> => {
   if (!stationId) {
@@ -40,6 +43,7 @@ export const requestChargingTicket = async ({
     connectorType?: ConnectorType;
     chargingSpeed?: ChargingSpeed;
     ticketKwh?: number;
+    expectedAmountIdr?: number;
   } = { stationId };
   if (connectorType) {
     payload.connectorType = connectorType;
@@ -49,6 +53,9 @@ export const requestChargingTicket = async ({
   }
   if (Number.isFinite(ticketKwh)) {
     payload.ticketKwh = Number(ticketKwh);
+  }
+  if (expectedAmountIdr !== undefined) {
+    payload.expectedAmountIdr = expectedAmountIdr;
   }
 
   const res = await apiRequest<TicketResponse>("/stations/request-ticket", {
@@ -61,6 +68,19 @@ export const requestChargingTicket = async ({
     return { ok: false, error: res.error };
   }
   return { ok: true, ticket: res.data?.ticket ?? null };
+};
+
+/** A server-computed ticket price. IDR is zero-decimal: amountIdr is whole rupiah. */
+export type TicketQuote = {
+  /** All of it, with the service fee. */
+  amountIdr: number;
+  currency: "IDR";
+  exponent: 0;
+  pricePerKwhIdr: number;
+  serviceFeeIdr: number;
+  ticketKwh: number;
+  chargingSpeed: string;
+  tier: string;
 };
 
 export const fetchActiveTicketForStation = async (
@@ -83,4 +103,46 @@ export const fetchActiveTicketForStation = async (
     return { ok: false, error: res.error };
   }
   return { ok: true, ticket: res.data?.ticket ?? null };
+};
+
+/**
+ * The authoritative price of a ticket, computed by the server from the station's
+ * own rate card.
+ *
+ * The browser used to calculate this itself from `station.pricing`. That meant the
+ * figure the user agreed to and the figure the server would charge were two
+ * independent computations, free to disagree — and an admin editing the station's
+ * rate in between would silently change the price after the user had seen it.
+ * Nothing client-side computes an amount any more; it only asks what a size costs.
+ */
+export const fetchTicketQuote = async ({
+  stationId,
+  ticketKwh,
+  chargingSpeed,
+  signal,
+}: {
+  stationId: string;
+  ticketKwh: number;
+  chargingSpeed?: string | null;
+  signal?: AbortSignal;
+}): Promise<{ ok: boolean; quote?: TicketQuote | null; error?: string }> => {
+  if (!stationId) {
+    return { ok: false, error: i18n.t("stations.missing", { ns: "api" }) };
+  }
+
+  const params = new URLSearchParams({ ticketKwh: String(ticketKwh) });
+  if (chargingSpeed) params.set("chargingSpeed", chargingSpeed);
+
+  const res = await apiRequest<{ quote?: TicketQuote | null }>(
+    `/stations/${stationId}/quote?${params.toString()}`,
+    {
+      method: "GET",
+      signal,
+      fallbackError: i18n.t("tickets.quoteFailed", { ns: "api" }),
+    }
+  );
+  if (!res.ok) {
+    return { ok: false, error: res.error };
+  }
+  return { ok: true, quote: res.data?.quote ?? null };
 };

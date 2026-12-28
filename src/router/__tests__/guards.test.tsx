@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { RequireAuth, RedirectIfAuth, RequireAdmin } from '../guards';
+import { RequireAuth, RequireAdmin } from '../guards';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
 
@@ -12,7 +12,6 @@ vi.mock('react-router', async () => {
         Navigate: vi.fn(({ to }) => <div data-testid="navigate" data-to={to} />),
         Outlet: () => <div data-testid="outlet" />,
         useLocation: vi.fn(),
-        useSearchParams: vi.fn(),
     };
 });
 
@@ -21,6 +20,7 @@ vi.mock('../../app/hooks', () => ({
     useAppSelector: vi.fn(),
 }));
 
+// RedirectIfAuth is in signIn.test.tsx, together with the pages it stands before.
 describe('Router Guards', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -70,41 +70,6 @@ describe('Router Guards', () => {
              expect(getItemSpy).toHaveBeenCalledWith('cf_logout_redirect');
              expect(navigate).toHaveAttribute('data-to', '/');
              expect(removeItemSpy).toHaveBeenCalledWith('cf_logout_redirect');
-        });
-    });
-
-    describe('RedirectIfAuth', () => {
-        it('should render Outlet if not authenticated', () => {
-            (reduxHooks.useAppSelector as any).mockReturnValue(false);
-            (router.useSearchParams as any).mockReturnValue([new URLSearchParams()]);
-
-            render(<RedirectIfAuth />);
-             expect(screen.getByTestId('outlet')).toBeInTheDocument();
-        });
-
-        it('should redirect to next param if authenticated', () => {
-            (reduxHooks.useAppSelector as any).mockReturnValue(true);
-            (router.useSearchParams as any).mockReturnValue([new URLSearchParams('next=/dashboard')]);
-
-            render(<RedirectIfAuth />);
-
-            const navigate = screen.getByTestId('navigate');
-            expect(navigate).toHaveAttribute('data-to', '/dashboard');
-        });
-
-         it('should fallback to / if next param is invalid', () => {
-            (reduxHooks.useAppSelector as any).mockReturnValue(true);
-
-            // Test cases for unsafe paths
-            const unsafePaths = ['http://evil.com', 'javascript:void(0)', '/login', '/signup'];
-
-            for(const path of unsafePaths) {
-                (router.useSearchParams as any).mockReturnValue([new URLSearchParams(`next=${path}`)]);
-                const { unmount } = render(<RedirectIfAuth />);
-                const navigate = screen.getByTestId('navigate');
-                expect(navigate).toHaveAttribute('data-to', '/');
-                unmount();
-            }
         });
     });
 

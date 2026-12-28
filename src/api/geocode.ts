@@ -7,11 +7,17 @@ type ReverseGeocodeResult = {
   error?: string;
 };
 
-// Resolves an address for a latitude/longitude using OpenStreetMap Nominatim.
+export type Place = { lat: number; lng: number; label: string };
+
+type SearchPlacesResult =
+  | { ok: true; places: Place[] }
+  | { ok: false; error: string };
+
+// Resolves an address for a latitude/longitude.
 export const reverseGeocode = async (
   lat: number,
   lng: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<ReverseGeocodeResult> => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return {
@@ -21,34 +27,41 @@ export const reverseGeocode = async (
     };
   }
 
-  const url = new URL("https://nominatim.openstreetmap.org/reverse");
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("lat", String(lat));
-  url.searchParams.set("lon", String(lng));
-  url.searchParams.set("zoom", "18");
-  url.searchParams.set("addressdetails", "1");
-
-  const res = await apiRequest<{ display_name?: string }>(url.toString(), {
-    method: "GET",
-    absolute: true,
-    headers: { Accept: "application/json" },
+  const res = await apiRequest<{ address?: string | null }>("/places/at", {
+    method: "POST",
+    body: { lat, lng, language: i18n.resolvedLanguage },
     signal,
     fallbackError: i18n.t("geocode.resolveFailed", { ns: "api" }),
   });
   if (!res.ok) {
     return { ok: false, address: null, error: res.error };
   }
-
-  const address =
-    typeof res.data?.display_name === "string"
-      ? res.data.display_name.trim()
-      : "";
-  if (!address) {
+  if (!res.data.address) {
     return {
       ok: false,
       address: null,
       error: i18n.t("geocode.noAddress", { ns: "api" }),
     };
   }
-  return { ok: true, address };
+  return { ok: true, address: res.data.address };
+};
+
+/**
+ * Finds places in Indonesia by name.
+ *
+ * Only for a search the person asks for, not on every key press: the server may only
+ * look up one place a second, for everybody together.
+ */
+export const searchPlaces = async (
+  text: string,
+  signal?: AbortSignal,
+): Promise<SearchPlacesResult> => {
+  const res = await apiRequest<{ places?: Place[] }>("/places/search", {
+    method: "POST",
+    body: { text, language: i18n.resolvedLanguage },
+    signal,
+    fallbackError: i18n.t("geocode.searchFailed", { ns: "api" }),
+  });
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true, places: res.data.places ?? [] };
 };

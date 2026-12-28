@@ -19,7 +19,7 @@ describe('map utils', () => {
 
         it('should return correct color for OFFLINE/Others', () => {
             expect(statusColor('OFFLINE')).toBe('rgba(244,67,54,0.95)');
-            expect(statusColor('UNKNOWN')).toBe('rgba(244,67,54,0.95)');
+            expect(statusColor('UNKNOWN' as any)).toBe('rgba(244,67,54,0.95)');
         });
     });
 });

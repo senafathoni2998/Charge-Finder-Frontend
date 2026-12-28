@@ -1,6 +1,4 @@
 import type { TFunction } from "i18next";
-import { minutesAgo } from "../../utils/time";
-import { UI } from "../../theme/theme";
 import type { AdminUser } from "./types";
 
 // Narrows unknown values into records for safe key access.
@@ -31,32 +29,6 @@ const formatNameFromEmail = (t: TFunction, email: string) => {
   return cleaned || t("users.defaultName", { ns: "admin" });
 };
 
-// Formats last-active timestamps into a compact display label.
-const formatLastActive = (t: TFunction, value: unknown): string => {
-  if (typeof value === "number") {
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) {
-      return t("users.minutesAgo", {
-        ns: "admin",
-        minutes: minutesAgo(parsed.toISOString()),
-      });
-    }
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return t("users.notAvailable", { ns: "admin" });
-    const parsed = Date.parse(trimmed);
-    if (!Number.isNaN(parsed)) {
-      return t("users.minutesAgo", {
-        ns: "admin",
-        minutes: minutesAgo(new Date(parsed).toISOString()),
-      });
-    }
-    return trimmed;
-  }
-  return t("users.notAvailable", { ns: "admin" });
-};
-
 // Converts raw status fields into a normalized admin status value.
 const normalizeUserStatus = (
   raw: Record<string, unknown>
@@ -65,7 +37,6 @@ const normalizeUserStatus = (
   if (typeof statusValue === "string") {
     const normalized = statusValue.trim().toLowerCase();
     if (normalized === "active" || normalized === "enabled") return "active";
-    if (normalized === "pending" || normalized === "invited") return "pending";
     if (
       normalized === "suspended" ||
       normalized === "blocked" ||
@@ -103,16 +74,6 @@ export const normalizeAdminUser = (
   const role =
     normalizeRoleValue(data.role ?? data.roles ?? data.userRole) || "user";
   const status = normalizeUserStatus(data);
-  const lastActive = formatLastActive(
-    t,
-    data.lastActive ??
-      data.last_active ??
-      data.lastLogin ??
-      data.last_login ??
-      data.lastSeen ??
-      data.updatedAt ??
-      data.updated_at
-  );
   const finalEmail = email || "unknown@chargefinder.app";
   const finalName = name || formatNameFromEmail(t, finalEmail);
 
@@ -122,105 +83,5 @@ export const normalizeAdminUser = (
     email: finalEmail,
     role,
     status,
-    lastActive,
   };
-};
-
-// Computes the next status for the toggle action button.
-export const nextStatusForUser = (status: AdminUser["status"]) => {
-  if (status === "active") return "suspended";
-  if (status === "suspended") return "active";
-  return "active";
-};
-
-// Maps a user status to the action label shown in the UI.
-export const userActionLabel = (t: TFunction, status: AdminUser["status"]) => {
-  if (status === "active") return t("users.actions.suspend", { ns: "admin" });
-  if (status === "suspended")
-    return t("users.actions.activate", { ns: "admin" });
-  return t("users.actions.approve", { ns: "admin" });
-};
-
-// Defines the station status chip colors for the admin list.
-export const statusChipStyles = (status: string) => {
-  switch (status) {
-    case "AVAILABLE":
-      return {
-        backgroundColor: "rgba(0, 200, 83, 0.12)",
-        border: "1px solid rgba(0, 200, 83, 0.35)",
-        color: UI.text,
-      };
-    case "BUSY":
-      return {
-        backgroundColor: "rgba(255, 193, 7, 0.18)",
-        border: "1px solid rgba(255, 193, 7, 0.4)",
-        color: UI.text,
-      };
-    case "OFFLINE":
-      return {
-        backgroundColor: "rgba(244, 67, 54, 0.14)",
-        border: "1px solid rgba(244, 67, 54, 0.35)",
-        color: UI.text,
-      };
-    default:
-      return {
-        backgroundColor: "rgba(10, 10, 16, 0.05)",
-        border: `1px solid ${UI.border2}`,
-        color: UI.text,
-      };
-  }
-};
-
-// Defines role chip colors for admin user badges.
-export const roleChipStyles = (role: string) => {
-  switch (role) {
-    case "admin":
-      return {
-        backgroundColor: "rgba(124,92,255,0.12)",
-        border: "1px solid rgba(124,92,255,0.35)",
-        color: UI.text,
-      };
-    case "operator":
-      return {
-        backgroundColor: "rgba(0,229,255,0.12)",
-        border: "1px solid rgba(0,229,255,0.35)",
-        color: UI.text,
-      };
-    default:
-      return {
-        backgroundColor: "rgba(10, 10, 16, 0.05)",
-        border: `1px solid ${UI.border2}`,
-        color: UI.text,
-      };
-  }
-};
-
-// Defines user status chip colors for the admin list.
-export const userStatusChipStyles = (status: AdminUser["status"]) => {
-  switch (status) {
-    case "active":
-      return {
-        backgroundColor: "rgba(0, 200, 83, 0.12)",
-        border: "1px solid rgba(0, 200, 83, 0.35)",
-        color: UI.text,
-      };
-    case "pending":
-      return {
-        backgroundColor: "rgba(255, 193, 7, 0.18)",
-        border: "1px solid rgba(255, 193, 7, 0.4)",
-        color: UI.text,
-      };
-    case "suspended":
-      return {
-        backgroundColor: "rgba(244, 67, 54, 0.14)",
-        border: "1px solid rgba(244, 67, 54, 0.35)",
-        color: UI.text,
-      };
-    default:
-      return {
-        backgroundColor: "rgba(10, 10, 16, 0.05)",
-        border: `1px solid ${UI.border2}`,
-        color: UI.text,
-      };
-  }
 };

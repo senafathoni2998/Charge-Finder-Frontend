@@ -1,7 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { ConnectorType } from "../../models/model";
 
-type AuthState = {
+export type AuthState = {
   isAuthenticated: boolean;
   email: string | null;
   userId: string | null;
@@ -10,9 +10,21 @@ type AuthState = {
   role: UserRole | null;
   cars: UserCar[];
   activeCarId: string | null;
+  /** Why the server signed them out, until they have seen it. */
+  notice: string | null;
 };
 
 type UserRole = "admin" | "user";
+
+/** Whoever the server just signed in. The fields can be missing or empty. */
+export type SignedInUser = {
+  id?: string | number;
+  email?: string;
+  name?: string;
+  region?: string;
+  role?: string;
+  token?: string;
+};
 
 export type UserCar = {
   id: string;
@@ -25,6 +37,18 @@ export type UserCar = {
   batteryStatus?: string | null;
   lastBatteryUpdatedAt?: string | null;
   isActive?: boolean;
+};
+
+const SIGNED_OUT: AuthState = {
+  isAuthenticated: false,
+  email: null,
+  userId: null,
+  name: null,
+  region: null,
+  role: null,
+  cars: [],
+  activeCarId: null,
+  notice: null,
 };
 
 const VALID_CONNECTORS = new Set<ConnectorType>(["CCS2", "Type2", "CHAdeMO"]);
@@ -161,19 +185,9 @@ const ensureActiveCarId = (
   return cars.length ? cars[0].id : null;
 };
 
-const getInitialAuth = (): AuthState => {
-  if (typeof window === "undefined") {
-    return {
-      isAuthenticated: false,
-      email: null,
-      userId: null,
-      name: null,
-      region: null,
-      role: null,
-      cars: [],
-      activeCarId: null,
-    };
-  }
+/** What this browser remembers of who signed in, on any of its tabs. */
+export const storedAuth = (): AuthState => {
+  if (typeof window === "undefined") return SIGNED_OUT;
   try {
     const token = window.localStorage.getItem("cf_auth_token");
     const email = window.localStorage.getItem("cf_auth_email");
@@ -197,24 +211,16 @@ const getInitialAuth = (): AuthState => {
       role,
       cars: mergedCars,
       activeCarId,
+      notice: null,
     };
   } catch {
-    return {
-      isAuthenticated: false,
-      email: null,
-      name: null,
-      userId: null,
-      region: null,
-      role: null,
-      cars: [],
-      activeCarId: null,
-    };
+    return SIGNED_OUT;
   }
 };
 
 const authSlice = createSlice({
   name: "auth",
-  initialState: getInitialAuth(),
+  initialState: storedAuth(),
   reducers: {
     login(
       state,
@@ -226,12 +232,18 @@ const authSlice = createSlice({
         role?: string | null;
       }>
     ) {
+      // A link for a new password signs in as well, whoever was signed in here before.
+      if (state.userId !== action.payload.userId) {
+        state.cars = [];
+        state.activeCarId = null;
+      }
       state.isAuthenticated = true;
       state.userId = action.payload.userId;
       state.name = action.payload.name;
       state.email = action.payload.email;
       state.region = action.payload.region;
       state.role = normalizeRole(action.payload.role);
+      state.notice = null;
     },
     updateProfile(
       state,
@@ -275,15 +287,14 @@ const authSlice = createSlice({
     setActiveCar(state, action: PayloadAction<string | null>) {
       state.activeCarId = action.payload;
     },
-    logout(state) {
-      state.isAuthenticated = false;
-      state.email = null;
-      state.userId = null;
-      state.name = null;
-      state.region = null;
-      state.role = null;
-      state.cars = [];
-      state.activeCarId = null;
+    logout: () => SIGNED_OUT,
+    /** Signed out by the server instead of by the person, and why. */
+    sessionEnded: (_state, action: PayloadAction<string>) => ({
+      ...SIGNED_OUT,
+      notice: action.payload,
+    }),
+    noticeSeen(state) {
+      state.notice = null;
     },
   },
 });
@@ -291,6 +302,8 @@ const authSlice = createSlice({
 export const {
   login,
   logout,
+  noticeSeen,
+  sessionEnded,
   setCars,
   addCar,
   removeCar,

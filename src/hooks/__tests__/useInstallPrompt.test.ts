@@ -15,7 +15,6 @@ const fireBeforeInstallPrompt = (
     cancelable: true,
   }) as FakePrompt;
   event.prompt = vi.fn().mockResolvedValue(undefined);
-  // @ts-expect-error test shim
   event.userChoice = Promise.resolve({ outcome, platform: "web" });
   act(() => {
     window.dispatchEvent(event);
@@ -69,8 +68,7 @@ describe("useInstallPrompt", () => {
       cancelable: true,
     }) as FakePrompt;
     event.prompt = vi.fn().mockRejectedValue(new DOMException("InvalidState"));
-    // @ts-expect-error test shim
-    event.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
+      event.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
     act(() => {
       window.dispatchEvent(event);
     });

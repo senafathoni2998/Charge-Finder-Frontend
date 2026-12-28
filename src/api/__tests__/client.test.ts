@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { apiRequest } from "../client";
+import i18n from "../../i18n";
+import { apiRequest, whenRefused } from "../client";
 
 describe("apiRequest", () => {
   const baseUrl = "http://localhost:3000";
@@ -91,19 +92,20 @@ describe("apiRequest", () => {
     expect(res).toEqual({ ok: false, status: 500, error: "Could not load." });
   });
 
-  it("does not require a base URL or send credentials for absolute requests", async () => {
-    vi.stubEnv("VITE_APP_BACKEND_URL", "");
-    (global.fetch as any).mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ ok: 1 }),
-    });
-    const res = await apiRequest("https://example.com/x", { absolute: true });
-    expect(res.ok).toBe(true);
-    expect(fetch).toHaveBeenCalledWith(
-      "https://example.com/x",
-      expect.not.objectContaining({ credentials: "include" })
+  it("answers in the person's language", async () => {
+    await i18n.changeLanguage("id");
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ message: "Station not found." }), { status: 404 }),
     );
+    expect(await apiRequest("/x")).toMatchObject({
+      ok: false,
+      error: "Stasiun tidak ditemukan.",
+    });
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await apiRequest("/x")).toMatchObject({
+      ok: false,
+      error: "Tidak ada koneksi. Periksa internet Anda, lalu coba lagi.",
+    });
   });
 
   it("normalizes network errors with the thrown message", async () => {
@@ -112,8 +114,7 @@ describe("apiRequest", () => {
     expect(res).toEqual({ ok: false, status: 0, error: "boom" });
   });
 
-  it("reports a timeout as an aborted result", async () => {
-    vi.useFakeTimers();
+  const neverAnswer = () =>
     (global.fetch as any).mockImplementation(
       (_url: string, opts: { signal: AbortSignal }) =>
         new Promise((_resolve, reject) => {
@@ -122,6 +123,50 @@ describe("apiRequest", () => {
           );
         })
     );
+
+  // Half a megabyte takes longer than 15 seconds on a slow connection.
+  it("waits a minute for a photo to arrive, and 15 seconds for anything else", async () => {
+    vi.useFakeTimers();
+    neverAnswer();
+    const ended = vi.fn();
+    void apiRequest("/x", { method: "POST", body: { a: 1 } }).then(ended);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(ended).toHaveBeenCalledTimes(1);
+
+    void apiRequest("/x", { method: "POST", body: new FormData() }).then(ended);
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(ended).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(ended).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  describe("when the server does not accept who is asking", () => {
+    const refused = vi.fn();
+    beforeEach(() => {
+      refused.mockClear();
+      whenRefused(refused);
+    });
+    afterEach(() => whenRefused(undefined));
+    const answer = (status: number) =>
+      vi.mocked(fetch).mockResolvedValue(new Response("{}", { status }));
+
+    it.each([401, 403])("says so after a %i", async (status) => {
+      answer(status);
+      expect(await apiRequest("/x")).toMatchObject({ ok: false, status });
+      expect(refused).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([200, 422, 429, 503])("has nothing to say after a %i", async (status) => {
+      answer(status);
+      await apiRequest("/x");
+      expect(refused).not.toHaveBeenCalled();
+    });
+  });
+
+  it("reports a timeout as an aborted result", async () => {
+    vi.useFakeTimers();
+    neverAnswer();
     const promise = apiRequest("/x", { timeoutMs: 1000 });
     await vi.advanceTimersByTimeAsync(1000);
     const res = await promise;

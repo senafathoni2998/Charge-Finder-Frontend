@@ -5,7 +5,7 @@ describe('vehicleRequests', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         // Set environment variable
-        import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
     });
 
     describe('deleteVehicleRequest', () => {
@@ -24,7 +24,7 @@ describe('vehicleRequests', () => {
         });
 
         it('should handle missing backend URL', async () => {
-            import.meta.env.VITE_APP_BACKEND_URL = '';
+            vi.stubEnv('VITE_APP_BACKEND_URL', '');
 
             const result = await deleteVehicleRequest({ vehicleId: 'car-123', userId: 'user-456' });
 
@@ -137,7 +137,7 @@ describe('vehicleRequests', () => {
         });
 
         it('should handle missing backend URL', async () => {
-            import.meta.env.VITE_APP_BACKEND_URL = '';
+            vi.stubEnv('VITE_APP_BACKEND_URL', '');
 
             const result = await setActiveVehicleRequest({ vehicleId: 'car-123', userId: 'user-456' });
 

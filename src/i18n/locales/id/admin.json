@@ -1,45 +1,45 @@
 {
   "header": {
     "title": "Pusat Kendali Admin",
-    "subtitle": "Kelola stasiun, pengguna, dan kesehatan operasional di satu tempat.",
-    "roleChip": "Peran: Admin",
-    "addStation": "Tambah stasiun",
-    "inviteUser": "Undang pengguna"
-  },
-  "snapshot": {
-    "title": "Ringkasan operasional",
-    "subtitle": "Tinjau sinyal utama dan jaga jaringan tetap sehat.",
-    "chips": {
-      "synced": "Stasiun tersinkron",
-      "security": "Pemeriksaan keamanan lolos",
-      "lastSync": "Sinkronisasi terakhir 5m lalu"
-    }
+    "subtitle": "Kelola stasiun dan pengguna di satu tempat."
   },
   "stats": {
-    "stations": {
-      "label": "Stasiun",
-      "caption": "{{count}} daring"
-    },
-    "offlineAlerts": {
-      "label": "Peringatan stasiun nonaktif",
-      "caption": "Perlu ditinjau"
-    },
-    "users": {
-      "label": "Pengguna",
-      "caption": "{{count}} aktif"
-    },
-    "admins": {
-      "label": "Admin",
-      "caption": "Akses istimewa"
-    }
+    "title": "Ringkasan",
+    "stations": "Stasiun",
+    "available": "{{count}} tersedia",
+    "offline": "Stasiun nonaktif",
+    "users": "Pengguna",
+    "suspended": "{{count}} ditangguhkan",
+    "admins": "Admin"
   },
+  "issues": {
+    "title": "Perlu diperiksa",
+    "subtitle": "Data yang mungkin salah. Yang paling merugikan pengendara ada di atas.",
+    "none_other": "Tidak ada yang janggal di {{count}} stasiun.",
+    "worst_other": "Ini yang terparah dari {{count}} stasiun.",
+    "edit": "Ubah {{name}}",
+    "reportedBroken_other": "Minggu ini {{bad}} dari {{count}} pengendara menemukan charger rusak atau tidak bisa diakses, terakhir {{when}}.",
+    "closedReserved_other": "Nonaktif, padahal {{count}} reservasi belum lewat. Yang pertama: {{when}}.",
+    "closedInUse_other": "Nonaktif, padahal {{count}} mobil sedang mengisi di sini.",
+    "abroad": "Titiknya di luar Indonesia: {{place}}.",
+    "notOnMap": "Tidak ditemukan di peta. Buka formulirnya, periksa titiknya, lalu simpan.",
+    "price": "“{{field}}” tercatat {{amount}}.",
+    "serviceFee": "“{{field}}” tercatat {{amount}}, di atas batas pemerintah {{most}}.",
+    "freePorts": "{{type}} tercatat {{recorded}} port kosong. Tidak mungkin lebih dari {{possible}}.",
+    "looksFull": "Tampil penuh, terakhir diubah {{when}}, padahal tidak ada yang mengisi lewat aplikasi.",
+    "power": "{{type}} tercatat {{power}} kW.",
+    "twin": "Namanya sama dengan stasiun di {{address}}, {{distance}} dari sini."
+  },
+  "actionsFor": "Tindakan untuk {{name}}",
   "stationCard": {
-    "title": "Manajemen stasiun",
-    "subtitle": "Tinjau ketersediaan, ubah detail, dan selesaikan masalah.",
+    "title": "Stasiun",
+    "add": "Tambah stasiun",
+    "search": "Cari stasiun",
+    "searchPlaceholder": "Nama, alamat, atau ID",
     "filters": "Filter",
     "filtersActive": "Filter ({{count}})",
-    "newStation": "Stasiun baru",
-    "searchPlaceholder": "Cari stasiun, ID, atau kota"
+    "noMatch": "Tidak ada stasiun yang cocok.",
+    "empty": "Belum ada stasiun."
   },
   "filters": {
     "title": "Filter",
@@ -49,50 +49,48 @@
     "connectors": "Konektor",
     "minimumPower": "Daya minimum"
   },
-  "stationList": {
-    "loading": "Memuat stasiun",
-    "empty": "Tidak ada stasiun ditemukan.",
-    "emptyFiltered": "Tidak ada stasiun yang cocok dengan filter saat ini."
-  },
   "stationItem": {
-    "ports": "{{available}}/{{total}} port",
-    "updated": "Diperbarui {{minutes}}m lalu",
-    "actionsAria": "Aksi stasiun"
+    "ports": "{{free}} dari {{total}} port kosong",
+    "updated": "Diperbarui {{when}}"
+  },
+  "deleteStation": {
+    "title": "Hapus {{name}}?",
+    "message": "Stasiun ini hilang dari peta untuk semua orang. Reservasi yang belum lewat dibatalkan, dan tiket yang belum dipakai tidak bisa dipakai lagi. Tindakan ini tidak bisa dibatalkan. Kalau hanya tutup sementara, ubah statusnya menjadi Nonaktif."
   },
   "userCard": {
-    "title": "Manajemen pengguna",
-    "subtitle": "Kelola peran, akses, dan kesehatan akun.",
-    "addUser": "Tambah pengguna",
-    "searchPlaceholder": "Cari pengguna atau email"
-  },
-  "userList": {
-    "loading": "Memuat pengguna...",
-    "empty": "Tidak ada pengguna ditemukan."
+    "title": "Pengguna",
+    "add": "Tambah pengguna",
+    "search": "Cari pengguna",
+    "searchPlaceholder": "Nama atau email",
+    "cutOff": "Daftar dan pencarian ini hanya memuat {{listed}} dari {{total}} pengguna.",
+    "noMatch": "Tidak ada pengguna yang cocok."
   },
   "userItem": {
-    "lastActive": "Terakhir aktif: {{value}}",
-    "actionsAria": "Aksi pengguna"
+    "you": "Anda",
+    "admin": "Admin",
+    "suspended": "Ditangguhkan"
   },
   "users": {
-    "actions": {
-      "suspend": "Tangguhkan",
-      "activate": "Aktifkan",
-      "approve": "Setujui"
-    },
-    "justNow": "Baru saja",
-    "minutesAgo": "{{minutes}}m lalu",
-    "notAvailable": "N/A",
     "defaultName": "Pengguna"
   },
-  "confirm": {
-    "deleteStation": "Hapus stasiun {{name}}? Tindakan ini tidak dapat dibatalkan.",
-    "deleteUser": "Hapus pengguna {{name}}? Tindakan ini tidak dapat dibatalkan."
+  "suspend": {
+    "title": "Tangguhkan {{name}}?",
+    "message": "Akun ini langsung tidak bisa dipakai, sampai Anda mengaktifkannya lagi. Reservasinya yang belum lewat dibatalkan, dan tidak kembali bila akunnya diaktifkan.",
+    "action": "Tangguhkan"
+  },
+  "activate": {
+    "title": "Aktifkan {{name}}?",
+    "message": "Akun ini bisa dipakai lagi.",
+    "action": "Aktifkan"
+  },
+  "delete": {
+    "title": "Hapus {{name}}?",
+    "message": "Mobil, tiket, riwayat pengisian daya, reservasi, dan perjalanan akun ini ikut terhapus. Ulasan dan laporan kondisinya tetap ada, tanpa nama. Tindakan ini tidak bisa dibatalkan.",
+    "action": "Hapus"
   },
   "errors": {
-    "loadStations": "Tidak dapat memuat stasiun.",
-    "deleteStation": "Tidak dapat menghapus stasiun.",
-    "loadUsers": "Tidak dapat memuat pengguna.",
-    "updateUser": "Tidak dapat memperbarui pengguna.",
-    "deleteUser": "Tidak dapat menghapus pengguna."
-  }
+    "deleteStation": "Stasiun tidak bisa dihapus.",
+    "changeUser": "Pengguna tidak bisa diubah."
+  },
+  "saved": "{{name}} sudah disimpan."
 }
