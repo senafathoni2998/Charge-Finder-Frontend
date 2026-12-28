@@ -75,7 +75,7 @@
   },
   "suspend": {
     "title": "Tangguhkan {{name}}?",
-    "message": "Akun ini langsung tidak bisa dipakai, sampai Anda mengaktifkannya lagi.",
+    "message": "Akun ini langsung tidak bisa dipakai, sampai Anda mengaktifkannya lagi. Reservasinya yang belum lewat dibatalkan, dan tidak kembali bila akunnya diaktifkan.",
     "action": "Tangguhkan"
   },
   "activate": {

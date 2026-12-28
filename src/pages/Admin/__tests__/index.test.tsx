@@ -328,6 +328,10 @@ describe('AdminPage', () => {
             await show();
             const dialog = await pick('Citra', 'Suspend');
             expect(dialog.getByText('Suspend Citra?')).toBeInTheDocument();
+            // Unlike the account, these do not come back.
+            expect(
+                dialog.getByText(/reservations that are not over yet are cancelled/)
+            ).toBeInTheDocument();
             usersLoaded([user('u3', 'Citra', { status: 'suspended' })]);
             fireEvent.click(dialog.getByRole('button', { name: 'Suspend' }));
             await waitFor(() =>

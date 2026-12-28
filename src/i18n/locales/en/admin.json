@@ -80,7 +80,7 @@
   },
   "suspend": {
     "title": "Suspend {{name}}?",
-    "message": "The account stops working right away, until you activate it again.",
+    "message": "The account stops working right away, until you activate it again. Its reservations that are not over yet are cancelled, and activating does not bring them back.",
     "action": "Suspend"
   },
   "activate": {
