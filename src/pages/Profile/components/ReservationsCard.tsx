@@ -52,7 +52,7 @@ export default function ReservationsCard() {
     if (!chosen?.id) return null;
     const answer = await cancelReservation(chosen.id);
     if (!answer.ok) return answer.error ?? null;
-    // The reply names no station, so the list is asked for again.
+    // So that it moves to the ones that are over.
     await reload();
     return null;
   };
