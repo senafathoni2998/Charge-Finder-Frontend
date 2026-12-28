@@ -183,6 +183,7 @@ export default function TripPlannerPage() {
                   }))
                 : null
             }
+            road={plan?.road?.line}
             placing={nextEnd}
             onPick={handlePick}
           />

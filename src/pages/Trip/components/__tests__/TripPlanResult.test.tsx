@@ -126,6 +126,50 @@ describe("TripPlanResult", () => {
     );
   });
 
+  describe("a plan by real roads", () => {
+    const [first, last] = plan.legs;
+    const measured: TripPlan = {
+      ...plan,
+      road: { line: "_p~iF~ps|U", minutes: 178 },
+      legs: [
+        { ...first, minutes: 50 },
+        { ...last, minutes: 128 },
+      ],
+    };
+
+    it("says how long it takes to drive, in all and to each stop", () => {
+      show({ plan: measured });
+      expect(
+        screen.getByText("130 km by road, about 3 hr of driving without traffic."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/This is an estimate/)).not.toBeInTheDocument();
+      const steps = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(steps.map((step) => step.textContent)).toEqual([
+        "AJakarta, IndonesiaLeave with 90%",
+        "1Midway ChargeAfter 60 km (50 min), arrive with 25%, charge to 80%CCS2, 120 kW",
+        "BKota Bandung, Jawa BaratAfter 70 km (2 hr 10 min), arrive with 57%",
+      ]);
+    });
+
+    // The rules of the server that knows the roads.
+    it("says whose data the roads are, and where to repair them", () => {
+      show({ plan: measured });
+      expect(screen.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute(
+        "href",
+        "https://www.openstreetmap.org/copyright",
+      );
+      expect(screen.getByRole("link", { name: "Report it" })).toHaveAttribute(
+        "href",
+        "https://www.openstreetmap.org/fixthemap",
+      );
+    });
+
+    it("says neither about an estimate", () => {
+      show();
+      expect(screen.queryByRole("link", { name: "OpenStreetMap" })).not.toBeInTheDocument();
+    });
+  });
+
   it("says when no charging is needed", () => {
     show({ plan: { ...plan, stops: [], totalStops: 0, legs: plan.legs.slice(1) } });
     expect(screen.getByRole("heading", { name: "You get there without charging" })).toBeInTheDocument();

@@ -6,5 +6,6 @@
   "Starting charge does not clear the reserve buffer — charge before departing.": "The battery is no higher than its reserve when you leave. Charge before you go.",
   "Charge target does not clear the reserve buffer by enough to make progress — raise chargeToPercent or lower bufferPercent.": "“Charge up to” is too close to “Battery reserve”. Raise the first or lower the second.",
   "Looking up places failed, please try again later.": "The search did not work. Try again, or pick the place on the map.",
+  "There is no road or ferry between these places.": "There is no road or ferry between these places.",
   "No feasible route found within the range, corridor and connector constraints. Try a larger detour, a lower minimum power, more connector types, or a higher charge target.": "No fitting station is within the car's range. Try leaving with a fuller battery, a longer detour, a lower minimum power or more connector types."
 }

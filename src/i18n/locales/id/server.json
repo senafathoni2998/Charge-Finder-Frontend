@@ -131,6 +131,7 @@
   "Charge target does not clear the reserve buffer by enough to make progress — raise chargeToPercent or lower bufferPercent.": "“Isi hingga” terlalu dekat dengan “Cadangan baterai”. Naikkan yang pertama atau turunkan yang kedua.",
   "Looking up places failed, please try again later.": "Pencarian gagal. Coba lagi, atau pilih tempatnya di peta.",
   "No feasible route found within the range, corridor and connector constraints. Try a larger detour, a lower minimum power, more connector types, or a higher charge target.": "Tidak ada stasiun yang cocok dalam jangkauan mobil. Coba berangkat dengan baterai lebih penuh, perbesar jarak memutar, turunkan daya minimum, atau tambah jenis konektor.",
+  "There is no road or ferry between these places.": "Tidak ada jalan atau kapal feri di antara kedua tempat ini.",
 
   "Could not create user, please try again.": "Pengguna gagal dibuat. Coba lagi.",
   "Creating station failed, please try again.": "Stasiun gagal dibuat. Coba lagi.",

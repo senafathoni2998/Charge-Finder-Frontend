@@ -133,12 +133,13 @@ Each page folder follows a consistent convention: `index.tsx` (container), local
 
 ### Environment variables
 
-Copy `.env.example` to `.env` (or `.env.local`). Both variables are Vite `VITE_`-prefixed and therefore exposed to the client.
+Copy `.env.example` to `.env` (or `.env.local`). The variables are Vite `VITE_`-prefixed and therefore exposed to the client.
 
 | Name | Required? | Description | Default / example |
 |---|---|---|---|
 | `VITE_APP_BACKEND_URL` | Yes | Backend API base URL. Must include the `/api` prefix and have no trailing slash. Also used to derive the `ws`/`wss` charging socket URL. | `http://localhost:5000/api` |
 | `VITE_MAPTILER_KEY` | No | MapTiler API key for map tiles. If empty, the map falls back to public OpenStreetMap tiles (dev-only per OSM's tile-usage policy). | *(empty → OSM tiles)* |
+| `VITE_CONTACT_EMAIL` | No | Email address where people can reach whoever runs the app, shown in the corner of every map. Required by the public routing server that the backend can use for distances (`ROUTING_URL`). | *(empty → not shown)* |
 
 ### Install
 

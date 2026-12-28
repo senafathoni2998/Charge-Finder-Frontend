@@ -50,6 +50,10 @@
     "hours_other": "{{count}} jam lalu",
     "days_other": "{{count}} hari lalu"
   },
+  "drive": {
+    "hours_other": "{{count}} jam",
+    "minutes_other": "{{count}} menit"
+  },
   "photo": {
     "label": "Foto profil (opsional)",
     "choose": "Pilih foto",
@@ -75,6 +79,7 @@
     "serviceFee": "Biaya layanan",
     "total": "Total"
   },
+  "contact": "Kontak",
   "stationCredit": {
     "label": "Data stasiun",
     "adapted": "diolah"

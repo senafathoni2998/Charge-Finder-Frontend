@@ -48,6 +48,17 @@ export function formatTimeAgo(
   });
 }
 
+/** How long a drive takes: "48 menit", "9 jam 25 menit". Past an hour in fives. */
+export const formatDrive = (minutes: number): string => {
+  const whole =
+    minutes < 59.5 ? Math.max(1, Math.round(minutes)) : Math.round(minutes / 5) * 5;
+  const unit = (count: number, name: "hours" | "minutes") =>
+    count ? i18n.t(`drive.${name}`, { ns: "common", count }) : "";
+  return [unit(Math.floor(whole / 60), "hours"), unit(whole % 60, "minutes")]
+    .filter(Boolean)
+    .join(" ");
+};
+
 const toDate = (value: string | null | undefined): Date | null => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? date : null;

@@ -53,6 +53,12 @@
     "days_one": "{{count}} day ago",
     "days_other": "{{count}} days ago"
   },
+  "drive": {
+    "hours_one": "{{count}} hr",
+    "hours_other": "{{count}} hr",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min"
+  },
   "photo": {
     "label": "Profile photo (optional)",
     "choose": "Choose photo",
@@ -79,6 +85,7 @@
     "serviceFee": "Service fee",
     "total": "Total"
   },
+  "contact": "Contact",
   "stationCredit": {
     "label": "Stations",
     "adapted": "adapted"
