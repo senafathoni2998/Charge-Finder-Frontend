@@ -184,9 +184,8 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 ### How it talks to the backend
 
 - **REST base URL:** `VITE_APP_BACKEND_URL` (expected to already include `/api`).
-- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/users` (+ `/admin/users/:userId`).
+- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips/plan`, `/places/search`, `/places/at`, `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/users` (+ `/admin/users/:userId`).
 - **WebSocket:** `${ws|wss}://<backend host>/ws/charging-progress?stationId=<id>` for live charging progress.
-- **External call:** reverse geocoding hits OpenStreetMap Nominatim directly (the one non-backend, non-credentialed request).
 
 ## Testing
 

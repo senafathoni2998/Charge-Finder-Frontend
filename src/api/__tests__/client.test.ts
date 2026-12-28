@@ -92,21 +92,6 @@ describe("apiRequest", () => {
     expect(res).toEqual({ ok: false, status: 500, error: "Could not load." });
   });
 
-  it("does not require a base URL or send credentials for absolute requests", async () => {
-    vi.stubEnv("VITE_APP_BACKEND_URL", "");
-    (global.fetch as any).mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ ok: 1 }),
-    });
-    const res = await apiRequest("https://example.com/x", { absolute: true });
-    expect(res.ok).toBe(true);
-    expect(fetch).toHaveBeenCalledWith(
-      "https://example.com/x",
-      expect.not.objectContaining({ credentials: "include" })
-    );
-  });
-
   it("answers in the person's language", async () => {
     await i18n.changeLanguage("id");
     vi.mocked(fetch).mockResolvedValue(
@@ -175,12 +160,6 @@ describe("apiRequest", () => {
     it.each([200, 422, 429, 503])("has nothing to say after a %i", async (status) => {
       answer(status);
       await apiRequest("/x");
-      expect(refused).not.toHaveBeenCalled();
-    });
-
-    it("does not mean other websites", async () => {
-      answer(403);
-      await apiRequest("https://tiles.example.com/x", { absolute: true });
       expect(refused).not.toHaveBeenCalled();
     });
   });

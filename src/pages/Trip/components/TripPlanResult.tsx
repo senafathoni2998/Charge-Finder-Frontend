@@ -185,7 +185,7 @@ export default function TripPlanResult({
 
           <Stack spacing={1}>
             <Detail>
-              {t("result.straightLine", {
+              {t("result.byRoad", {
                 distance: formatDistance(plan.totalDistanceKm),
               })}
             </Detail>

@@ -120,7 +120,7 @@
   "Valid origin and destination { lat, lng } are required.": "Isi titik asal dan tujuan dulu.",
   "Starting charge does not clear the reserve buffer — charge before departing.": "Baterai saat berangkat tidak lebih dari cadangannya. Isi daya dulu sebelum berangkat.",
   "Charge target does not clear the reserve buffer by enough to make progress — raise chargeToPercent or lower bufferPercent.": "“Isi hingga” terlalu dekat dengan “Cadangan baterai”. Naikkan yang pertama atau turunkan yang kedua.",
-  "Route search hit its complexity limit before finding a route — narrow the corridor or tighten constraints and try again.": "Pencarian berhenti sebelum ada rute yang ketemu. Perkecil jarak memutarnya, lalu coba lagi.",
+  "Looking up places failed, please try again later.": "Pencarian gagal. Coba lagi, atau pilih tempatnya di peta.",
   "No feasible route found within the range, corridor and connector constraints. Try a larger detour, a lower minimum power, more connector types, or a higher charge target.": "Tidak ada stasiun yang cocok dalam jangkauan mobil. Coba berangkat dengan baterai lebih penuh, perbesar jarak memutar, turunkan daya minimum, atau tambah jenis konektor.",
 
   "Could not create user, please try again.": "Pengguna gagal dibuat. Coba lagi.",

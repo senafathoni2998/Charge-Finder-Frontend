@@ -34,7 +34,7 @@
     "possible_one": "You get there with 1 charge",
     "possible_other": "You get there with {{count}} charges",
     "impossible": "This trip doesn't work yet",
-    "straightLine": "{{distance}} in a straight line. Roads are usually longer, so check the route in Google Maps before you go.",
+    "byRoad": "About {{distance}} by road. This is an estimate, so check the route in Google Maps before you go.",
     "openMaps": "Open route in Google Maps",
     "leave": "Leave with {{percent}}%",
     "stop": "After {{distance}}, arrive with {{arrive}}%, charge to {{leave}}%",

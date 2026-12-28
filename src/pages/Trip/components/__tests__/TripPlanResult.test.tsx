@@ -71,10 +71,10 @@ describe("TripPlanResult", () => {
     expect(screen.getByRole("link", { name: "Midway Charge" })).toHaveAttribute("href", "/station/s1");
   });
 
-  // The server measures in straight lines, so a tight plan can fall short on the road.
-  it("does not pass a straight line off as the distance by road", () => {
+  // The server does not know the roads, so a tight plan can fall short.
+  it("does not pass an estimate off as the real distance", () => {
     show();
-    expect(screen.getByText(/^130 km in a straight line\./)).toBeInTheDocument();
+    expect(screen.getByText(/^About 130 km by road\. This is an estimate/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open route in Google Maps" })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=-6.2%2C106.8&destination=-6.9%2C107.6&waypoints=-6.5%2C107.2",

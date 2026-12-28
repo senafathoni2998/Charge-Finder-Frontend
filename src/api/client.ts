@@ -26,8 +26,6 @@ export type ApiRequestOptions = {
   credentials?: RequestCredentials;
   /** "no-store" asks the server itself, not the browser's copy. */
   cache?: "no-store";
-  /** When true, `path` is treated as a full URL; no base URL or credentials are applied. */
-  absolute?: boolean;
   /** Error message used when neither the response nor the thrown error has its own. */
   fallbackError?: string;
 };
@@ -62,21 +60,16 @@ export async function apiRequest<T = unknown>(
     headers,
     credentials = "include",
     cache,
-    absolute = false,
     fallbackError = i18n.t("client.requestFailed", { ns: "api" }),
   } = options;
 
-  let url = path;
-  if (!absolute) {
-    const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-    if (!baseUrl) {
-      return {
-        ok: false,
-        status: 0,
-        error: i18n.t("client.backendNotConfigured", { ns: "api" }),
-      };
-    }
-    url = `${baseUrl}${path}`;
+  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
+  if (!baseUrl) {
+    return {
+      ok: false,
+      status: 0,
+      error: i18n.t("client.backendNotConfigured", { ns: "api" }),
+    };
   }
 
   // Combine the caller's signal with an internal timeout into one abort signal so
@@ -99,7 +92,7 @@ export async function apiRequest<T = unknown>(
   const hasBody = body !== undefined && body !== null;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetch(`${baseUrl}${path}`, {
       method,
       ...(hasBody
         ? { body: isFormData ? (body as FormData) : JSON.stringify(body) }
@@ -110,7 +103,7 @@ export async function apiRequest<T = unknown>(
           : {}),
         ...headers,
       },
-      ...(absolute ? {} : { credentials }),
+      credentials,
       ...(cache ? { cache } : {}),
       signal: controller.signal,
     });
@@ -118,7 +111,7 @@ export async function apiRequest<T = unknown>(
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      if (!absolute && (response.status === 401 || response.status === 403)) {
+      if (response.status === 401 || response.status === 403) {
         onRefused?.();
       }
       return {

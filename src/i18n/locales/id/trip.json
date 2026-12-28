@@ -33,7 +33,7 @@
     "possible_zero": "Sampai tanpa mengisi daya",
     "possible_other": "Sampai dengan {{count}} kali mengisi daya",
     "impossible": "Perjalanan ini belum bisa ditempuh",
-    "straightLine": "{{distance}} garis lurus. Di jalan biasanya lebih jauh, jadi cek rutenya di Google Maps sebelum berangkat.",
+    "byRoad": "Sekitar {{distance}} lewat jalan. Ini perkiraan, jadi cek rutenya di Google Maps sebelum berangkat.",
     "openMaps": "Buka rute di Google Maps",
     "leave": "Berangkat dengan {{percent}}%",
     "stop": "Setelah {{distance}}, tiba dengan {{arrive}}%, isi hingga {{leave}}%",

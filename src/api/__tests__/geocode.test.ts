@@ -1,94 +1,95 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import i18n from '../../i18n';
-import { reverseGeocode, searchPlaces } from '../geocode';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import { reverseGeocode, searchPlaces } from "../geocode";
 
-describe('geocode API', () => {
-  beforeEach(() => {
-    global.fetch = vi.fn();
-  });
+const fetchMock = vi.fn();
+const answer = (body: unknown, status = 200) =>
+  fetchMock.mockResolvedValue({ ok: status < 400, status, json: async () => body });
+const sent = () => {
+  const [url, init] = fetchMock.mock.calls[0];
+  return { url, method: init.method, body: JSON.parse(init.body) };
+};
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+beforeEach(() => {
+  vi.stubEnv("VITE_APP_BACKEND_URL", "http://api.test/api");
+  vi.stubGlobal("fetch", fetchMock);
+});
 
-  describe('reverseGeocode', () => {
-    const lat = 10;
-    const lng = 20;
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+});
 
-    it('should return error for invalid coordinates', async () => {
-      const result = await reverseGeocode(NaN, lng);
-      expect(result).toEqual({ ok: false, address: null, error: "Invalid coordinates." });
+describe("reverseGeocode", () => {
+  it("asks our own server for the address, in the language of the app", async () => {
+    answer({ address: "Jalan Asia Afrika, Bandung" });
+    await i18n.changeLanguage("id");
+
+    expect(await reverseGeocode(-6.92, 107.6)).toEqual({
+      ok: true,
+      address: "Jalan Asia Afrika, Bandung",
     });
-
-    it('should resolve address successfully', async () => {
-      const mockAddress = '123 Main St';
-      (global.fetch as any).mockResolvedValue({
-        ok: true,
-        json: async () => ({ display_name: mockAddress }),
-      });
-
-      const result = await reverseGeocode(lat, lng);
-      expect(result).toEqual({ ok: true, address: mockAddress });
-      expect(fetch).toHaveBeenCalledWith(expect.stringContaining('nominatim.openstreetmap.org'), expect.objectContaining({ method: 'GET' }));
-    });
-
-    it('should handle no address found', async () => {
-        (global.fetch as any).mockResolvedValue({
-            ok: true,
-            json: async () => ({ }),
-        });
-    
-        const result = await reverseGeocode(lat, lng);
-        expect(result).toEqual({ ok: false, address: null, error: "No address found." });
-    });
-
-    it('should handle API errors', async () => {
-      (global.fetch as any).mockResolvedValue({
-        ok: false,
-        json: async () => ({ message: 'Service unavailable' }),
-      });
-
-      const result = await reverseGeocode(lat, lng);
-      expect(result).toEqual({ ok: false, address: null, error: 'Service unavailable' });
+    expect(sent()).toEqual({
+      url: "http://api.test/api/places/at",
+      method: "POST",
+      body: { lat: -6.92, lng: 107.6, language: "id" },
     });
   });
 
-  describe('searchPlaces', () => {
-    const answer = (body: unknown, ok = true) =>
-      (global.fetch as any).mockResolvedValue({ ok, status: ok ? 200 : 503, json: async () => body });
-
-    it('looks for places in Indonesia, in the language of the app', async () => {
-      answer([
-        { lat: '-6.9218457', lon: '107.6070833', display_name: 'Kota Bandung, Jawa Barat, Indonesia' },
-      ]);
-      await i18n.changeLanguage('id');
-
-      expect(await searchPlaces('bandung')).toEqual({
-        ok: true,
-        places: [{ lat: -6.9218457, lng: 107.6070833, label: 'Kota Bandung, Jawa Barat, Indonesia' }],
-      });
-
-      const url = new URL((fetch as any).mock.calls[0][0]);
-      expect(url.origin + url.pathname).toBe('https://nominatim.openstreetmap.org/search');
-      expect(Object.fromEntries(url.searchParams)).toMatchObject({
-        q: 'bandung',
-        countrycodes: 'id',
-        'accept-language': 'id',
-        limit: '5',
-      });
+  it("does not ask about a place that is not one", async () => {
+    expect(await reverseGeocode(NaN, 20)).toEqual({
+      ok: false,
+      address: null,
+      error: "Invalid coordinates.",
     });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    it('skips what it cannot put on a map', async () => {
-      answer([{ lat: 'x', lon: '107', display_name: 'A' }, { lat: '1', lon: '2' }]);
-      expect(await searchPlaces('a')).toEqual({ ok: true, places: [] });
+  it("says so when there is no address", async () => {
+    answer({ address: null });
+    expect(await reverseGeocode(10, 20)).toEqual({
+      ok: false,
+      address: null,
+      error: "No address found.",
     });
+  });
 
-    it('says so when the search fails', async () => {
-      answer({}, false);
-      expect(await searchPlaces('a')).toEqual({
-        ok: false,
-        error: 'The search did not work. Try again, or pick the place on the map.',
-      });
+  it("says so when it does not work", async () => {
+    answer({ message: "Looking up places failed, please try again later." }, 503);
+    expect(await reverseGeocode(10, 20)).toEqual({
+      ok: false,
+      address: null,
+      error: "The search did not work. Try again, or pick the place on the map.",
+    });
+  });
+});
+
+describe("searchPlaces", () => {
+  // Not in the address: that is kept in the log of the server, and what people look
+  // for can be where they live.
+  it("asks our own server, and not in the address of the request", async () => {
+    const bandung = { lat: -6.9218457, lng: 107.6070833, label: "Kota Bandung, Jawa Barat" };
+    answer({ places: [bandung] });
+
+    expect(await searchPlaces("bandung")).toEqual({ ok: true, places: [bandung] });
+    expect(sent()).toEqual({
+      url: "http://api.test/api/places/search",
+      method: "POST",
+      body: { text: "bandung", language: "en" },
+    });
+  });
+
+  it("finds nothing in an answer without places", async () => {
+    answer({});
+    expect(await searchPlaces("a")).toEqual({ ok: true, places: [] });
+  });
+
+  it("says what else one can do when the search fails", async () => {
+    answer({ message: "Looking up places failed, please try again later." }, 503);
+    expect(await searchPlaces("a")).toEqual({
+      ok: false,
+      error: "The search did not work. Try again, or pick the place on the map.",
     });
   });
 });
