@@ -385,7 +385,7 @@ describe('map page: what the map shows', () => {
             locate(JAKARTA);
             expect(await screen.findByText(/latest stations.*3 hours ago/i)).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', { name: /Battery almost empty\?/ }));
-            expect(await screen.findByRole('alert')).toHaveTextContent('This was saved 3 hours ago');
+            expect(await screen.findByRole('alert')).toHaveTextContent('This list was saved 3 hours ago');
             expect(screen.queryByText(/latest stations/i)).not.toBeInTheDocument();
         });
 

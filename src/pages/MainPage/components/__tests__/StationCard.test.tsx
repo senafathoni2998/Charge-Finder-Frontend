@@ -225,6 +225,11 @@ describe('StationCard', () => {
             expect(screen.queryByText(/ports free/)).not.toBeInTheDocument();
         });
 
+        it('says when drivers could not charge there this week', () => {
+            show({ ...priced, trustScore: null, trustSampleCount: 2, reportedBroken: true });
+            expect(screen.getByText('Reported as not working')).toBeInTheDocument();
+        });
+
         it('leaves the distance out when it is not known', () => {
             show({ ...priced, distanceKm: null });
             expect(screen.queryByText(/away/)).not.toBeInTheDocument();

@@ -142,6 +142,7 @@ function Overview({
         <TrustBadge
           score={station.trustScore}
           sampleCount={station.trustSampleCount}
+          broken={station.reportedBroken}
         />
       </Stack>
 

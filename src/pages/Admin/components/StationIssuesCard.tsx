@@ -122,11 +122,11 @@ function Item({
   const nameId = useId();
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
         <Typography
           id={nameId}
           component="h3"
-          sx={{ fontWeight: 800, color: UI.text, overflowWrap: "anywhere" }}
+          sx={{ fontWeight: 800, color: UI.text }}
         >
           {name}
         </Typography>

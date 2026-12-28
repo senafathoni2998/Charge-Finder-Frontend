@@ -42,6 +42,14 @@ describe('StationOverviewSection', () => {
         expect(screen.getByText('Updated 5 min ago')).toBeInTheDocument();
     });
 
+    it('puts what failed this week before the score of the last two months', () => {
+        setup({
+            station: makeStation({ trustScore: 92, trustSampleCount: 14, reportedBroken: true }),
+        });
+        expect(screen.getByText('Reported as not working')).toBeInTheDocument();
+        expect(screen.queryByText(/92% works/)).not.toBeInTheDocument();
+    });
+
     // It measured from the middle of Jakarta when the location was unknown.
     it('leaves the distance out when it is not known', () => {
         setup({ distanceKm: null });

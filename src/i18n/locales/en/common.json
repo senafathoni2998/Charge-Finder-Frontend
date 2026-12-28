@@ -39,7 +39,9 @@
     "score": "{{score}}% works",
     "explain": "Based on {{count}} recent driver reports. Newer reports count for more.",
     "tooFew": "{{count}} report",
-    "tooFewExplain": "Not enough reports yet to show a score."
+    "tooFewExplain": "Not enough reports yet to show a score.",
+    "broken": "Reported as not working",
+    "brokenExplain": "In the last week more drivers could not charge here than could."
   },
   "timeAgo": {
     "justNow": "just now",

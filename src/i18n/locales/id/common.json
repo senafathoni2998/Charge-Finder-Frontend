@@ -39,7 +39,9 @@
     "score": "{{score}}% berfungsi",
     "explain": "Berdasarkan {{count}} laporan pengendara terkini. Laporan yang lebih baru berbobot lebih besar.",
     "tooFew": "{{count}} laporan",
-    "tooFewExplain": "Laporannya belum cukup untuk menampilkan skor."
+    "tooFewExplain": "Laporannya belum cukup untuk menampilkan skor.",
+    "broken": "Dilaporkan bermasalah",
+    "brokenExplain": "Dalam seminggu terakhir, lebih banyak pengendara yang tidak bisa mengisi di sini daripada yang bisa."
   },
   "timeAgo": {
     "justNow": "baru saja",

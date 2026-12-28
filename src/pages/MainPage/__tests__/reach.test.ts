@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { UserCar } from '../../../features/auth/authSlice';
 import type { ConnectorType, Station } from '../../../models/model';
-import { estimateRangeKm, findReachable } from '../reach';
+import { findReachable, lowBatteryPercent } from '../reach';
 
 const HERE = { lat: -6.2, lng: 106.8 };
 const KM_PER_DEGREE = 111.195;
@@ -31,34 +32,33 @@ const find = (
     stations: Station[],
     { rangeKm = 40, plugs = ['CCS2'] }: { rangeKm?: number | null; plugs?: ConnectorType[] } = {},
 ) => {
-    const { nearest, proven, others, beyond, count } = findReachable(stations, {
+    const { closest, nearest, proven, others, count } = findReachable(stations, {
         from: HERE,
         rangeKm,
         plugs,
     });
     return {
+        closest: closest?.station.id ?? null,
         nearest: nearest?.station.id ?? null,
         proven: proven?.station.id ?? null,
         others: others.map(({ station }) => station.id),
-        beyond: beyond?.station.id ?? null,
         count,
     };
 };
 
-describe('how far a car still gets', () => {
-    it('follows from what is in the battery', () => {
-        // 7.2 kWh at 18 kWh per 100 km.
-        expect(estimateRangeKm({ batteryPercent: 12, batteryCapacity: 60 })).toBeCloseTo(40);
-        expect(estimateRangeKm({ batteryPercent: 0, batteryCapacity: 60 })).toBe(0);
+describe('a battery that is almost empty', () => {
+    const car = (patch: Partial<UserCar>) => ({ id: 'car', name: 'Car', ...patch }) as UserCar;
+
+    it('is one with 20% or less', () => {
+        expect(lowBatteryPercent(car({ batteryPercent: 20 }))).toBe(20);
+        expect(lowBatteryPercent(car({ batteryPercent: 0 }))).toBe(0);
+        expect(lowBatteryPercent(car({ batteryPercent: 21 }))).toBeNull();
     });
 
-    it.each([
-        [{ batteryPercent: null, batteryCapacity: 60 }],
-        [{ batteryPercent: 12, batteryCapacity: null }],
-        [{}],
-        [null],
-    ])('is not known for %j', (car) => {
-        expect(estimateRangeKm(car)).toBeNull();
+    it('is not one that nobody knows, or that is being charged', () => {
+        expect(lowBatteryPercent(null)).toBeNull();
+        expect(lowBatteryPercent(car({ batteryPercent: null }))).toBeNull();
+        expect(lowBatteryPercent(car({ batteryPercent: 12, chargingStatus: 'CHARGING' }))).toBeNull();
     });
 });
 
@@ -70,10 +70,10 @@ describe('the stations within reach', () => {
             at('works', 12, { trustScore: 70 }),
         ];
         expect(find(stations)).toEqual({
+            closest: 'nobody knows',
             nearest: 'nobody knows',
             proven: 'works',
             others: ['works, further'],
-            beyond: null,
             count: 3,
         });
     });
@@ -91,6 +91,8 @@ describe('the stations within reach', () => {
         });
         expect(nearest?.roadKm).toBeCloseTo(39.2, 1);
         expect(count).toBe(1);
+        // Exactly far enough is far enough.
+        expect(find([at('in', 28)], { rangeKm: nearest!.roadKm })).toMatchObject({ count: 1 });
     });
 
     it('do not include a closed one, one without a plug for this car, or an example', () => {
@@ -122,17 +124,31 @@ describe('the stations within reach', () => {
             at('second', 10),
         ];
         expect(find(stations)).toEqual({
+            closest: 'broken',
             nearest: 'good enough',
             proven: null,
             // Better a full one than a broken one, but both can be all there is.
             others: ['second', 'full', 'busy'],
-            beyond: null,
             count: 5,
         });
         expect(find(stations.slice(0, 2))).toMatchObject({ nearest: null, others: ['full', 'broken'] });
         // Working is not enough when there is no room.
         const popular = at('works, but full', 1, { trustScore: 95, connectors: [plug('CCS2', 0)] });
         expect(find([popular, at('works', 12, { trustScore: 80 })])).toMatchObject({ proven: 'works' });
+    });
+
+    // A score takes four people, and one from the last two months says little about today.
+    it.each([
+        ['that is too few for a score', { trustScore: null, trustSampleCount: 3 }],
+        ['against a good score', { trustScore: 90, trustSampleCount: 12 }],
+    ])('do not send anybody to one that failed drivers this week, even if %s', (_, trust) => {
+        const failing = at('failing', 1, { reportedBroken: true, ...trust });
+        const full = at('full', 2, { connectors: [plug('CCS2', 0)] });
+        expect(find([failing, full, at('free', 9)])).toMatchObject({
+            nearest: 'free',
+            proven: null,
+            others: ['full', 'failing'],
+        });
     });
 
     it('are all of them while nobody knows how far the car gets', () => {
@@ -146,13 +162,15 @@ describe('the stations within reach', () => {
             at('free, further', 50),
         ];
         expect(find(stations)).toEqual({
-            nearest: null,
+            // Full now, but not for ever. Only the driver knows whether it is worth the wait.
+            closest: 'full',
+            nearest: 'free',
             proven: null,
             others: [],
-            beyond: 'free',
             count: 0,
         });
-        expect(find(stations.slice(0, 1))).toMatchObject({ beyond: 'full' });
-        expect(find([])).toMatchObject({ beyond: null, count: 0 });
+        expect(find(stations.slice(1))).toMatchObject({ closest: 'free', nearest: 'free' });
+        expect(find(stations.slice(0, 1))).toMatchObject({ closest: 'full', nearest: null });
+        expect(find([])).toMatchObject({ closest: null, nearest: null, count: 0 });
     });
 });

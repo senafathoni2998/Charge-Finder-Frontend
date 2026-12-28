@@ -66,6 +66,16 @@ describe('stations API', () => {
         expect.objectContaining({ method: 'GET' })
       );
     });
+
+    it('can ask for the nearest ones with a plug that fits', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ stations: [] }) });
+      const asked = async (connectorTypes: string) => {
+        await fetchStations({ lat: 10, lng: 20, connectorTypes });
+        return new URL((fetch as any).mock.lastCall[0]).searchParams;
+      };
+      expect((await asked('CCS2,Type2')).get('connectorTypes')).toBe('CCS2,Type2');
+      expect((await asked('')).has('connectorTypes')).toBe(false);
+    });
   });
 
   describe('fetchStationById', () => {

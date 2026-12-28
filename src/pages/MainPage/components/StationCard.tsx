@@ -118,7 +118,11 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
             {/* Distinct from the star rating on purpose. Stars are an opinion of
                 the place; this is whether the charger physically works, which is
                 the question the map is actually being asked. */}
-            <TrustBadge score={s.trustScore} sampleCount={s.trustSampleCount} />
+            <TrustBadge
+              score={s.trustScore}
+              sampleCount={s.trustSampleCount}
+              broken={s.reportedBroken}
+            />
           </Stack>
 
           <StationFootnote station={s} />

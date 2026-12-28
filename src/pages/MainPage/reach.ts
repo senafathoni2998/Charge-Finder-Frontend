@@ -5,11 +5,9 @@ import { haversineKm, stationPorts } from "../../utils/distance";
 import { trustLevel } from "../../utils/trust";
 import { isDemoStation } from "./utils";
 
-// Both are what the trip planner on the server uses (ROAD_FACTOR and TRIP_DEFAULTS in
-// trip-planner-service.ts). A road is this much longer than the straight line, and a
-// typical electric car uses this much.
+// A road is this much longer than the straight line. The same as ROAD_FACTOR in
+// trip-planner-service.ts on the server.
 const ROAD_FACTOR = 1.4;
-const KWH_PER_100_KM = 18;
 
 // Where cars start to warn.
 const LOW_BATTERY_PERCENT = 20;
@@ -23,14 +21,6 @@ export const lowBatteryPercent = (car: UserCar | null): number | null =>
   isCarCharging(car)
     ? null
     : Math.round(car.batteryPercent);
-
-/** How far a car gets with what is in its battery. Null when either is not known. */
-export const estimateRangeKm = (
-  car: Pick<UserCar, "batteryPercent" | "batteryCapacity"> | null,
-): number | null =>
-  car?.batteryPercent == null || !car.batteryCapacity
-    ? null
-    : (car.batteryPercent * car.batteryCapacity) / KWH_PER_100_KM;
 
 /** Whether somebody can plug in here now, going by the ports it is given. */
 export const isFree = (
@@ -53,16 +43,19 @@ export type Reachable = {
 };
 
 export type Reach = {
-  /** The closest one with a free port that drivers do not report as broken. */
+  /** How many are within reach, whatever their state. */
+  count: number;
+  /** The closest one, whatever its state. */
+  closest: Reachable | null;
+  /**
+   * The closest one with a free port that drivers do not report as broken. When nothing
+   * is within reach, this one and `closest` are the only ones, and too far.
+   */
   nearest: Reachable | null;
   /** The closest of those that drivers report as working. Can be the same one. */
   proven: Reachable | null;
   /** A few more, the ones that are full or broken last. */
   others: Reachable[];
-  /** How many are within reach, whatever their state. */
-  count: number;
-  /** The closest one there is, when nothing is within reach. */
-  beyond: Reachable | null;
 };
 
 type LatLng = { lat: number; lng: number };
@@ -99,28 +92,29 @@ export const findReachable = (
     .sort((a, b) => a.roadKm - b.roadKm);
 
   const trust = ({ station }: Reachable) => trustLevel(station.trustScore);
-  const isUsable = (item: Reachable) => item.free && trust(item) !== "poor";
-  const closest = (items: Reachable[]) =>
-    items.find(isUsable) ?? items[0] ?? null;
+  const isBroken = (item: Reachable) =>
+    Boolean(item.station.reportedBroken) || trust(item) === "poor";
+  const isUsable = (item: Reachable) => item.free && !isBroken(item);
 
   const within = candidates.filter(
     ({ roadKm }) => rangeKm === null || roadKm <= rangeKm,
   );
-  const nearest = within.find(isUsable) ?? null;
+  const pool = within.length ? within : candidates;
+  const nearest = pool.find(isUsable) ?? null;
   const proven =
     within.find((item) => isUsable(item) && trust(item) === "good") ?? null;
   // Sorting keeps the order by distance among equals.
   const rank = (item: Reachable) =>
-    isUsable(item) ? 0 : trust(item) === "poor" ? 2 : 1;
+    isUsable(item) ? 0 : isBroken(item) ? 2 : 1;
 
   return {
+    count: within.length,
+    closest: pool[0] ?? null,
     nearest,
     proven,
     others: within
       .filter((item) => item !== nearest && item !== proven)
       .sort((a, b) => rank(a) - rank(b))
       .slice(0, MAX_OTHERS),
-    count: within.length,
-    beyond: within.length ? null : closest(candidates),
   };
 };

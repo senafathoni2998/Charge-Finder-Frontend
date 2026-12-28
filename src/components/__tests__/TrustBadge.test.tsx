@@ -32,6 +32,29 @@ describe('TrustBadge', () => {
         expect(screen.getByText('0% works')).toBeInTheDocument();
     });
 
+    // Three people who could not charge are too few for a score, and a good score can be from
+    // before it broke. Neither may hide what happened this week.
+    it.each([
+        ['too few reports for a score', null, 3],
+        ['a good score', 88, 12],
+    ])('says that a station is not working, with %s', (_, score, sampleCount) => {
+        render(<TrustBadge score={score} sampleCount={sampleCount} broken />);
+        expect(screen.getByText('Reported as not working')).toBeInTheDocument();
+        expect(screen.getByLabelText(/In the last week more drivers could not charge here/)).toBeInTheDocument();
+        expect(screen.queryByText(/% works|3 report/)).not.toBeInTheDocument();
+    });
+
+    it('does not say so in the green of a good score', () => {
+        render(
+            <>
+                <TrustBadge score={10} sampleCount={9} />
+                <TrustBadge score={88} sampleCount={12} broken />
+            </>
+        );
+        const colour = (text: string) => getComputedStyle(screen.getByText(text).parentElement!).color;
+        expect(colour('Reported as not working')).toBe(colour('10% works'));
+    });
+
     // The tooltip is mouse-only, so without this a screen-reader user gets a bare
     // percentage with no indication of how much evidence is behind it.
     it('carries the evidence count in its accessible name', () => {

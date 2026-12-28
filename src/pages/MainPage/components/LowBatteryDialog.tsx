@@ -19,15 +19,16 @@ import { fetchStations } from "../../../api/stations";
 import { StationLink, TrustBadge } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import { useRequest } from "../../../hooks/useRequest";
-import type { ConnectorType } from "../../../models/model";
+import type { ConnectorType, Station } from "../../../models/model";
 import { UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
 import { formatAmount, parseAmount } from "../../../utils/energy";
 import { loadNearbyStations } from "../../../utils/nearbyStationsCache";
 import { formatTimeAgo } from "../../../utils/time";
-import { estimateRangeKm, findReachable, type Reachable } from "../reach";
+import { findReachable, type Reachable } from "../reach";
 import { buildMapsUrl } from "../utils";
 import StationFacts from "./StationFacts";
+import StatusChip from "./StatusChip";
 
 // Further than a driver with little left can go, so another number needs no new search.
 const SEARCH_RADIUS_KM = 100;
@@ -82,10 +83,9 @@ function LowBatteryBody({
   onLocate,
 }: Omit<LowBatteryDialogProps, "open" | "onClose">) {
   const { t } = useTranslation("mainPage");
-  const estimate = estimateRangeKm(car);
-  // Until something is typed the number follows the car.
-  const [typed, setTyped] = useState<string | null>(null);
-  const text = typed ?? (estimate === null ? "" : String(Math.floor(estimate)));
+  // Not filled in from the battery level that is saved with the car. That is from the last
+  // charge, less a drain that the server makes up, so it is wrong when it matters.
+  const [text, setText] = useState("");
   const km = parseAmount(text);
   const rangeKm = km >= 0 && km <= MAX_RANGE_KM ? km : null;
   const invalid = Boolean(text.trim()) && rangeKm === null;
@@ -95,18 +95,9 @@ function LowBatteryBody({
       <TextField
         label={t("lowBattery.range")}
         value={text}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => setText(event.target.value)}
         error={invalid}
-        helperText={
-          invalid
-            ? t("lowBattery.rangeInvalid")
-            : estimate === null
-              ? t("lowBattery.rangeUnknown")
-              : t("lowBattery.rangeEstimated", {
-                  car: car?.name,
-                  percent: car?.batteryPercent,
-                })
-        }
+        helperText={t(invalid ? "lowBattery.rangeInvalid" : "lowBattery.rangeHint")}
         slotProps={{
           htmlInput: { inputMode: "decimal" },
           input: { endAdornment: <InputAdornment position="end">km</InputAdornment> },
@@ -167,10 +158,15 @@ function Problem({
 }
 
 /** What is around here, or the last that was seen of it when there is no connection. */
-const loadStations = async (from: LatLng, signal?: AbortSignal) => {
+const loadStations = async (
+  from: LatLng,
+  connectorTypes: string,
+  signal?: AbortSignal,
+) => {
   const { ok, stations, savedAt } = await fetchStations({
     ...from,
     radiusKm: SEARCH_RADIUS_KM,
+    connectorTypes,
     fresh: true,
     signal,
   });
@@ -190,10 +186,12 @@ function Results({
   plugs,
 }: LatLng & { rangeKm: number | null; plugs: ConnectorType[] }) {
   const { t } = useTranslation("mainPage");
+  // As text, because the list itself is another one every time the car is looked up again.
+  const connectorTypes = plugs.join();
   const { result, reload } = useRequest(
     useCallback(
-      (signal?: AbortSignal) => loadStations({ lat, lng }, signal),
-      [lat, lng],
+      (signal?: AbortSignal) => loadStations({ lat, lng }, connectorTypes, signal),
+      [lat, lng, connectorTypes],
     ),
   );
 
@@ -206,11 +204,19 @@ function Results({
     );
   }
 
-  const { nearest, proven, others, count, beyond } = findReachable(
+  const { count, closest, nearest, proven, others } = findReachable(
     result.stations,
     { from: { lat, lng }, rangeKm, plugs },
   );
-  const same = nearest !== null && nearest === proven;
+  const isProven = nearest !== null && nearest === proven;
+  const nearestTitle =
+    nearest === closest
+      ? isProven
+        ? "lowBattery.nearestProven"
+        : "lowBattery.nearest"
+      : isProven
+        ? "lowBattery.proven"
+        : "lowBattery.nearestUsable";
 
   return (
     <Stack spacing={2}>
@@ -221,9 +227,9 @@ function Results({
       ) : null}
       <Typography role="status" sx={{ fontWeight: 800, color: UI.text }}>
         {count
-          ? t("lowBattery.count", { count })
-          : t("lowBattery.none", {
-              distance: `${formatAmount((beyond && rangeKm) ?? SEARCH_RADIUS_KM)} km`,
+          ? t(rangeKm === null ? "lowBattery.countAll" : "lowBattery.count", { count })
+          : t(result.savedAt ? "lowBattery.noneSaved" : "lowBattery.none", {
+              distance: `${formatAmount((closest && rangeKm) ?? SEARCH_RADIUS_KM)} km`,
             })}
       </Typography>
       {count && !nearest ? (
@@ -231,24 +237,20 @@ function Results({
           {t("lowBattery.noneUsable")}
         </Typography>
       ) : null}
-      {nearest ? (
+      {!count && closest && closest !== nearest ? (
         <Choice
-          title={t(same ? "lowBattery.nearestProven" : "lowBattery.nearest")}
-          choice={nearest}
+          title={t("lowBattery.nearest")}
+          choice={closest}
           rangeKm={rangeKm}
         />
       ) : null}
-      {proven && !same ? (
+      {nearest ? (
+        <Choice title={t(nearestTitle)} choice={nearest} rangeKm={rangeKm} />
+      ) : null}
+      {proven && !isProven ? (
         <Choice
           title={t("lowBattery.proven")}
           choice={proven}
-          rangeKm={rangeKm}
-        />
-      ) : null}
-      {beyond ? (
-        <Choice
-          title={t("lowBattery.closest")}
-          choice={beyond}
           rangeKm={rangeKm}
         />
       ) : null}
@@ -259,7 +261,7 @@ function Results({
             variant="body2"
             sx={{ fontWeight: 800, color: UI.text2 }}
           >
-            {t("lowBattery.others")}
+            {t(rangeKm === null ? "lowBattery.othersAll" : "lowBattery.others")}
           </Typography>
           <Stack
             component="ul"
@@ -274,11 +276,7 @@ function Results({
                   <Typography variant="body2" sx={{ color: UI.text2 }}>
                     {t("lowBattery.road", { distance: formatDistance(roadKm) })}
                   </Typography>
-                  <StationFacts station={station} />
-                  <TrustBadge
-                    score={station.trustScore}
-                    sampleCount={station.trustSampleCount}
-                  />
+                  <State station={station} />
                 </Facts>
               </Box>
             ))}
@@ -298,6 +296,22 @@ const Facts = ({ children }: { children: ReactNode }) => (
   >
     {children}
   </Stack>
+);
+
+/** Whether somebody can charge there, as far as anybody knows. */
+const State = ({ station }: { station: Station }) => (
+  <>
+    {/* Set by an admin. The ports of a busy station can still look free. */}
+    {station.status === "AVAILABLE" ? null : (
+      <StatusChip status={station.status} />
+    )}
+    <StationFacts station={station} />
+    <TrustBadge
+      score={station.trustScore}
+      sampleCount={station.trustSampleCount}
+      broken={station.reportedBroken}
+    />
+  </>
 );
 
 function Choice({
@@ -322,7 +336,6 @@ function Choice({
         p: 2,
         borderRadius: 3,
         border: `1px solid ${UI.border2}`,
-        backgroundColor: "rgba(124,92,255,0.05)",
       }}
     >
       <Stack spacing={1}>
@@ -343,11 +356,7 @@ function Choice({
           </Typography>
         </Box>
         <Facts>
-          <StationFacts station={station} />
-          <TrustBadge
-            score={station.trustScore}
-            sampleCount={station.trustSampleCount}
-          />
+          <State station={station} />
         </Facts>
         {hasReports ? null : (
           <Typography variant="body2" sx={{ color: UI.text2 }}>

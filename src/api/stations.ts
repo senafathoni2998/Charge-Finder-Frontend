@@ -23,6 +23,8 @@ type FetchStationsParams = {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  /** Only stations with one of these plugs, such as "CCS2,Type2". Needs a place. */
+  connectorTypes?: string;
   signal?: AbortSignal;
   /** Browsers keep the list for a while. Set this to see a change right away. */
   fresh?: boolean;
@@ -42,7 +44,7 @@ type FetchStationResult = {
 export const fetchStations = async (
   params: FetchStationsParams = {}
 ): Promise<FetchStationsResult> => {
-  const { lat, lng, radiusKm, signal, fresh } = params;
+  const { lat, lng, radiusKm, connectorTypes, signal, fresh } = params;
   const query = new URLSearchParams();
   const hasLat = Number.isFinite(lat);
   const hasLng = Number.isFinite(lng);
@@ -51,6 +53,9 @@ export const fetchStations = async (
     query.set("lng", String(lng));
     if (Number.isFinite(radiusKm)) {
       query.set("radiusKm", String(radiusKm));
+    }
+    if (connectorTypes) {
+      query.set("connectorTypes", connectorTypes);
     }
   }
   const queryString = query.toString();

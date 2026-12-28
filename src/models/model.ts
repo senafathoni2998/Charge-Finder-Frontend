@@ -58,6 +58,8 @@ export type Station = {
    */
   trustScore?: number | null;
   trustSampleCount?: number;
+  /** More drivers could not charge there in the last week than could. */
+  reportedBroken?: boolean;
 };
 
 // Live connector availability for a station (from the uncached availability

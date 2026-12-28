@@ -17,6 +17,8 @@ const UNSURE = { bg: "rgba(10,10,16,0.05)", fg: UI.text3 };
 type TrustBadgeProps = {
   score?: number | null;
   sampleCount?: number;
+  /** More drivers could not charge there in the last week than could. */
+  broken?: boolean;
   size?: "small" | "medium";
 };
 
@@ -27,13 +29,14 @@ type TrustBadgeProps = {
  * charges through this app, so the availability on the map is fiction for any
  * station with other traffic.
  *
- * It renders THREE distinct states, and keeping them distinct is the point:
+ * It renders FOUR distinct states, and keeping them distinct is the point:
  *
  *   - no reports at all      -> nothing is shown
+ *   - failing this week      -> just that, whatever the score of the last two months
  *   - some reports, too few  -> the count, explicitly labelled as not enough
  *   - enough reports         -> the score
  *
- * Collapsing the middle case into either neighbour is the failure mode. Showing a
+ * Collapsing "too few" into either neighbour is the failure mode. Showing a
  * number from two reports looks exactly as authoritative as one from two hundred,
  * and a confident wrong answer sends someone to a charger that does not work.
  * Showing nothing hides evidence the user could weigh for themselves.
@@ -41,6 +44,7 @@ type TrustBadgeProps = {
 export default function TrustBadge({
   score,
   sampleCount = 0,
+  broken = false,
   size = "small",
 }: TrustBadgeProps) {
   const { t } = useTranslation("common");
@@ -49,17 +53,14 @@ export default function TrustBadge({
     return null;
   }
 
-  const level = trustLevel(score);
-  const confident = level !== null;
+  const level = broken ? "poor" : trustLevel(score);
   const tone = level ? TONES[level] : UNSURE;
 
-  const label = confident
-    ? t("trust.score", { score })
-    : t("trust.tooFew", { count: sampleCount });
-
-  const tooltip = confident
-    ? t("trust.explain", { count: sampleCount })
-    : t("trust.tooFewExplain");
+  const [label, tooltip] = broken
+    ? [t("trust.broken"), t("trust.brokenExplain")]
+    : level
+      ? [t("trust.score", { score }), t("trust.explain", { count: sampleCount })]
+      : [t("trust.tooFew", { count: sampleCount }), t("trust.tooFewExplain")];
 
   return (
     <Tooltip title={tooltip}>
