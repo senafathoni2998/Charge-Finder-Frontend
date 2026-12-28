@@ -1,29 +1,39 @@
 import { Outlet, useLocation, useNavigate, useNavigation } from "react-router";
 import {
+  Alert,
   AppBar,
   Box,
   Backdrop,
+  Button,
   Toolbar,
   Typography,
   IconButton,
+  Portal,
+  Snackbar,
   Tooltip,
   Stack,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import PersonIcon from "@mui/icons-material/Person";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import AltRouteIcon from "@mui/icons-material/AltRoute";
 import { useTranslation } from "react-i18next";
 import { UI } from "../theme/theme";
-import { useAppSelector } from "../app/hooks";
-import { InstallAppButton, LanguageSwitcher } from "../components";
+import { useAppDispatch, useAppSelector } from "../app/hooks";
+import { InstallAppButton, LanguageSwitcher, SEO } from "../components";
+import { noticeSeen } from "../features/auth/authSlice";
+import { useDetour } from "../hooks/useDetour";
 import PageLoading from "./PageLoading";
 
 export default function RootLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const navigation = useNavigation();
-  const { t } = useTranslation("nav");
+  const detour = useDetour();
+  const dispatch = useAppDispatch();
+  const { t } = useTranslation(["nav", "common"]);
+  const notice = useAppSelector((state) => state.auth.notice);
   const showBack = location.pathname !== "/";
   const isMapPage = location.pathname === "/";
   const showAdmin =
@@ -64,6 +74,9 @@ export default function RootLayout() {
 
   return (
     <Box sx={{ minHeight: "100dvh", backgroundColor: UI.bg }}>
+      {/* The home page is called after the whole app. */}
+      <SEO title={isMapPage ? undefined : navTitle} />
+
       {/* First focusable element on every page. Without it a keyboard or screen
           reader user had to traverse the whole toolbar before reaching content,
           on every single navigation. Visually hidden until focused. */}
@@ -225,6 +238,44 @@ export default function RootLayout() {
           </Stack>
         </Toolbar>
       </AppBar>
+
+      {/* The pages that need an account lead to signing in, which says it there.
+          Outside of the page, which an open dialog hides from screen readers. */}
+      <Portal>
+        <Snackbar
+          open={Boolean(notice)}
+          anchorOrigin={{ vertical: "top", horizontal: "center" }}
+          // Below the toolbar.
+          sx={{ top: { xs: 68, sm: 80 } }}
+        >
+          <Alert
+            severity="warning"
+            variant="filled"
+            sx={{ maxWidth: 460 }}
+            action={
+              <>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => detour("/login")}
+                >
+                  {t("signIn")}
+                </Button>
+                <IconButton
+                  color="inherit"
+                  size="small"
+                  aria-label={t("actions.close", { ns: "common" })}
+                  onClick={() => dispatch(noticeSeen())}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </>
+            }
+          >
+            {notice}
+          </Alert>
+        </Snackbar>
+      </Portal>
 
       {/* The app had no landmarks at all before this, so there was no way to jump
           past the chrome to the page itself. */}

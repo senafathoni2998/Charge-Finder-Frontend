@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { Dialog } from '@mui/material';
 import RootLayout from '../RootLayout';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
+import { noticeSeen } from '../../features/auth/authSlice';
 
 // Mock react-router
 vi.mock('react-router', async () => {
@@ -39,15 +41,49 @@ describe('RootLayout', () => {
     // `behind` is how many pages the person can go back in this tab.
     const setup = (path = '/', authState = {}, behind = 1) => {
         window.history.replaceState({ idx: behind }, '');
-        (router.useLocation as any).mockReturnValue({ pathname: path, key: 'k1' });
+        (router.useLocation as any).mockReturnValue({ pathname: path, search: '', hash: '', key: 'k1' });
         (reduxHooks.useAppSelector as any).mockImplementation((selector: any) => {
             const state = {
                 auth: { isAuthenticated: false, role: 'user', ...authState },
             };
             return selector(state);
         });
-        render(<RootLayout />);
+        return render(<RootLayout />);
     };
+
+    // On a page that is open to everybody, the page itself does not lead to signing in.
+    it('says that a session has ended, and leads to signing in and back again', () => {
+        setup('/station/s1', { notice: 'Your session has expired.' });
+        expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+        expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2Fstation%2Fs1', {
+            state: { detour: true },
+        });
+    });
+
+    // An open dialog hides the rest of the page from screen readers. It closes when the
+    // session ends, but not before this has been said.
+    it('says it to a screen reader too while a dialog is open', () => {
+        const { rerender } = setup('/station/s1');
+        render(<Dialog open>Buy a ticket</Dialog>);
+        (reduxHooks.useAppSelector as any).mockImplementation((selector: any) =>
+            selector({ auth: { isAuthenticated: false, notice: 'Your session has expired.' } })
+        );
+        rerender(<RootLayout />);
+        expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
+        expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    });
+
+    it('says it until somebody has seen it', () => {
+        setup('/', { notice: 'Your session has expired.' });
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(mockDispatch).toHaveBeenCalledWith(noticeSeen());
+        cleanup();
+
+        setup('/');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
 
     // The app had no landmarks at all: no <main>, no skip link, no <h1>. A screen
     // reader user had to traverse the entire toolbar on every page to reach the
@@ -68,6 +104,15 @@ describe('RootLayout', () => {
         setup('/');
         expect(screen.getByText('ChargeFinder')).toBeInTheDocument();
         expect(screen.getByTestId('outlet')).toBeInTheDocument();
+    });
+
+    // Every page was called the same, in the history and between the open tabs.
+    it('gives every page its own title', () => {
+        setup('/profile');
+        expect(document.title).toBe('Profile | Charge Finder Demo');
+        cleanup();
+        setup('/');
+        expect(document.title).toMatch(/^Charge Finder - EV Charging Station Locator/);
     });
 
     it('should show Back button on non-root path', () => {

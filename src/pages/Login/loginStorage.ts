@@ -1,3 +1,5 @@
+import { clearAuthStorage } from "../Profile/profileStorage";
+
 const LOCAL_KEYS = {
   authToken: "cf_auth_token",
   authId: "cf_auth_id",
@@ -26,6 +28,8 @@ export const persistLoginSession = ({
   remember,
 }: LoginSessionPayload) => {
   if (typeof window === "undefined") return;
+  // Whatever is left of the account that was signed in before.
+  clearAuthStorage({ setLogoutRedirect: false });
   try {
     if (token) {
       window.localStorage.setItem(LOCAL_KEYS.authToken, token);

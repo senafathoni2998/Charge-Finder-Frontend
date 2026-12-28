@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { signupRequest } from '../signupRoute';
 import * as signupStorage from '../signupStorage';
+import store from '../../../app/store';
 
 vi.mock('../../../app/store', () => ({
     default: {
@@ -32,6 +33,28 @@ describe('signupRequest', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         import.meta.env.VITE_APP_BACKEND_URL = 'https://api.test.com';
+    });
+
+    // Signing in went round in circles: the app opened, asked who was there, heard
+    // "nobody", and said that the session had expired.
+    it('says so when the browser does not keep the session', async () => {
+        global.fetch = vi
+            .fn()
+            .mockResolvedValueOnce(Response.json({ user: { id: 'u1', token: 'token' } }))
+            .mockResolvedValueOnce(Response.json({ isLoggedIn: false, user: null }));
+
+        const result = await signupRequest(baseArgs);
+
+        expect(result).toEqual({
+            ok: false,
+            error: 'This browser did not keep you signed in. Allow cookies for this site, or try another browser.',
+        });
+        expect(fetch).toHaveBeenLastCalledWith(
+            'https://api.test.com/auth/session',
+            expect.objectContaining({ credentials: 'include', cache: 'no-store' })
+        );
+        expect(signupStorage.persistSignupSession).not.toHaveBeenCalled();
+        expect(store.dispatch).not.toHaveBeenCalled();
     });
 
     it('returns an error when the backend URL is not configured', async () => {
@@ -86,7 +109,7 @@ describe('signupRequest', () => {
 
         const [, options] = (fetch as any).mock.calls[0];
         expect(options.body).toBeInstanceOf(FormData);
-        expect(options.headers).toBeUndefined();
+        expect(options.headers).not.toHaveProperty('Content-Type');
         expect(signupStorage.persistSignupSession).toHaveBeenCalled();
         expect(result).toEqual({ ok: true });
     });

@@ -15,8 +15,8 @@ import { useTranslation } from "react-i18next";
 
 import { createStationCheckIn } from "../../api/checkIns";
 import { createReservation } from "../../api/reservations";
-import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { logout } from "../../features/auth/authSlice";
+import { useAppSelector } from "../../app/hooks";
+import { SEO } from "../../components";
 import { useGeoLocation } from "../../hooks/geolocation-hook";
 import { useDetour } from "../../hooks/useDetour";
 import { useCars } from "../../hooks/useCars";
@@ -27,9 +27,7 @@ import {
   requestNotificationPermission,
   showBrowserNotification,
 } from "../../utils/notifications";
-import { checkSessionStatus } from "../../utils/session";
 import { buildMapsUrl } from "../MainPage/utils";
-import { clearAuthStorage } from "../Profile/profileStorage";
 import AmenitiesSection from "./components/AmenitiesSection";
 import ChargePanel from "./components/ChargePanel";
 import ChargingDialog from "./components/ChargingDialog";
@@ -70,7 +68,6 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
   const { t } = useTranslation("stationDetail");
   const navigate = useNavigate();
   const detour = useDetour();
-  const dispatch = useAppDispatch();
   const signedIn = useAppSelector((state) => state.auth.isAuthenticated);
   const userId = useAppSelector((state) => state.auth.userId);
   const isAdmin = useAppSelector((state) => state.auth.role === "admin");
@@ -79,7 +76,9 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
     defaultMatches: true,
   });
 
-  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [opened, setDialog] = useState<DialogName | null>(null);
+  // Sharing is for everybody. The others close when the driver's session ends.
+  const dialog = signedIn || opened === "share" ? opened : null;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [panelRef, panelHeight] = useElementHeight();
@@ -191,20 +190,6 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
   const close = (name: DialogName) =>
     setDialog((current) => (current === name ? null : current));
 
-  /** False, after signing out, when the session has run out in the meantime. */
-  const isSessionValid = () => {
-    const { status, message } = checkSessionStatus();
-    if (status === "valid") return true;
-    clearAuthStorage({ setLogoutRedirect: false });
-    dispatch(logout());
-    setDialog(null);
-    if (message) show({ severity: "warning", text: message });
-    return false;
-  };
-  const openForDriver = (name: DialogName) => {
-    if (isSessionValid()) openDialog(name);
-  };
-
   const handleAction = () => {
     switch (step) {
       case "login":
@@ -218,15 +203,15 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
         navigate("/");
         break;
       case "buy":
-        openForDriver("ticket");
+        openDialog("ticket");
         break;
       case "start":
-        openForDriver("start");
+        openDialog("start");
         break;
       case "viewCharging":
         // Covers a session that was started elsewhere, where nobody was asked yet.
         void requestNotificationPermission();
-        openForDriver("charging");
+        openDialog("charging");
         break;
     }
   };
@@ -253,7 +238,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
       station={station}
       session={session.session}
       onAction={handleAction}
-      onAnotherTicket={() => openForDriver("ticket")}
+      onAnotherTicket={() => openDialog("ticket")}
     />
   ) : null;
 
@@ -302,7 +287,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
               step !== "offline" &&
               step !== "noFit" &&
               station?.connectors.length
-                ? () => openForDriver("reserve")
+                ? () => openDialog("reserve")
                 : undefined
             }
             onReport={
@@ -311,7 +296,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
                     // Read again each time: people open the page at home and report
                     // at the station.
                     geo.request();
-                    openForDriver("report");
+                    openDialog("report");
                   }
                 : undefined
             }
@@ -341,6 +326,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
 
       {station ? (
         <>
+          <SEO title={station.name} />
           <PaymentDialog
             open={dialog === "ticket"}
             station={station}
@@ -430,7 +416,6 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
         stale={session.stale}
         onClose={() => close("charging")}
         onStop={async () => {
-          if (!isSessionValid()) return { ok: true };
           const result = await session.stop();
           if (result.ok) refreshNumbers();
           return result;

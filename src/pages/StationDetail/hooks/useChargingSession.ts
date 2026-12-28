@@ -10,6 +10,7 @@ import {
   requestChargingTicket,
 } from "../../../api/tickets";
 import type { ChargingSpeed, ConnectorType } from "../../../models/model";
+import { checkSession } from "../../../utils/session";
 import {
   applyMessage,
   NO_SESSION,
@@ -29,6 +30,9 @@ const CHECKING_CAP_MS = 5000;
 // would bring them all back in lockstep.
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 30_000;
+
+// How the server closes the connection of somebody who is no longer signed in.
+const NOT_ALLOWED = 1008;
 
 export type Result = { ok: true } | { ok: false; error?: string };
 
@@ -169,7 +173,9 @@ export function useChargingSession({
     const connect = () => {
       const next = new WebSocket(socketUrl);
       socket = next;
+      let opened = false;
       next.onopen = () => {
+        opened = true;
         // The server answers every connection with the current ticket, which also
         // makes up for anything missed while disconnected.
         attempt = 0;
@@ -186,8 +192,10 @@ export function useChargingSession({
         handleMessage(payload);
       };
       next.onerror = () => next.close();
-      next.onclose = () => {
+      next.onclose = ({ code }) => {
         if (controller.signal.aborted) return;
+        // A browser does not say why it could not connect. Not being let in is one.
+        if (!opened || code === NOT_ALLOWED) void checkSession();
         const ceiling = Math.min(
           RECONNECT_MAX_DELAY_MS,
           RECONNECT_BASE_DELAY_MS * 2 ** attempt,

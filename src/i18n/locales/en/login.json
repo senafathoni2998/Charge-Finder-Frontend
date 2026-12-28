@@ -25,7 +25,6 @@
   },
   "terms": "By signing in, you agree to the demo Terms and Privacy.",
   "errors": {
-    "backendNotConfigured": "Backend URL is not configured.",
     "loginFailed": "Failed to log in."
   },
   "resetUnavailable": "Password reset isn't available yet. We're working on it."

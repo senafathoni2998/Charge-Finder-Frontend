@@ -2,8 +2,7 @@ import { redirect } from "react-router";
 import { apiRequest } from "../../api/client";
 import store from "../../app/store";
 import { logout, updateProfile } from "../../features/auth/authSlice";
-import i18n from "../../i18n";
-import { persistSessionMessage } from "../../utils/session";
+import { checkSession } from "../../utils/session";
 import type { ProfileLoaderData } from "./types";
 import {
   clearAuthStorage,
@@ -25,16 +24,8 @@ export async function profileLoader({
     signal: request.signal,
   });
   if (!result.ok) {
-    if (result.status === 401 || result.status === 403) {
-      persistSessionMessage(
-        // The server says why it refuses someone it does know: a suspension.
-        result.status === 403
-          ? result.error
-          : i18n.t("session.expired", { ns: "common" }),
-      );
-      clearAuthStorage({ setLogoutRedirect: false });
-      store.dispatch(logout());
-    }
+    // Before the page opens with what the browser remembers of the account.
+    if (result.status === 401 || result.status === 403) await checkSession();
     return { user: null };
   }
 
@@ -56,19 +47,8 @@ export async function profileAction({ request }: { request: Request }) {
   const intent = String(formData.get("intent") || "");
 
   if (intent === "logout") {
-    try {
-      const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-      if (baseUrl) {
-        await fetch(`${baseUrl}/auth/logout`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-        });
-      }
-    } catch {
-      // ignore
-    }
-
+    await apiRequest("/auth/logout", { method: "POST" });
+    // Whatever came of that, this browser forgets the account.
     clearAuthStorage();
     store.dispatch(logout());
     return redirect("/");

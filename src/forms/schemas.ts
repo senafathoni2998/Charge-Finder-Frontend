@@ -10,6 +10,9 @@ import { parsePrice } from "../utils/price";
  *    still call), so there is exactly one definition of each rule.
  */
 
+// Without this zod tries `new Function`, which the headers in vercel.json forbid.
+z.config({ jitless: true });
+
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PASSWORD_MIN = 7;
 

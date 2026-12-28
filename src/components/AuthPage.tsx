@@ -4,9 +4,16 @@ import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router";
 import { UI } from "../theme/theme";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { SEO } from "./SEO";
 
 /** The page around signing in and signing up, which the app's own bar is not on. */
-export default function AuthPage({ children }: { children: ReactNode }) {
+export default function AuthPage({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   const { t } = useTranslation("nav");
 
   return (
@@ -18,6 +25,7 @@ export default function AuthPage({ children }: { children: ReactNode }) {
         backgroundColor: UI.bg,
       }}
     >
+      <SEO title={title} />
       <AppBar
         position="sticky"
         elevation={0}

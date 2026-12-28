@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import authReducer, {
   login,
   logout,
+  noticeSeen,
+  sessionEnded,
   updateProfile,
   setCars,
   addCar,
@@ -20,6 +22,7 @@ describe('authSlice', () => {
         role: null,
         cars: [],
         activeCarId: null,
+        notice: null,
     };
 
     const mockCar: UserCar = {
@@ -60,6 +63,16 @@ describe('authSlice', () => {
         };
         const actual = authReducer(loggedInState, logout());
         expect(actual).toEqual(initialState);
+    });
+
+    it('keeps why somebody was signed out until they have seen it', () => {
+        const signedIn = { ...initialState, isAuthenticated: true, userId: 'u1', cars: [mockCar] };
+        const ended = authReducer(signedIn, sessionEnded('Your session has expired.'));
+        expect(ended).toEqual({ ...initialState, notice: 'Your session has expired.' });
+
+        expect(authReducer(ended, noticeSeen())).toEqual(initialState);
+        const again = { userId: 'u1', email: 'a@b.test', name: null, region: null };
+        expect(authReducer(ended, login(again)).notice).toBeNull();
     });
 
     it('should handle updateProfile', () => {

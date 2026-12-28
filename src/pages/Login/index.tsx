@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { AuthPage } from "../../components";
+import { noticeSeen } from "../../features/auth/authSlice";
 import type { LoginValues } from "../../forms/schemas";
 import { getRememberedLoginEmail } from "./loginStorage";
 import { loginRequest } from "./loginRoute";
-import { consumeSessionMessage } from "../../utils/session";
 import LoginFormCard from "./components/LoginFormCard";
 
 // Login page container. The form state lives in LoginFormCard (react-hook-form);
@@ -13,9 +15,15 @@ import LoginFormCard from "./components/LoginFormCard";
 export default function ChargeFinderLoginPage() {
   const navigate = useNavigate();
   const { search, state } = useLocation();
+  const { t } = useTranslation("login");
 
   const [serverError, setServerError] = useState<string | null>(null);
-  const [notice] = useState(consumeSessionMessage);
+  // Stays on this page, and is not said again on the next.
+  const [notice] = useState(useAppSelector((state) => state.auth.notice));
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    dispatch(noticeSeen());
+  }, [dispatch]);
   // Empty, not a demo address. Prefilling credentials that belong to nobody
   // guaranteed a failed first sign-in for every returning user.
   const [defaultEmail] = useState(() => getRememberedLoginEmail() ?? "");
@@ -37,7 +45,7 @@ export default function ChargeFinderLoginPage() {
   };
 
   return (
-    <AuthPage>
+    <AuthPage title={t("actions.signIn")}>
       <LoginFormCard
         defaultEmail={defaultEmail}
         notice={notice}

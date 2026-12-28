@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import store from '../../../app/store';
+import { logout, sessionEnded } from '../../../features/auth/authSlice';
 
 const loginRequest = vi.fn();
 vi.mock('../loginRoute', () => ({
@@ -17,7 +20,11 @@ const open = (path = '/login') => {
         ],
         { initialEntries: [path] }
     );
-    render(<RouterProvider router={router} />);
+    render(
+        <Provider store={store}>
+            <RouterProvider router={router} />
+        </Provider>
+    );
     return router;
 };
 
@@ -29,7 +36,7 @@ describe('ChargeFinderLoginPage', () => {
     beforeEach(() => {
         loginRequest.mockReset().mockResolvedValue({ ok: true });
         window.localStorage.clear();
-        window.sessionStorage.clear();
+        store.dispatch(logout());
     });
 
     // Previously these asserted a prefilled demo email and password. Shipping
@@ -77,10 +84,11 @@ describe('ChargeFinderLoginPage', () => {
     });
 
     it('should say why the person was sent here, once', () => {
-        window.sessionStorage.setItem('cf_session_message', 'Your session has expired.');
+        store.dispatch(sessionEnded('Your session has expired.'));
         open();
         expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
-        expect(window.sessionStorage.getItem('cf_session_message')).toBeNull();
+        // The map would say it once more to somebody who goes back there.
+        expect(store.getState().auth.notice).toBeNull();
     });
 
     it('should take somebody new to signing up, and still know where they were heading', async () => {

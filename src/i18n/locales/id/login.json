@@ -25,7 +25,6 @@
   },
   "terms": "Dengan masuk, Anda menyetujui Ketentuan dan Privasi demo.",
   "errors": {
-    "backendNotConfigured": "URL backend belum dikonfigurasi.",
     "loginFailed": "Gagal masuk."
   },
   "resetUnavailable": "Reset kata sandi belum tersedia. Kami sedang mengerjakannya."

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { AuthPage } from "../../components";
 import type { SignupFormValues } from "../../forms/schemas";
@@ -11,6 +12,7 @@ import SignupFormCard from "./components/SignupFormCard";
 export default function ChargeFinderSignupPage() {
   const navigate = useNavigate();
   const { search, state } = useLocation();
+  const { t } = useTranslation("signup");
 
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -37,7 +39,7 @@ export default function ChargeFinderSignupPage() {
   };
 
   return (
-    <AuthPage>
+    <AuthPage title={t("submit")}>
       <SignupFormCard
         serverError={serverError}
         onDismissError={() => setServerError(null)}

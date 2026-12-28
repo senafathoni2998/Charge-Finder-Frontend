@@ -1,5 +1,5 @@
 import type { ConnectorType } from "../../models/model";
-import { serverMessage, thrownMessage } from "../../api/messages";
+import { apiRequest } from "../../api/client";
 import i18n from "../../i18n";
 import {
   coerceBatteryCapacity,
@@ -25,13 +25,6 @@ export async function editCarRequest({
   minKW: number;
   batteryCapacity: string;
 }): Promise<CarRequestResult> {
-  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-  if (!baseUrl) {
-    return {
-      ok: false,
-      error: i18n.t("client.backendNotConfigured", { ns: "api" }),
-    };
-  }
   if (!vehicleId) {
     return { ok: false, error: i18n.t("vehicles.missing", { ns: "api" }) };
   }
@@ -39,30 +32,18 @@ export async function editCarRequest({
     return { ok: false, error: i18n.t("session.userMissing", { ns: "api" }) };
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/vehicles/update-vehicle`, {
-      method: "PATCH",
-      body: JSON.stringify({
-        vehicleId,
-        userId,
-        name: name.trim() || i18n.t("cars.defaultName", { ns: "api" }),
-        connector_type: connectorTypes,
-        min_power: minKW,
-        // Left out, the server would keep the old one.
-        batteryCapacity: coerceBatteryCapacity(batteryCapacity) ?? 0,
-      }),
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
-    const vehicle = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return { ok: false, error: serverMessage(vehicle, i18n.t("cars.updateFailed", { ns: "api" })) };
-    }
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: thrownMessage(err, i18n.t("cars.updateFailed", { ns: "api" })),
-    };
-  }
+  const result = await apiRequest("/vehicles/update-vehicle", {
+    method: "PATCH",
+    body: {
+      vehicleId,
+      userId,
+      name: name.trim() || i18n.t("cars.defaultName", { ns: "api" }),
+      connector_type: connectorTypes,
+      min_power: minKW,
+      // Left out, the server would keep the old one.
+      batteryCapacity: coerceBatteryCapacity(batteryCapacity) ?? 0,
+    },
+    fallbackError: i18n.t("cars.updateFailed", { ns: "api" }),
+  });
+  return result.ok ? { ok: true } : { ok: false, error: result.error };
 }

@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import store from '../../../app/store';
 import { login, logout } from '../../../features/auth/authSlice';
-import i18n from '../../../i18n';
-import { consumeSessionMessage } from '../../../utils/session';
 import { profileAction, profileLoader } from '../profileRoute';
 
 const BASE = 'https://api.test.com';
@@ -17,7 +15,6 @@ describe('profileRoute', () => {
         vi.stubEnv('VITE_APP_BACKEND_URL', BASE);
         vi.stubGlobal('fetch', vi.fn());
         window.localStorage.clear();
-        window.sessionStorage.clear();
         window.localStorage.setItem('cf_auth_token', 'token');
         store.dispatch(
             login({ userId: 'u1', name: 'Old', email: 'a@b.test', region: 'Old', role: 'user' })
@@ -58,22 +55,13 @@ describe('profileRoute', () => {
             expect(store.getState().auth).toMatchObject({ isAuthenticated: true, name: 'Old' });
         });
 
-        it('signs out when the session has ended, and says so', async () => {
-            await i18n.changeLanguage('id');
-            reply(401, { message: 'Unauthorized' });
-            await load();
+        // The page would open first, with what the browser remembers of the account.
+        it('knows that the session has ended before the page opens', async () => {
+            vi.mocked(fetch)
+                .mockResolvedValueOnce(new Response('{}', { status: 401 }))
+                .mockResolvedValueOnce(new Response('{"isLoggedIn":false,"user":null}'));
+            expect(await load()).toEqual({ user: null });
             expect(store.getState().auth.isAuthenticated).toBe(false);
-            expect(window.localStorage.getItem('cf_auth_token')).toBeNull();
-            expect(consumeSessionMessage()).toBe('Sesi Anda telah berakhir. Silakan masuk kembali.');
-        });
-
-        // "Log in again" sent a suspended driver round in circles.
-        it('tells a suspended driver what is going on', async () => {
-            await i18n.changeLanguage('id');
-            reply(403, { message: 'This account is suspended.' });
-            await load();
-            expect(store.getState().auth.isAuthenticated).toBe(false);
-            expect(consumeSessionMessage()).toBe('Akun ini sedang ditangguhkan.');
         });
     });
 

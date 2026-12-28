@@ -1,7 +1,8 @@
 import store from "../../app/store";
-import { serverMessage, thrownMessage } from "../../api/messages";
+import { apiRequest } from "../../api/client";
+import { sessionWasNotKept } from "../../api/session";
 import i18n from "../../i18n";
-import { login } from "../../features/auth/authSlice";
+import { login, type SignedInUser } from "../../features/auth/authSlice";
 import { persistSignupSession } from "./signupStorage";
 
 export type SignupRequestResult = { ok: true } | { ok: false; error: string };
@@ -26,94 +27,68 @@ export async function signupRequest({
   remember: boolean;
   image: File | null;
 }): Promise<SignupRequestResult> {
-  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-  if (!baseUrl) {
-    return {
-      ok: false,
-      error: i18n.t("client.backendNotConfigured", { ns: "api" }),
-    };
+  let body: FormData | Record<string, string> = { email, password, name, region };
+  if (image) {
+    body = new FormData();
+    body.append("email", email);
+    body.append("password", password);
+    body.append("name", name);
+    if (region) body.append("region", region);
+    body.append("image", image);
   }
 
-  try {
-    let response: Response;
-    if (image) {
-      const payload = new FormData();
-      payload.append("email", email);
-      payload.append("password", password);
-      payload.append("name", name);
-      if (region) payload.append("region", region);
-      payload.append("image", image);
-      response = await fetch(`${baseUrl}/auth/signup`, {
-        method: "POST",
-        body: payload,
-        credentials: "include",
-      });
-    } else {
-      response = await fetch(`${baseUrl}/auth/signup`, {
-        method: "POST",
-        body: JSON.stringify({
-          email,
-          password,
-          name,
-          region,
-        }),
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-      });
-    }
-    const responseData = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return { ok: false, error: serverMessage(responseData, i18n.t("auth.signupFailed", { ns: "api" })) };
-    }
+  const result = await apiRequest<{ user?: SignedInUser }>("/auth/signup", {
+    method: "POST",
+    body,
+    fallbackError: i18n.t("auth.signupFailed", { ns: "api" }),
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  if (await sessionWasNotKept()) {
+    return { ok: false, error: i18n.t("session.notKept", { ns: "common" }) };
+  }
 
-    const user = responseData.user || {};
-    const userEmail =
-      typeof user.email === "string" && user.email.trim()
-        ? user.email.trim()
-        : email;
-    const userName =
-      typeof user.name === "string" && user.name.trim()
-        ? user.name.trim()
-        : name || null;
-    const userRegion =
-      typeof user.region === "string" && user.region.trim()
-        ? user.region.trim()
-        : region || null;
-    const userRole =
-      typeof user.role === "string" && user.role.trim()
-        ? user.role.trim()
-        : null;
-    const userId =
-      typeof user.id === "string"
-        ? user.id
-        : user.id != null
-        ? String(user.id)
-        : "";
+  const user = result.data.user ?? {};
+  const userEmail =
+    typeof user.email === "string" && user.email.trim()
+      ? user.email.trim()
+      : email;
+  const userName =
+    typeof user.name === "string" && user.name.trim()
+      ? user.name.trim()
+      : name || null;
+  const userRegion =
+    typeof user.region === "string" && user.region.trim()
+      ? user.region.trim()
+      : region || null;
+  const userRole =
+    typeof user.role === "string" && user.role.trim()
+      ? user.role.trim()
+      : null;
+  const userId =
+    typeof user.id === "string"
+      ? user.id
+      : user.id != null
+      ? String(user.id)
+      : "";
 
-    persistSignupSession({
-      token: user.token,
-      userId,
+  persistSignupSession({
+    token: user.token,
+    userId,
+    email: userEmail,
+    region: userRegion,
+    role: userRole,
+    remember,
+  });
+
+  store.dispatch(
+    login({
       email: userEmail,
+      name: userName,
       region: userRegion,
       role: userRole,
-      remember,
-    });
+      userId: userId,
+    })
+  );
 
-    store.dispatch(
-      login({
-        email: userEmail,
-        name: userName,
-        region: userRegion,
-        role: userRole,
-        userId: userId,
-      })
-    );
-
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: thrownMessage(err, i18n.t("auth.signupFailed", { ns: "api" })),
-    };
-  }
+  return { ok: true };
 }

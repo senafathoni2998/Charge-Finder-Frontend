@@ -2,7 +2,7 @@ import { Button } from "@mui/material";
 import ReportGmailerrorredIcon from "@mui/icons-material/ReportGmailerrorred";
 import { Link, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ProblemPage } from "../../components";
+import { ProblemPage, SEO } from "../../components";
 
 /** For an address that leads nowhere. */
 export default function NotFoundPage() {
@@ -16,6 +16,7 @@ export default function NotFoundPage() {
       description={t("description")}
       detail={t("requestedPath", { path: pathname })}
     >
+      <SEO title={t("title")} noIndex />
       <Button variant="contained" component={Link} to="/" replace>
         {t("backToMap")}
       </Button>

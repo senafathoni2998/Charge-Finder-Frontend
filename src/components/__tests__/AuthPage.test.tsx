@@ -6,7 +6,7 @@ import { AuthPage } from '..';
 const show = () =>
     render(
         <MemoryRouter>
-            <AuthPage>
+            <AuthPage title="Sign in">
                 <p>The form</p>
             </AuthPage>
         </MemoryRouter>
@@ -16,6 +16,7 @@ describe('AuthPage', () => {
     it('holds the form in the main part of the page', () => {
         show();
         expect(within(screen.getByRole('main')).getByText('The form')).toBeInTheDocument();
+        expect(document.title).toBe('Sign in | Charge Finder Demo');
     });
 
     // Signing up had no way back to the map at all.

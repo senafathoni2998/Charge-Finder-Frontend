@@ -8,16 +8,17 @@ import { Provider } from "react-redux";
 import store from "./app/store";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Analytics } from "@vercel/analytics/react";
-import { SEO } from "./components";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/muiTheme";
 import { registerServiceWorker } from "./utils/registerServiceWorker";
+import { watchSession } from "./utils/session";
+
+watchSession();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SpeedInsights />
     <Analytics />
-    <SEO />
     <ThemeProvider theme={muiTheme}>
       <Provider store={store}>
         <RouterProvider router={router} />

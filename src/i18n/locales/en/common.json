@@ -23,8 +23,8 @@
     "offline": "Offline"
   },
   "session": {
-    "missing": "Your session is missing. Please log in again.",
-    "expired": "Your session has expired. Please log in again."
+    "expired": "Your session has expired. Please log in again.",
+    "notKept": "This browser did not keep you signed in. Allow cookies for this site, or try another browser."
   },
   "geolocation": {
     "unsupported": "This browser can't read your location.",

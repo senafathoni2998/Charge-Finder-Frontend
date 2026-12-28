@@ -30,10 +30,9 @@ vi.mock('../../../api/checkIns', () => api);
 vi.mock('../../../api/reservations', () => api);
 vi.mock('../../../api/reviews', () => api);
 
-const checkSessionStatus = vi.hoisted(() => vi.fn());
-vi.mock('../../../utils/session', () => ({ checkSessionStatus }));
+vi.mock('../../../utils/session', () => ({ checkSession: vi.fn() }));
 
-import authReducer from '../../../features/auth/authSlice';
+import authReducer, { sessionEnded } from '../../../features/auth/authSlice';
 import StationDetailPage from '../index';
 import { makeStation } from './fixtures';
 
@@ -42,7 +41,7 @@ class FakeSocket {
     onopen: (() => void) | null = null;
     onmessage: ((event: MessageEvent) => void) | null = null;
     onerror: (() => void) | null = null;
-    onclose: (() => void) | null = null;
+    onclose: ((event: { code: number }) => void) | null = null;
     close = vi.fn();
     constructor(public url: string) {
         FakeSocket.last = this;
@@ -124,6 +123,7 @@ const openPage = async (signedIn = true) => {
                 role: signedIn ? ('user' as const) : null,
                 cars: [],
                 activeCarId: null,
+                notice: null,
             },
         },
     });
@@ -138,7 +138,7 @@ const openPage = async (signedIn = true) => {
         </Provider>
     );
     await settle();
-    return view;
+    return { ...view, store };
 };
 // By its text: looking a button up by its role takes jsdom seconds on this page.
 const click = (name: string, inside: Pick<typeof screen, 'getByText'> = screen) =>
@@ -146,13 +146,17 @@ const click = (name: string, inside: Pick<typeof screen, 'getByText'> = screen) 
 const dialog = (name: string) => within(screen.getByRole('dialog', { name }));
 
 describe('StationDetailPage', () => {
+    it('is called after the station', async () => {
+        await openPage(false);
+        expect(document.title).toBe(`${makeStation().name} | Charge Finder Demo`);
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         localStorage.clear();
         vi.stubGlobal('WebSocket', FakeSocket);
         mockWidth(true);
         mockLocation('prompt');
-        checkSessionStatus.mockReturnValue({ status: 'valid', message: null });
         api.fetchStationById.mockResolvedValue({ ok: true, station: makeStation() });
         api.fetchStationAvailability.mockResolvedValue({ ok: false });
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
@@ -243,17 +247,29 @@ describe('StationDetailPage', () => {
         ).toBeInTheDocument();
     });
 
-    it('signs out when the session has expired', async () => {
-        checkSessionStatus.mockReturnValue({
-            status: 'expired',
-            message: 'Your session has expired.',
-        });
-        await openPage();
+    // The dialog stayed open, with an error that trying again could not get past.
+    it('stops asking for a ticket when the session ends meanwhile', async () => {
+        const { store } = await openPage();
         click('Buy ticket');
-        await settle();
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(screen.getByText('Your session has expired.')).toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        act(() => {
+            store.dispatch(sessionEnded('Your session has expired.'));
+        });
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(screen.getByRole('button', { name: 'Log in to charge' })).toBeEnabled();
+    });
+
+    // Anybody can share a station, signed in or not.
+    it('keeps the share dialog open when the session ends meanwhile', async () => {
+        const { store } = await openPage();
+        click('Share');
+        const shareDialog = screen.getByRole('dialog');
+        act(() => {
+            store.dispatch(sessionEnded('Your session has expired.'));
+        });
+        await settle();
+        expect(shareDialog).toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toBe(shareDialog);
     });
 
     it('tells the driver when charging finishes while they look at something else', async () => {

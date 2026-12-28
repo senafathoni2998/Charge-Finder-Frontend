@@ -22,6 +22,9 @@ vi.mock('../../../../api/chargingHistory', () => ({
     fetchChargingHistory: api.fetchChargingHistory,
 }));
 
+const checkSession = vi.hoisted(() => vi.fn());
+vi.mock('../../../../utils/session', () => ({ checkSession }));
+
 import { useChargingSession } from '../useChargingSession';
 
 class FakeSocket {
@@ -29,7 +32,7 @@ class FakeSocket {
     onopen: (() => void) | null = null;
     onmessage: ((event: MessageEvent) => void) | null = null;
     onerror: (() => void) | null = null;
-    onclose: (() => void) | null = null;
+    onclose: ((event: { code: number }) => void) | null = null;
     close = vi.fn();
     constructor(public url: string) {
         FakeSocket.all.push(this);
@@ -232,7 +235,7 @@ describe('useChargingSession', () => {
             ticket: ticket({ progressPercent: 70 }),
         });
         await act(async () => {
-            socket().onclose?.();
+            socket().onclose?.({ code: 1006 });
             await vi.advanceTimersByTimeAsync(0);
         });
         expect(result.current.session.progress).toBe(70);
@@ -244,7 +247,7 @@ describe('useChargingSession', () => {
         const { result } = await setup();
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: false });
         await act(async () => {
-            socket().onclose?.();
+            socket().onclose?.({ code: 1006 });
             await vi.advanceTimersByTimeAsync(0);
         });
         expect(result.current.stale).toBe(true);
@@ -256,9 +259,31 @@ describe('useChargingSession', () => {
         expect(result.current.stale).toBe(false);
     });
 
+    // The page went on as if somebody was signed in, and knocked for ever.
+    it.each([
+        ['ends the session', 1008, true],
+        ['does not let them in', 1006, false],
+    ])('finds out whether somebody is still signed in when the server %s', async (_what, code, opened) => {
+        await setup();
+        act(() => {
+            if (opened) socket().onopen?.();
+            socket().onclose?.({ code });
+        });
+        expect(checkSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes a lost connection for just that', async () => {
+        await setup();
+        act(() => {
+            socket().onopen?.();
+            socket().onclose?.({ code: 1006 });
+        });
+        expect(checkSession).not.toHaveBeenCalled();
+    });
+
     it('stops reconnecting once the page is gone', async () => {
         const { unmount } = await setup();
-        act(() => socket().onclose?.());
+        act(() => socket().onclose?.({ code: 1006 }));
         unmount();
         const count = FakeSocket.all.length;
         await vi.advanceTimersByTimeAsync(120_000);

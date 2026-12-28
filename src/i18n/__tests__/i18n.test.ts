@@ -58,7 +58,7 @@ describe('localization review fixes', () => {
   it('localizes route-action and fallback strings', async () => {
     await i18n.changeLanguage('id');
     expect(i18n.t('errors.loginFailed', { ns: 'login' })).toBe('Gagal masuk.');
-    expect(i18n.t('errors.backendNotConfigured', { ns: 'login' })).toBe(
+    expect(i18n.t('client.backendNotConfigured', { ns: 'api' })).toBe(
       'URL backend belum dikonfigurasi.',
     );
     expect(i18n.t('cars.defaultName', { ns: 'profile' })).toBe('EV Saya');

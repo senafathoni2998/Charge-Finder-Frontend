@@ -1,7 +1,8 @@
 import store from "../../app/store";
-import { serverMessage, thrownMessage } from "../../api/messages";
+import { apiRequest } from "../../api/client";
+import { sessionWasNotKept } from "../../api/session";
 import i18n from "../../i18n";
-import { login } from "../../features/auth/authSlice";
+import { login, type SignedInUser } from "../../features/auth/authSlice";
 import { persistLoginSession } from "./loginStorage";
 
 export type LoginRequestResult = { ok: true } | { ok: false; error: string };
@@ -20,82 +21,58 @@ export async function loginRequest({
   password: string;
   remember: boolean;
 }): Promise<LoginRequestResult> {
-  const baseUrl = import.meta.env.VITE_APP_BACKEND_URL;
-  if (!baseUrl) {
-    return {
-      ok: false,
-      error: i18n.t("errors.backendNotConfigured", { ns: "login" }),
-    };
+  const result = await apiRequest<{ user?: SignedInUser }>("/auth/login", {
+    method: "POST",
+    body: { email, password },
+    fallbackError: i18n.t("errors.loginFailed", { ns: "login" }),
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  if (await sessionWasNotKept()) {
+    return { ok: false, error: i18n.t("session.notKept", { ns: "common" }) };
   }
 
-  try {
-    const response = await fetch(`${baseUrl}/auth/login`, {
-      method: "POST",
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-    });
-    const responseData = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      return {
-        ok: false,
-        error:
-          serverMessage(responseData, i18n.t("errors.loginFailed", { ns: "login" })),
-      };
-    }
+  const user = result.data.user ?? {};
+  const userEmail =
+    typeof user.email === "string" && user.email.trim()
+      ? user.email.trim()
+      : email;
+  const userName =
+    typeof user.name === "string" && user.name.trim()
+      ? user.name.trim()
+      : null;
+  const userRegion =
+    typeof user.region === "string" && user.region.trim()
+      ? user.region.trim()
+      : null;
+  const userRole =
+    typeof user.role === "string" && user.role.trim()
+      ? user.role.trim()
+      : null;
+  const userId =
+    typeof user.id === "string"
+      ? user.id
+      : user.id != null
+      ? String(user.id)
+      : "";
 
-    const user = responseData.user || {};
-    const userEmail =
-      typeof user.email === "string" && user.email.trim()
-        ? user.email.trim()
-        : email;
-    const userName =
-      typeof user.name === "string" && user.name.trim()
-        ? user.name.trim()
-        : null;
-    const userRegion =
-      typeof user.region === "string" && user.region.trim()
-        ? user.region.trim()
-        : null;
-    const userRole =
-      typeof user.role === "string" && user.role.trim()
-        ? user.role.trim()
-        : null;
-    const userId =
-      typeof user.id === "string"
-        ? user.id
-        : user.id != null
-        ? String(user.id)
-        : "";
+  persistLoginSession({
+    token: user.token,
+    userId,
+    email: userEmail,
+    region: userRegion,
+    role: userRole,
+    remember,
+  });
 
-    persistLoginSession({
-      token: user.token,
-      userId,
+  store.dispatch(
+    login({
       email: userEmail,
+      name: userName,
       region: userRegion,
       role: userRole,
-      remember,
-    });
+      userId: userId,
+    })
+  );
 
-    store.dispatch(
-      login({
-        email: userEmail,
-        name: userName,
-        region: userRegion,
-        role: userRole,
-        userId: userId,
-      })
-    );
-
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error:
-        thrownMessage(err, i18n.t("errors.loginFailed", { ns: "login" })),
-    };
-  }
+  return { ok: true };
 }

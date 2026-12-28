@@ -23,8 +23,8 @@
     "offline": "Nonaktif"
   },
   "session": {
-    "missing": "Sesi Anda tidak ditemukan. Silakan masuk kembali.",
-    "expired": "Sesi Anda telah berakhir. Silakan masuk kembali."
+    "expired": "Sesi Anda telah berakhir. Silakan masuk kembali.",
+    "notKept": "Browser ini tidak menyimpan tanda masuk Anda. Izinkan cookie untuk situs ini, atau coba browser lain."
   },
   "geolocation": {
     "unsupported": "Browser ini tidak bisa membaca lokasi Anda.",

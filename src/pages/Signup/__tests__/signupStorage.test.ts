@@ -8,6 +8,18 @@ describe('signupStorage', () => {
         vi.clearAllMocks();
     });
 
+    // Of the account before, the profile page showed the name and the region.
+    it('forgets whoever was signed in before', () => {
+        localStorage.setItem('cf_profile_name', 'Anna');
+        localStorage.setItem('cf_profile_region', 'Jakarta');
+        localStorage.setItem('cf_active_car_id', 'car-of-anna');
+        persistSignupSession({ userId: 'user-2', email: 'dewi@example.com', region: null, remember: true });
+
+        expect(localStorage.getItem('cf_profile_name')).toBeNull();
+        expect(localStorage.getItem('cf_profile_region')).toBeNull();
+        expect(localStorage.getItem('cf_active_car_id')).toBeNull();
+    });
+
     it('should save token to localStorage when provided', () => {
         persistSignupSession({
             token: 'test-token-123',

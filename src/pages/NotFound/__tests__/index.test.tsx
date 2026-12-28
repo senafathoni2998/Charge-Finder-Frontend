@@ -17,6 +17,13 @@ describe('NotFoundPage', () => {
             screen.getByRole('heading', { level: 1, name: '404 - Page not found' })
         ).toBeInTheDocument();
         expect(screen.getByText('Requested path: /invalid-page')).toBeInTheDocument();
+        expect(document.title).toMatch(/^404 - Page not found/);
+        // The hosting answers every address with 200, so this is all that search engines
+        // have to go by.
+        expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+            'content',
+            'noindex, nofollow'
+        );
         // The bar above has a button to go back, and that one works on a shared link.
         expect(screen.queryByText('Go back')).not.toBeInTheDocument();
 

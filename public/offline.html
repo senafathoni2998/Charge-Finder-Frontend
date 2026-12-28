@@ -39,18 +39,16 @@
       .badge img { width: 34px; height: 34px; }
       h1 { font-size: 20px; margin: 0 0 8px; }
       p { color: rgba(10, 10, 16, 0.68); line-height: 1.5; margin: 0 0 20px; }
-      button {
-        appearance: none;
-        border: 0;
-        cursor: pointer;
-        font: inherit;
+      a {
+        display: inline-block;
+        text-decoration: none;
         font-weight: 700;
         color: #fff;
         background: #6b4ef0;
         border-radius: 12px;
         padding: 12px 22px;
       }
-      button:hover { background: #5a3fd6; }
+      a:hover { background: #5a3fd6; }
     </style>
   </head>
   <body>
@@ -61,7 +59,7 @@
         Charge Finder can't reach the network right now. Reconnect to load fresh
         stations — the last stations you loaded are still available in the app.
       </p>
-      <button type="button" onclick="location.reload()">Try again</button>
+      <a href="">Try again</a>
     </div>
   </body>
 </html>
