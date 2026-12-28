@@ -51,6 +51,7 @@ describe('PaymentDialog', () => {
                     ticketKwh,
                     chargingSpeed,
                     tier: 'base',
+                    payable: false,
                 },
             })
         );
@@ -112,10 +113,26 @@ describe('PaymentDialog', () => {
         await act(async () => {});
     });
 
+    // It said "No payment is taken" each time, until the price was there.
+    it('says nothing about paying before it knows, and stays with what it knows', async () => {
+        const quote = { amountIdr: 97_200, pricePerKwhIdr: 2700, serviceFeeIdr: 0, payable: true };
+        fetchTicketQuote.mockResolvedValue({ ok: true, quote });
+        setup();
+        expect(screen.queryByText(/No payment is taken|a page of Midtrans/)).not.toBeInTheDocument();
+        await screen.findByText(/a page of Midtrans/);
+        fireEvent.change(amount(), { target: { value: '' } });
+        expect(screen.getByText(/a page of Midtrans/)).toBeInTheDocument();
+        fetchTicketQuote.mockResolvedValue({ ok: false, error: 'No connection.' });
+        fireEvent.change(amount(), { target: { value: '7' } });
+        expect(await screen.findByText('No connection.')).toBeInTheDocument();
+        expect(screen.getByText(/a page of Midtrans/)).toBeInTheDocument();
+        expect(screen.queryByText(/No payment is taken/)).not.toBeInTheDocument();
+    });
+
     it('says that nobody pays when that is so', async () => {
         setup();
-        expect(await screen.findByRole('button', { name: 'Buy ticket' })).toBeInTheDocument();
-        expect(screen.getByText(/No payment is taken/)).toBeInTheDocument();
+        expect(await screen.findByText(/No payment is taken/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeInTheDocument();
         await act(async () => {});
     });
 
@@ -305,10 +322,5 @@ describe('PaymentDialog', () => {
         expect(screen.getByRole('radio', { name: /^Fast/ })).toBeChecked();
         expect(screen.getByText(/replaces your current ticket, which hasn't been used/)).toBeInTheDocument();
         await act(async () => {});
-    });
-
-    it('is open about the payment not being real', () => {
-        setup();
-        expect(screen.getByText(/No payment is taken/)).toBeInTheDocument();
     });
 });

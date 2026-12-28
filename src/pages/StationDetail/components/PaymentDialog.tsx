@@ -119,6 +119,7 @@ function PaymentDialogBody({
     quote: price,
     loading: pricing,
     error,
+    payable,
     retry,
   } = useTicketQuote({
     stationId: station.id,
@@ -340,7 +341,9 @@ function PaymentDialogBody({
 
         <Typography variant="caption" sx={{ color: UI.text2 }}>
           {ticket ? `${t("ticketDialog.replacesCurrent")} ` : null}
-          {t(`constants.payment.${price?.payable ? "midtrans" : "simulated"}Helper`)}
+          {payable === null
+            ? null
+            : t(`constants.payment.${payable ? "midtrans" : "simulated"}Helper`)}
         </Typography>
       </Stack>
 
@@ -354,7 +357,7 @@ function PaymentDialogBody({
           disabled={!price || busy}
         >
           {t(
-            price?.payable
+            payable
               ? busy
                 ? "ticketDialog.toPayment"
                 : "ticketDialog.pay"

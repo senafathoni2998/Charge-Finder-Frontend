@@ -48,7 +48,7 @@
   },
   "history": {
     "title": "Riwayat pengisian daya",
-    "simulated": "Di stasiun contoh. Pembayarannya simulasi.",
+    "simulated": "Di stasiun contoh, tanpa uang sungguhan.",
     "empty": "Tidak ada pengisian daya pada {{month}}.",
     "previousMonth": "Bulan sebelumnya",
     "nextMonth": "Bulan berikutnya",

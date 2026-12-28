@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Dialog } from '@mui/material';
+import i18n from '../../i18n';
 import RootLayout from '../RootLayout';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
@@ -62,6 +63,14 @@ describe('RootLayout', () => {
         cleanup();
         setup('/', { isAuthenticated: true });
         expect(syncPush).toHaveBeenCalledTimes(1);
+    });
+
+    // They come in the language that the server knows of this browser.
+    it('tells the server about another language', async () => {
+        setup('/', { isAuthenticated: true });
+        await act(() => i18n.changeLanguage('id'));
+        expect(syncPush).toHaveBeenCalledTimes(2);
+        await act(() => i18n.changeLanguage('en'));
     });
 
     // On a page that is open to everybody, the page itself does not lead to signing in.

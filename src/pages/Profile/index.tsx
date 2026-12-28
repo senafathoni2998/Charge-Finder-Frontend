@@ -11,6 +11,7 @@ import type {
 } from "../../forms/schemas";
 import { UI } from "../../theme/theme";
 import { resolveAssetUrl } from "../../utils/assets";
+import { syncPush } from "../../utils/push";
 import AccountCard from "./components/AccountCard";
 import CarsCard from "./components/CarsCard";
 import ChangeEmailDialog from "./components/ChangeEmailDialog";
@@ -82,6 +83,8 @@ export default function ProfilePage() {
       newPassword: values.newPassword,
     });
     if (!result.ok) return setError(result.error);
+    // The server forgets every device of the account with it, this one too.
+    void syncPush();
     say(t("toast.passwordUpdated"));
     close();
   };

@@ -8,7 +8,14 @@ import { turnOnPush } from "../../../utils/push";
 import { formatClock } from "../../../utils/time";
 
 /** For a station that is full: says when a port is free, also when the app is closed. */
-export default function PortWatch({ stationId }: { stationId: string }) {
+export default function PortWatch({
+  stationId,
+  carId,
+}: {
+  stationId: string;
+  /** The car that has to fit. */
+  carId: string | null;
+}) {
   const { t } = useTranslation("stationDetail");
   // Null until the server says that it can do this.
   const [watch, setWatch] = useState<{ until: string | null } | null>(null);
@@ -23,10 +30,18 @@ export default function PortWatch({ stationId }: { stationId: string }) {
     return () => controller.abort();
   }, [stationId]);
 
+  const until = watch?.until ?? null;
+  useEffect(() => {
+    if (!until) return;
+    const isOver = () => setWatch({ until: null });
+    const timer = setTimeout(isOver, Math.max(0, Date.parse(until) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [until]);
+
   const start = async (): Promise<string | null> => {
     const state = await turnOnPush();
     if (state !== "on") return t(`watch.${state}`);
-    const result = await startWatch(stationId);
+    const result = await startWatch(stationId, carId);
     if (!result.ok) return result.error ?? t("watch.failed");
     setWatch({ until: result.until });
     return null;
@@ -47,25 +62,21 @@ export default function PortWatch({ stationId }: { stationId: string }) {
   if (!watch) return null;
   return (
     <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
-      {watch.until ? (
-        <>
-          <Typography role="status" variant="body2" sx={{ color: UI.text2 }}>
-            {t("watch.on", { time: formatClock(watch.until) })}
-          </Typography>
-          <Button size="small" disabled={busy} onClick={() => void run(stop)}>
-            {t("watch.stop")}
-          </Button>
-        </>
-      ) : (
-        <Button
-          size="small"
-          disabled={busy}
-          startIcon={<NotificationsActiveIcon />}
-          onClick={() => void run(start)}
-        >
-          {t("watch.start")}
-        </Button>
-      )}
+      {/* Always there, or a screen reader does not say what appears in it. */}
+      <Typography role="status" variant="body2" sx={{ color: UI.text2 }}>
+        {until ? t("watch.on", { time: formatClock(until) }) : null}
+      </Typography>
+      {/* One button, so that the keyboard stays where it is. */}
+      <Button
+        size="small"
+        aria-disabled={busy}
+        startIcon={until ? undefined : <NotificationsActiveIcon />}
+        onClick={() => {
+          if (!busy) void run(until ? stop : start);
+        }}
+      >
+        {t(until ? "watch.stop" : "watch.start")}
+      </Button>
       {problem ? (
         <Alert severity="warning" sx={{ borderRadius: 3 }}>
           {problem}

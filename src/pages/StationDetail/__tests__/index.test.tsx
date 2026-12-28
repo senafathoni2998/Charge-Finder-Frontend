@@ -198,7 +198,7 @@ describe('StationDetailPage', () => {
         api.fetchReservationAvailability.mockResolvedValue({ ok: false });
         push.turnOnPush.mockResolvedValue('on');
         push.isPushPossible.mockReturnValue(true);
-        push.fetchPushKey.mockResolvedValue('key');
+        push.fetchPushKey.mockResolvedValue({ ok: true, key: 'key' });
         push.fetchWatch.mockResolvedValue({ ok: true, available: true, until: null });
         api.fetchTicketQuote.mockResolvedValue({
             ok: true,
@@ -284,6 +284,37 @@ describe('StationDetailPage', () => {
             await waitFor(() =>
                 expect(screen.getByText('Buy ticket', { selector: 'button' })).toBeInTheDocument()
             );
+        });
+
+        // The answer got lost, or another device was first.
+        it('knows that it is cancelled when only the answer did not come', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: paid });
+            api.cancelTicketRequest.mockResolvedValue({ ok: false, error: 'It took too long.' });
+            await openPage();
+            click('Cancel ticket');
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+            click('Cancel ticket', dialog('Cancel this ticket?'));
+            expect(await screen.findByText(/The money goes back within a few minutes/)).toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        });
+
+        // It just disappeared, and "Buy ticket" was back.
+        it('says that the time to pay has run out', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+            await act(() => vi.advanceTimersByTimeAsync(5000));
+            expect(screen.getByText(/not paid in time and is cancelled/)).toBeInTheDocument();
+            vi.useRealTimers();
+        });
+
+        it('does not call an unpaid ticket valid at a station that is offline', async () => {
+            api.fetchStationById.mockResolvedValue({ ok: true, station: makeStation({ status: 'OFFLINE' }) });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            expect(screen.queryByText(/ticket stays valid/)).not.toBeInTheDocument();
+            expect(screen.getByText(/not paid, so it is cancelled by itself/)).toBeInTheDocument();
         });
 
         it('says why it could not be cancelled', async () => {
@@ -432,8 +463,11 @@ describe('StationDetailPage', () => {
             expect(push.fetchWatch).toHaveBeenCalledWith('s1', expect.anything());
         });
 
-        it('is offered when only a plug of another car is free', async () => {
+        // Also with a ticket: the main button then says "Start charging", and that ends in
+        // a dialog that cannot start.
+        it.each([null, ticket()])('is offered when only a plug of another car is free', async (has) => {
             api.fetchStationById.mockResolvedValue(ports(0, 2));
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: has });
             await openPage();
             expect(offer()).toBeInTheDocument();
         });

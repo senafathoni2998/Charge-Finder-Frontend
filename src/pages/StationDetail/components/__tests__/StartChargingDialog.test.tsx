@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { makeCar, makeStation } from '../../__tests__/fixtures';
 import { buildTicketFromServer } from '../../parsing';
 const push = vi.hoisted(() => ({ isPushPossible: vi.fn(() => false), fetchPushKey: vi.fn() }));
+const permission = vi.hoisted(() => ({ now: 'default' }));
+vi.mock('../../../../utils/notifications', () => ({ getNotificationPermission: () => permission.now }));
 vi.mock('../../../../utils/push', () => push);
 vi.mock('../../../../api/push', () => push);
 
@@ -87,10 +89,23 @@ describe('StartChargingDialog', () => {
 
         it('comes with the app closed, where that is possible', async () => {
             push.isPushPossible.mockReturnValue(true);
-            push.fetchPushKey.mockResolvedValue('key');
+            push.fetchPushKey.mockResolvedValue({ ok: true, key: 'key' });
             setup();
             expect(await screen.findByText(CLOSED)).toBeInTheDocument();
             expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
+        });
+
+        // Neither the server nor this page can show anything then.
+        it('is not promised to somebody who blocked notifications', async () => {
+            permission.now = 'denied';
+            push.isPushPossible.mockReturnValue(true);
+            push.fetchPushKey.mockResolvedValue({ ok: true, key: 'key' });
+            setup();
+            await act(async () => {});
+            expect(screen.getByText(/are blocked in this browser/)).toBeInTheDocument();
+            expect(screen.queryByText(CLOSED)).not.toBeInTheDocument();
+            expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
+            permission.now = 'default';
         });
 
         it.each([
@@ -98,7 +113,7 @@ describe('StartChargingDialog', () => {
             ['the server sends none', true, null],
         ])('needs the page when %s', async (_why, possible, key) => {
             push.isPushPossible.mockReturnValue(possible);
-            push.fetchPushKey.mockResolvedValue(key);
+            push.fetchPushKey.mockResolvedValue({ ok: true, key });
             setup();
             await act(async () => {});
             expect(screen.getByText(OPEN)).toBeInTheDocument();

@@ -48,7 +48,7 @@
   },
   "history": {
     "title": "Charging history",
-    "simulated": "At sample stations. The payments are simulated.",
+    "simulated": "At sample stations, without real money.",
     "empty": "No charging in {{month}}.",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",

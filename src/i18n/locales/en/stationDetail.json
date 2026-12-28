@@ -29,6 +29,7 @@
     "hints": {
       "offline": "This station is offline right now.",
       "offlineWithTicket": "This station is offline right now. Your ticket stays valid.",
+      "offlineUnpaid": "This station is offline right now. Your ticket is not paid, so it is cancelled by itself.",
       "addCar": "Tell us which car you drive, so we only offer what it can use.",
       "noFit": "None of the connectors here fit your car.",
       "buyFull": "Every port is in use. You can buy a ticket now and start once one is free.",
@@ -144,6 +145,7 @@
     "paid": "{{amount}} goes back to where you paid it from.",
     "unpaid": "This ticket is not paid yet. If it turns out that it was, the money goes back.",
     "keep": "Keep the ticket",
+    "tooLate": "The ticket was not paid in time and is cancelled. If you did pay, the money goes back.",
     "done": {
       "DONE": "Your ticket is cancelled, and the money has gone back.",
       "PENDING": "Your ticket is cancelled. The money goes back within a few minutes.",
@@ -179,6 +181,7 @@
     "notifyOff": "Tell me before it's done",
     "notifyHint": "You'll also hear when charging ends, as long as Charge Finder stays open in this browser.",
     "pushHint": "You'll also hear when charging is done, also when the app is closed.",
+    "blockedHint": "Notifications are blocked in this browser, so you only see it on this page.",
     "start": "Start charging",
     "starting": "Starting…",
     "plugIn": "Plug the connector in before you start.",

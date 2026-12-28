@@ -33,6 +33,9 @@ vi.mock('../../../api/chargingHistory', () => ({
 const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));
 
+const syncPush = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/push', () => ({ syncPush }));
+
 import ProfilePage from '../index';
 
 let image: string | null;
@@ -194,6 +197,8 @@ describe('ProfilePage', () => {
         type('Confirm new password', 'new-one-1');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Update password' }));
         expect(await screen.findByText('Password updated.')).toBeInTheDocument();
+        // The server has just forgotten every device of the account, this one too.
+        expect(syncPush).toHaveBeenCalledTimes(1);
         await act(async () => {});
         expect(changePasswordRequest).toHaveBeenCalledWith({
             userId: 'u1',

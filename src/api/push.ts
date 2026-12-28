@@ -3,10 +3,10 @@ import { apiRequest } from "./client";
 
 type Answer = { ok: true } | { ok: false; error?: string };
 
-/** The key of the server's notifications, or null when it sends none. */
-export const fetchPushKey = async (): Promise<string | null> => {
+/** The key of the server's notifications. Null when it sends none, or did not say. */
+export const fetchPushKey = async (): Promise<{ ok: boolean; key: string | null }> => {
   const res = await apiRequest<{ key?: string | null }>("/push/key");
-  return res.ok ? (res.data?.key ?? null) : null;
+  return { ok: res.ok, key: res.ok ? (res.data?.key ?? null) : null };
 };
 
 /** Lets the server send notifications to this browser. */
@@ -55,9 +55,12 @@ export const fetchWatch = async (
 
 export const startWatch = async (
   stationId: string,
+  /** Whose plugs count. Without it those of the car in use. */
+  vehicleId: string | null,
 ): Promise<{ ok: true; until: string } | { ok: false; error?: string }> => {
   const res = await apiRequest<{ until?: string }>(watchPath(stationId), {
     method: "POST",
+    body: vehicleId ? { vehicleId } : {},
   });
   return res.ok && res.data?.until
     ? { ok: true, until: res.data.until }

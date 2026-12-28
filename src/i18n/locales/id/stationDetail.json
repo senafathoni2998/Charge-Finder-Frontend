@@ -29,6 +29,7 @@
     "hints": {
       "offline": "Stasiun ini sedang nonaktif.",
       "offlineWithTicket": "Stasiun ini sedang nonaktif. Tiket Anda tetap berlaku.",
+      "offlineUnpaid": "Stasiun ini sedang nonaktif. Tiket Anda belum dibayar, jadi batal sendiri.",
       "addCar": "Beri tahu kami mobil Anda, supaya yang ditawarkan pasti bisa dipakai.",
       "noFit": "Tidak ada konektor di sini yang cocok untuk mobil Anda.",
       "buyFull": "Semua port sedang terpakai. Tiket bisa dibeli sekarang dan dipakai begitu ada yang kosong.",
@@ -142,6 +143,7 @@
     "paid": "{{amount}} kembali ke cara bayar yang tadi Anda pakai.",
     "unpaid": "Tiket ini belum dibayar. Kalau ternyata sudah, uangnya dikembalikan.",
     "keep": "Simpan tiketnya",
+    "tooLate": "Tiket yang belum dibayar tadi sudah batal. Kalau ternyata sudah Anda bayar, uangnya dikembalikan.",
     "done": {
       "DONE": "Tiket dibatalkan, dan uangnya sudah dikembalikan.",
       "PENDING": "Tiket dibatalkan. Uangnya kembali dalam beberapa menit.",
@@ -177,6 +179,7 @@
     "notifyOff": "Kabari saya sebelum selesai",
     "notifyHint": "Anda juga dikabari saat pengisian selesai, selama Charge Finder tetap terbuka di browser ini.",
     "pushHint": "Anda juga dikabari saat pengisian selesai, juga kalau aplikasinya ditutup.",
+    "blockedHint": "Notifikasi diblokir di browser ini, jadi kabarnya hanya tampil di halaman ini.",
     "start": "Mulai mengisi daya",
     "starting": "Memulai…",
     "plugIn": "Colokkan konektornya dulu sebelum mulai.",

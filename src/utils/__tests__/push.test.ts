@@ -57,7 +57,7 @@ describe("notifications while the app is closed", () => {
     vi.clearAllMocks();
     current = null;
     Object.assign(permission, { now: "default", answer: "granted" });
-    api.fetchPushKey.mockResolvedValue(KEY);
+    api.fetchPushKey.mockResolvedValue({ ok: true, key: KEY });
     api.savePushDevice.mockResolvedValue({ ok: true });
     api.forgetPushDevice.mockResolvedValue({ ok: true });
     install();
@@ -102,9 +102,15 @@ describe("notifications while the app is closed", () => {
   });
 
   it("says that they are off when the server sends none", async () => {
-    api.fetchPushKey.mockResolvedValue(null);
+    api.fetchPushKey.mockResolvedValue({ ok: true, key: null });
     expect(await turnOnPush()).toBe("off");
     expect(manager.subscribe).not.toHaveBeenCalled();
+  });
+
+  // Not "the server sends none": it could not be asked.
+  it("says that it did not work without a connection", async () => {
+    api.fetchPushKey.mockResolvedValue({ ok: false, key: null });
+    expect(await turnOnPush()).toBe("failed");
   });
 
   it("says that it did not work", async () => {
@@ -125,6 +131,20 @@ describe("notifications while the app is closed", () => {
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1",
     );
     expect(await turnOnPush()).toBe("needsInstall");
+    vi.restoreAllMocks();
+  });
+
+  // Which says that it is a Mac, and no Mac has a screen to touch.
+  it("knows an iPad", async () => {
+    vi.stubGlobal("PushManager", undefined);
+    Reflect.deleteProperty(window, "PushManager");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15",
+    );
+    expect(await turnOnPush()).toBe("unsupported");
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+    expect(await turnOnPush()).toBe("needsInstall");
+    Reflect.deleteProperty(navigator, "maxTouchPoints");
     vi.restoreAllMocks();
   });
 

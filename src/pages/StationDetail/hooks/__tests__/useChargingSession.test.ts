@@ -56,7 +56,7 @@ const ticket = (over: Record<string, unknown> = {}) => ({
     ...over,
 });
 
-const events = { onStarted: vi.fn(), onTarget: vi.fn(), onEnded: vi.fn() };
+const events = { onStarted: vi.fn(), onTarget: vi.fn(), onEnded: vi.fn(), onUnpaid: vi.fn() };
 const setup = async (signedIn = true) => {
     const view = renderHook(() =>
         useChargingSession({ stationId: 's1', signedIn, ...events })
@@ -98,6 +98,18 @@ describe('useChargingSession', () => {
                 answer = await result.current.buy(order);
             });
             expect(answer).toEqual({ ok: true, payAt: 'https://pay.test/1' });
+        });
+
+        // The server made the ticket, and the answer came too late.
+        it('looks for the ticket after all when buying one failed', async () => {
+            const { result } = await setup();
+            api.requestChargingTicket.mockResolvedValue({ ok: false, error: 'It took too long.' });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            const order = { chargingSpeed: 'NORMAL', ticketKwh: 20, expectedAmountIdr: 1 } as const;
+            await act(async () => {
+                expect(await result.current.buy(order)).toEqual({ ok: false, error: 'It took too long.' });
+            });
+            expect(result.current.session.ticket?.payment?.isPaid).toBe(false);
         });
 
         // It can be paid on a phone, with this page still open on a computer.

@@ -59,7 +59,11 @@ export default function ChargePanel({
     viewCharging: null,
     login: null,
     start: null,
-    offline: ticket ? "offlineWithTicket" : "offline",
+    offline: !ticket
+      ? "offline"
+      : ticket.payment?.isPaid === false
+        ? "offlineUnpaid"
+        : "offlineWithTicket",
     addCar: "addCar",
     noFit: "noFit",
     buy: isFull ? "buyFull" : null,
@@ -157,6 +161,9 @@ export default function ChargePanel({
         px: 2,
         pt: 1.5,
         pb: "calc(12px + env(safe-area-inset-bottom))",
+        // On a phone held sideways there would be nothing left of the page.
+        maxHeight: "60dvh",
+        overflowY: "auto",
         borderTop: `1px solid ${UI.border}`,
         backgroundColor: "rgba(255,255,255,0.94)",
         backdropFilter: "blur(10px)",

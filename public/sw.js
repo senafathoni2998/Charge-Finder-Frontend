@@ -273,13 +273,9 @@ self.addEventListener("push", (event) => {
         // Something has to be shown all the same, or the browser does it for us.
       }
       const { title = "Charge Finder", body, tag, url = "/" } = news ?? {};
-
-      const pages = await self.clients.matchAll({ type: "window" });
-      const isLooking = pages.some(
-        (page) =>
-          page.visibilityState === "visible" && new URL(page.url).pathname === url,
-      );
-      if (isLooking) return;
+      // Always, also for somebody who is looking at the page: Safari takes the permission
+      // away from an app that gets a message and shows nothing. Where the page shows the
+      // same, the tag makes one out of two.
       await self.registration.showNotification(title, {
         body,
         tag,

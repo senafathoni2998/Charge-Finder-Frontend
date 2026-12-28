@@ -185,6 +185,7 @@ function SampleStation({
       });
       show({ severity: "success", text });
     },
+    onUnpaid: () => show({ severity: "warning", text: t("cancelTicket.tooLate") }),
     onEnded: (outcome) => {
       refreshNumbers();
       const completed = outcome === "completed";
@@ -252,7 +253,8 @@ function SampleStation({
 
   const plugs = cars.find((car) => car.id === carId)?.connectorTypes ?? [];
   const isFullForThem =
-    ["buy", "pay", "wait"].includes(step) &&
+    // Also at "start": that counts the plugs of every car.
+    ["buy", "pay", "wait", "start"].includes(step) &&
     !station.connectors.some(
       ({ type, availablePorts = 0 }) =>
         availablePorts > 0 && (!plugs.length || plugs.includes(type)),
@@ -269,7 +271,7 @@ function SampleStation({
       onAnotherTicket={() => openDialog("ticket")}
       onCancelTicket={() => openDialog("cancelTicket")}
     >
-      {isFullForThem ? <PortWatch stationId={stationId} /> : null}
+      {isFullForThem ? <PortWatch stationId={stationId} carId={carId} /> : null}
     </ChargePanel>
   );
 

@@ -194,12 +194,10 @@ describe('the service worker', () => {
             });
         });
 
-        it('is not shown to somebody who is looking at that very page', async () => {
-            pages = [page('/station/s1?x=1')];
-            await push({ json: () => news });
-            expect(showNotification).not.toHaveBeenCalled();
-
-            pages = [page('/station/s1', 'hidden'), page('/')];
+        // Safari takes the permission away from an app that gets a message and shows nothing.
+        // Where the page shows the same news, the tag makes one out of two.
+        it('is shown to somebody who is looking at that very page too', async () => {
+            pages = [page('/station/s1')];
             await push({ json: () => news });
             expect(showNotification).toHaveBeenCalledTimes(1);
         });

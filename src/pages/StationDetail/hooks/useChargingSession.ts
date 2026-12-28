@@ -50,6 +50,8 @@ type SessionEvents = {
   /** The battery reached the percentage the driver asked to be told about. */
   onTarget: (percent: number | null) => void;
   onEnded: (outcome: ChargingSession["outcome"]) => void;
+  /** The ticket is gone, because nobody paid for it in time. */
+  onUnpaid: () => void;
 };
 
 /**
@@ -101,7 +103,11 @@ export function useChargingSession({
         return;
       }
       if (status === "idle" || current.status === "charging" || !stationId) {
+        const before = sessionRef.current.ticket;
         update(current);
+        if (before?.payment?.isPaid === false && !current.ticket) {
+          eventsRef.current.onUnpaid();
+        }
         return;
       }
       const { history } = await fetchChargingHistory();
@@ -250,7 +256,11 @@ export function useChargingSession({
   }): Promise<BuyResult> => {
     if (!stationId) return { ok: false };
     const result = await requestChargingTicket({ stationId, ...order });
-    if (!result.ok) return { ok: false, error: result.error };
+    if (!result.ok) {
+      // The answer may be all that came too late, and then there is a ticket to pay.
+      await ask();
+      return { ok: false, error: result.error };
+    }
     const bought = sessionFromTicket(result.ticket);
     update(bought);
     const { payment = null } = bought.ticket ?? {};
@@ -261,10 +271,18 @@ export function useChargingSession({
 
   const cancelTicket = async (): Promise<CancelTicketResult> => {
     if (!stationId) return { ok: false };
+    const { ticket: cancelled } = sessionRef.current;
     const result = await cancelTicketRequest(stationId);
-    // Also when it failed: it can have been used, or be gone already.
-    await ask();
-    return result;
+    if (result.ok) {
+      update(NO_SESSION);
+      void ask();
+      return result;
+    }
+    // The answer may be all that got lost, or another device was first.
+    const known = await ask();
+    return known && !sessionRef.current.ticket
+      ? { ok: true, refund: cancelled?.payment?.isPaid ? "PENDING" : null }
+      : result;
   };
 
   const start = async (choice: {

@@ -45,8 +45,8 @@ const isMadeFor = (subscription: PushSubscription, key: Uint8Array) => {
 };
 
 const connect = async (): Promise<PushState> => {
-  const key = await fetchPushKey();
-  if (!key) return "off";
+  const { ok, key } = await fetchPushKey();
+  if (!key) return ok ? "off" : "failed";
   try {
     const worker = await within(WORKER_WITHIN_MS, navigator.serviceWorker.ready);
     if (!worker) return "failed";
@@ -68,10 +68,15 @@ const connect = async (): Promise<PushState> => {
   }
 };
 
+/** An iPad says that it is a Mac, but no Mac has a screen to touch. */
+const isApplePhoneOrTablet = () =>
+  /iPhone|iPad/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 /** Asks for them and turns them on. From a tap, or a browser does not ask anybody. */
 export const turnOnPush = async (): Promise<PushState> => {
   if (!isPushPossible()) {
-    return /iPhone|iPad/.test(navigator.userAgent) ? "needsInstall" : "unsupported";
+    return isApplePhoneOrTablet() ? "needsInstall" : "unsupported";
   }
   const permission = await requestNotificationPermission();
   return permission === "granted" ? connect() : "denied";
