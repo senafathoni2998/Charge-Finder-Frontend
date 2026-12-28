@@ -35,7 +35,7 @@ const mockCars: UserCar[] = [
 
 // Mock StationsList component
 vi.mock('../StationsList', () => ({
-    default: ({ stations, selectedId, onFocusStation }: any) => (
+    default: ({ stations, selectedId }: any) => (
         <div data-testid="stations-list-mock">
             <div>Count: {stations.length}</div>
             <div>Selected: {selectedId || 'none'}</div>
@@ -240,7 +240,7 @@ describe('FiltersPanel', () => {
 
     it('should render car selector when authenticated with active car', () => {
         const activeCar = mockCars[0];
-        const { container } = render(
+        render(
             <FiltersPanel
                 {...defaultProps}
                 authState={createAuthState({ isAuthenticated: true })}

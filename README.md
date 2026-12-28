@@ -233,7 +233,7 @@ Deployment is handled by **Vercel** (there is no deploy GitHub Actions workflow)
 
 - SPA fallback rewrite `{"source": "/(.*)", "destination": "/"}` so all routes serve `index.html`.
 - Caching: the files in `/assets/` have a new name in every version and may be kept for a year; `sw.js` and `manifest.json` are asked for again every time.
-- Security headers on every page. The content security policy is `Content-Security-Policy-Report-Only`: the browser only reports what it would block, in its console. Once a deployment has been clicked through without such reports, rename the header to `Content-Security-Policy` to enforce it. Its `https:` and `wss:` can then be narrowed to the backend and the map tile hosts.
+- Security headers on every page. The content security policy only lets through the app itself, its backend and the map tiles. With another backend address or other tiles, change them in `vercel.json` as well, or the browser blocks them (`src/__tests__/securityHeaders.test.ts` compares the tiles).
 - Runtime analytics are provided by the `@vercel/analytics` and `@vercel/speed-insights` packages wired into `main.tsx`.
 
 Set `VITE_APP_BACKEND_URL` (and optionally `VITE_MAPTILER_KEY`) as environment variables in the Vercel project so the built client points at your deployed `Charge_Finder_Backend`.

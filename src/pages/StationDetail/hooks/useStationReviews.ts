@@ -99,7 +99,9 @@ export function useStationReviews(
 
   useEffect(() => {
     stationIdRef.current = stationId;
-    load();
+    // What another station had makes way at once.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
   }, [load, stationId]);
 
   const submit = useCallback(

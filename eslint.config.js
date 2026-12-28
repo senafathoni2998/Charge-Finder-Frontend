@@ -29,10 +29,17 @@ export default defineConfig([
       '@typescript-eslint': tsPlugin,
     },
     rules: {
+      // TypeScript looks after names that do not exist, and knows its own types.
+      'no-undef': 'off',
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { varsIgnorePattern: '^[A-Z_]' },
+        { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' },
+      ],
+      // A route module exports these next to its page.
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['profileAction', 'profileLoader'] },
       ],
     },
   },

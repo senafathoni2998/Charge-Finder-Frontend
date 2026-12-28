@@ -3,6 +3,19 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { useAppSelector } from "../app/hooks";
 import { useDetourEnd } from "../hooks/useDetour";
 
+const LOGOUT_KEY = "cf_logout_redirect";
+
+/** Whether the person has just signed out here. Only says so once. */
+const hasJustSignedOut = (): boolean => {
+  try {
+    const told = window.sessionStorage.getItem(LOGOUT_KEY);
+    window.sessionStorage.removeItem(LOGOUT_KEY);
+    return Boolean(told);
+  } catch {
+    return false;
+  }
+};
+
 export function RequireAuth() {
   const isAuthenticated = useAppSelector(
     (state) => state.auth.isAuthenticated
@@ -10,19 +23,7 @@ export function RequireAuth() {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    if (typeof window !== "undefined") {
-      try {
-        const logoutRedirect = window.sessionStorage.getItem(
-          "cf_logout_redirect"
-        );
-        if (logoutRedirect) {
-          window.sessionStorage.removeItem("cf_logout_redirect");
-          return <Navigate to="/" replace />;
-        }
-      } catch {
-        // ignore
-      }
-    }
+    if (hasJustSignedOut()) return <Navigate to="/" replace />;
     const next = encodeURIComponent(
       `${location.pathname}${location.search}${location.hash}`
     );

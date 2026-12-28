@@ -37,7 +37,7 @@ vi.mock('../../hooks/geolocation-hook', () => ({
 
 // Mock utility functions
 vi.mock('../../utils/distance', () => ({
-    filterStations: vi.fn((stations, filters, userCenter) => {
+    filterStations: vi.fn((stations) => {
         return stations.map((s: any) => ({ ...s, distanceKm: 5 }));
     }),
     boundsFromStations: vi.fn(() => ({
@@ -67,7 +67,7 @@ vi.mock('../components/FiltersPanel', () => ({
 }));
 
 vi.mock('../components/MapPanel', () => ({
-    default: ({ stationData, mapActions, viewState }: any) => (
+    default: ({ stationData, viewState }: any) => (
         <div data-testid="map-panel-mock">
             <div>Stations: {stationData?.stations?.length || 0}</div>
             <div>Selected: {stationData?.selectedId || 'none'}</div>
