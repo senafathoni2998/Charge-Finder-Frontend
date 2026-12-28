@@ -91,6 +91,7 @@
     "idMissing": "Reservation not specified."
   },
   "checkIns": {
-    "createFailed": "Couldn't file that report."
+    "createFailed": "Couldn't file that report.",
+    "fetchFailed": "Couldn't load the reports."
   }
 }

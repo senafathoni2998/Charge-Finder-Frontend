@@ -91,6 +91,7 @@
     "idMissing": "Reservasi tidak ditentukan."
   },
   "checkIns": {
-    "createFailed": "Gagal mengirim laporan itu."
+    "createFailed": "Gagal mengirim laporan itu.",
+    "fetchFailed": "Laporan pengendara gagal dimuat."
   }
 }

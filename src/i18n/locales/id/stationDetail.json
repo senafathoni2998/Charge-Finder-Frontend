@@ -65,6 +65,13 @@
     "parking": "Parkir",
     "none": "Belum ada tarif untuk stasiun ini."
   },
+  "reports": {
+    "title": "Laporan pengendara",
+    "subtitle": "{{days}} hari terakhir",
+    "none": "Belum ada laporan dalam {{days}} hari terakhir.",
+    "people_other": "{{count}} pengendara melapor",
+    "latest": "Terbaru"
+  },
   "reviews": {
     "title": "Ulasan & rating",
     "subtitle": "Kata pengemudi tentang stasiun ini",

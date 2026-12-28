@@ -65,6 +65,14 @@
     "parking": "Parking",
     "none": "No rates for this station yet."
   },
+  "reports": {
+    "title": "Driver reports",
+    "subtitle": "Last {{days}} days",
+    "none": "Nobody has reported in the last {{days}} days.",
+    "people_one": "{{count}} driver reported",
+    "people_other": "{{count}} drivers reported",
+    "latest": "Latest"
+  },
   "reviews": {
     "title": "Reviews & ratings",
     "subtitle": "What drivers say about this station",

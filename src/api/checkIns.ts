@@ -33,11 +33,42 @@ export type CheckIn = {
   createdAt: string;
 };
 
+/** What drivers found at a station lately. Everybody counts once, with their latest. */
+export type StationReports = {
+  days: number;
+  people: number;
+  outcomes: Record<CheckInOutcome, number>;
+  /** The newest first, and not all of them. */
+  latest: Pick<CheckIn, "outcome" | "connectorType" | "createdAt">[];
+};
+
+export type StationReportsResult = {
+  ok: boolean;
+  reports: StationReports | null;
+  error?: string;
+};
+
 type CreateCheckInResult = {
   ok: boolean;
   checkIn?: CheckIn | null;
   trust?: StationTrust | null;
   error?: string;
+};
+
+const checkInsPath = (stationId: string) =>
+  `/stations/${encodeURIComponent(stationId)}/check-ins`;
+
+export const fetchStationReports = async (
+  stationId: string,
+  signal?: AbortSignal,
+): Promise<StationReportsResult> => {
+  const res = await apiRequest<StationReports>(checkInsPath(stationId), {
+    signal,
+    fallbackError: i18n.t("checkIns.fetchFailed", { ns: "api" }),
+  });
+  return res.ok
+    ? { ok: true, reports: res.data }
+    : { ok: false, reports: null, error: res.error };
 };
 
 export const createStationCheckIn = async ({
@@ -63,7 +94,7 @@ export const createStationCheckIn = async ({
   }
 
   const res = await apiRequest<{ checkIn?: CheckIn; trust?: StationTrust }>(
-    `/stations/${stationId}/check-ins`,
+    checkInsPath(stationId),
     {
       method: "POST",
       signal,

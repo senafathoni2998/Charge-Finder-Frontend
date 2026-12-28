@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
     fetchChargingHistory: vi.fn(),
     fetchMyVehicles: vi.fn(),
     createStationCheckIn: vi.fn(),
+    fetchStationReports: vi.fn(),
     createReservation: vi.fn(),
     fetchReservationAvailability: vi.fn(),
     fetchStationReviews: vi.fn(),
@@ -75,6 +76,20 @@ const running = ticket({
     chargingStatus: 'IN_PROGRESS',
     progressPercent: 0,
     batteryPercentage: 40,
+});
+
+const reported = (...outcomes: string[]) => ({
+    ok: true,
+    reports: {
+        days: 7,
+        people: outcomes.length,
+        outcomes: {},
+        latest: outcomes.map((outcome) => ({
+            outcome,
+            connectorType: null,
+            createdAt: new Date().toISOString(),
+        })),
+    },
 });
 
 const NEAR = { latitude: -6.2008, longitude: 106.8166 };
@@ -164,6 +179,7 @@ describe('StationDetailPage', () => {
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
         api.fetchMyVehicles.mockResolvedValue({ ok: true, vehicles: [vehicle] });
         api.fetchStationReviews.mockResolvedValue({ ok: true, reviews: [], summary: null });
+        api.fetchStationReports.mockResolvedValue(reported());
         api.fetchMyStationReview.mockResolvedValue({ ok: true, review: null });
         api.fetchChargingHistory.mockResolvedValue({ ok: true, history: [] });
         api.fetchReservationAvailability.mockResolvedValue({ ok: false });
@@ -369,9 +385,12 @@ describe('StationDetailPage', () => {
             const getCurrentPosition = mockLocation('prompt');
             api.createStationCheckIn.mockResolvedValue({ ok: true });
             await openPage();
+            const reports = screen.getByRole('region', { name: 'Driver reports' });
+            expect(reports).toHaveTextContent('Nobody has reported');
             click('Report');
             expect(getCurrentPosition).toHaveBeenCalledTimes(1);
             api.fetchStationById.mockClear();
+            api.fetchStationReports.mockResolvedValue(reported('WORKING'));
             click('Send report', dialog('How was it?'));
             expect(await screen.findByText(/^Thanks/)).toBeInTheDocument();
             expect(api.createStationCheckIn.mock.calls[0][0]).toMatchObject({
@@ -380,8 +399,9 @@ describe('StationDetailPage', () => {
                 lat: NEAR.latitude,
                 lng: NEAR.longitude,
             });
-            // The trust score on this page has just changed.
+            // The trust score on this page has just changed, and so did the list.
             expect(api.fetchStationById).toHaveBeenCalled();
+            await waitFor(() => expect(reports).toHaveTextContent('It worked fine'));
         });
 
         it('never makes one up', async () => {

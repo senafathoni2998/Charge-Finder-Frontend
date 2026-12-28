@@ -23,7 +23,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 - MapTiler raster tiles (`streets-v2`, 512 px, zoom offset −1) when `VITE_MAPTILER_KEY` is set, with public OpenStreetMap tiles as a dev fallback; attribution always rendered.
 
 **Charging**
-- Station screen with connectors, prices per charging speed, amenities, reviews, and a trust score made of recent drivers' check-ins ("did it work?").
+- Station screen with connectors, prices per charging speed, amenities, reviews, a trust score made of recent drivers' check-ins ("did it work?"), and what they found in the last 7 days.
 - Dialogs to buy a ticket (always with the price the server quotes), start charging, reserve a slot, check in, and share the station.
 - Live charging progress over a WebSocket (`/ws/charging-progress?stationId=…`) — handles `initial` / `started` / `progress` / `completed` / `cancelled` frames (camelCase and snake_case tolerant), driving progress %, battery %, and estimated completion in component state.
 - Auto-completes a session at ≥100% progress; REST actions for start / progress / complete (with cancel) / cancel.

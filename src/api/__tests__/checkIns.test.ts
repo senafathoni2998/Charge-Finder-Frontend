@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createStationCheckIn } from "../checkIns";
+import { createStationCheckIn, fetchStationReports } from "../checkIns";
 
 describe("check-ins API", () => {
   const baseUrl = "http://localhost:3000";
@@ -101,5 +101,39 @@ describe("check-ins API", () => {
 
     expect(res.ok).toBe(false);
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("what drivers reported lately", () => {
+  const answer = {
+    days: 7,
+    people: 1,
+    outcomes: { WORKING: 1, BROKEN: 0, OCCUPIED: 0, INACCESSIBLE: 0 },
+    latest: [
+      { outcome: "WORKING", connectorType: "CCS2", createdAt: "2026-12-27T03:00:00.000Z" },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.stubEnv("VITE_APP_BACKEND_URL", "http://localhost:3000");
+    global.fetch = vi.fn();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("asks for one station", async () => {
+    (global.fetch as any).mockResolvedValue({ ok: true, status: 200, json: async () => answer });
+    expect(await fetchStationReports("st 1")).toEqual({ ok: true, reports: answer });
+    const [url, init] = (global.fetch as any).mock.calls[0];
+    expect(url).toMatch(/\/stations\/st%201\/check-ins$/);
+    expect(init?.method ?? "GET").toBe("GET");
+  });
+
+  it("says why it could not", async () => {
+    (global.fetch as any).mockRejectedValue(new TypeError("Failed to fetch"));
+    const result = await fetchStationReports("st1");
+    expect(result).toEqual({ ok: false, reports: null, error: expect.any(String) });
   });
 });

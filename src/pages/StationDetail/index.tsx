@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Alert,
   Box,
@@ -13,7 +19,7 @@ import {
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
-import { createStationCheckIn } from "../../api/checkIns";
+import { createStationCheckIn, fetchStationReports } from "../../api/checkIns";
 import { createReservation } from "../../api/reservations";
 import { useAppSelector } from "../../app/hooks";
 import { SEO } from "../../components";
@@ -21,6 +27,7 @@ import { useGeoLocation } from "../../hooks/geolocation-hook";
 import { useDetour } from "../../hooks/useDetour";
 import { useCars } from "../../hooks/useCars";
 import { useElementHeight } from "../../hooks/useElementHeight";
+import { useRequest } from "../../hooks/useRequest";
 import { UI } from "../../theme/theme";
 import { haversineKm } from "../../utils/distance";
 import {
@@ -35,6 +42,7 @@ import CheckInDialog from "./components/CheckInDialog";
 import ConnectorsSection from "./components/ConnectorsSection";
 import PaymentDialog from "./components/PaymentDialog";
 import PricingSection from "./components/PricingSection";
+import ReportsSection from "./components/ReportsSection";
 import ReserveDialog from "./components/ReserveDialog";
 import ReviewsSection from "./components/ReviewsSection";
 import ShareDialog from "./components/ShareDialog";
@@ -86,6 +94,12 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
 
   const data = useStationData(stationId);
   const live = useStationAvailability(stationId);
+  const reports = useRequest(
+    useCallback(
+      (signal?: AbortSignal) => fetchStationReports(stationId ?? "", signal),
+      [stationId],
+    ),
+  );
   const station: Station | null =
     data.station && live.connectors
       ? {
@@ -302,6 +316,10 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
             }
           />
           <ConnectorsSection station={station} live={live.live} cars={cars} />
+          <ReportsSection
+            result={reports.result}
+            onRetry={() => void reports.reload()}
+          />
           <AmenitiesSection station={station} />
           {isWide ? null : <PricingSection station={station} />}
           <Box ref={reviewsRef} sx={{ scrollMarginTop: "80px" }}>
@@ -400,6 +418,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
               show({ severity: "success", text: t("checkInDialog.thanks") });
               // It counts towards the trust score on this page.
               void data.refresh();
+              void reports.reload();
               return { ok: true };
             }}
           />
