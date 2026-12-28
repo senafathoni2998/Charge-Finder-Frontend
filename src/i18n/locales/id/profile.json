@@ -33,6 +33,7 @@
     "unknownStation": "Stasiun tidak diketahui",
     "unknownTime": "Waktu belum ditentukan",
     "notGuaranteed": "Reservasi mencatat rencana Anda, tidak menahan port. Pengemudi lain mungkin masih mengisi daya saat Anda tiba.",
+    "offline": "Stasiun ini sedang nonaktif. Cek lagi sebelum berangkat, atau batalkan reservasinya.",
     "empty": "Belum ada reservasi. Untuk merencanakan pengisian, buka stasiun lalu pilih Reservasi.",
     "showPast": "Lihat {{count}} sebelumnya",
     "hidePast": "Sembunyikan yang sebelumnya",

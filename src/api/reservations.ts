@@ -1,5 +1,5 @@
 import i18n from "../i18n";
-import type { ConnectorType } from "../models/model";
+import type { Availability, ConnectorType } from "../models/model";
 import { apiRequest } from "./client";
 
 /**
@@ -24,6 +24,8 @@ export type ReservationRef = {
   id: string | null;
   name?: string | null;
   address?: string | null;
+  /** How a station is now. An older server does not say. */
+  status?: Availability | null;
 };
 
 export type Reservation = {

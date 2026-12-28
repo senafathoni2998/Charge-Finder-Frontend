@@ -86,6 +86,21 @@ describe('ReservationsCard', () => {
         expect(screen.getByText(/does not hold a port/i)).toBeInTheDocument();
     });
 
+    // Somebody would have driven to a station that closed after they booked.
+    it('says so when the station has gone offline since', async () => {
+        const offline = { id: 'st1', name: 'Senayan Hub', status: 'OFFLINE' as const };
+        await show([build({ station: offline }), later, { ...passed, station: offline }]);
+        fireEvent.click(screen.getByRole('button', { name: 'Show 1 earlier' }));
+        const [closed, open, over] = screen.getAllByRole('listitem');
+        expect(
+            within(closed).getByText(
+                'This station is offline right now. Check again before you go, or cancel the reservation.'
+            )
+        ).toBeInTheDocument();
+        expect(within(open).queryByText(/offline/)).not.toBeInTheDocument();
+        expect(within(over).queryByText(/offline/)).not.toBeInTheDocument();
+    });
+
     it('keeps past ones out of the way until asked', async () => {
         await show([build(), passed, cancelled]);
         expect(screen.queryByText('Blok M')).not.toBeInTheDocument();

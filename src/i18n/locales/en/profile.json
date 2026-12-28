@@ -33,6 +33,7 @@
     "unknownStation": "Unknown station",
     "unknownTime": "Time not set",
     "notGuaranteed": "A reservation records your plan and does not hold a port. Someone else may still be charging when you arrive.",
+    "offline": "This station is offline right now. Check again before you go, or cancel the reservation.",
     "empty": "No reservations yet. To plan ahead, open a station and choose Reserve.",
     "showPast": "Show {{count}} earlier",
     "hidePast": "Hide earlier",

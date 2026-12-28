@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Box, Button, Skeleton, Stack, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Skeleton,
+  Stack,
+  Typography,
+} from "@mui/material";
 import { useTranslation } from "react-i18next";
 import {
   cancelReservation,
@@ -88,6 +95,11 @@ export default function ReservationsCard() {
           .filter(Boolean)
           .join(", ")}
       </Typography>
+      {isUpcoming(reservation) && reservation.station?.status === "OFFLINE" ? (
+        <Alert severity="warning" sx={{ borderRadius: 3, mt: 1.25 }}>
+          {t("reservations.offline")}
+        </Alert>
+      ) : null}
       {isUpcoming(reservation) ? (
         <Button
           size="small"
