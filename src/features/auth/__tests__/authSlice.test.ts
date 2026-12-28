@@ -55,6 +55,18 @@ describe('authSlice', () => {
         expect(actual.role).toBe(payload.role);
     });
 
+    // The link for a new password signs in, also when somebody else is signed in here. Their
+    // car stayed on the map until the new list arrived, and longer when it did not.
+    it('does not keep the cars of somebody else at login', () => {
+        const rina = { userId: 'u2', email: 'rina@example.com', name: 'Rina', region: null };
+        const budi = { ...initialState, isAuthenticated: true, userId: 'u1', cars: [mockCar], activeCarId: 'car-1' };
+        expect(authReducer(budi, login(rina))).toMatchObject({ userId: 'u2', cars: [], activeCarId: null });
+        expect(authReducer(budi, login({ ...rina, userId: 'u1' }))).toMatchObject({
+            cars: [mockCar],
+            activeCarId: 'car-1',
+        });
+    });
+
     it('should handle logout', () => {
         const loggedInState = {
             ...initialState,

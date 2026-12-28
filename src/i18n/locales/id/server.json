@@ -2,7 +2,7 @@
   "An unknown error occurred!": "Terjadi kesalahan. Coba lagi.",
   "Invalid inputs passed, please check your data.": "Ada isian yang belum benar. Periksa, lalu coba lagi.",
   "Service temporarily unavailable, please try again.": "Layanan sedang tidak tersedia. Coba lagi.",
-  "Too many requests, please slow down.": "Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.",
+  "Too many requests, please slow down.": "Terlalu banyak permintaan. Coba lagi nanti.",
 
   "Authentication check failed.": "Status masuk Anda gagal diperiksa. Coba lagi.",
   "Authentication required.": "Anda perlu masuk dulu.",
@@ -28,6 +28,11 @@
   "Could not update password, please try again": "Kata sandi gagal diubah. Coba lagi.",
   "Current password is incorrect.": "Kata sandi Anda yang sekarang salah.",
   "Password update failed, please try again.": "Kata sandi gagal diubah. Coba lagi.",
+
+  "Asking for a new password failed, please try again.": "Tautannya gagal diminta. Coba lagi.",
+  "Password reset isn't available yet.": "Reset kata sandi belum tersedia.",
+  "This link no longer works. Ask for a new one.": "Tautan ini sudah tidak berlaku. Minta yang baru.",
+  "Your password was changed. Sign in with the new one.": "Kata sandi Anda sudah diganti. Silakan masuk dengan yang baru.",
 
   "Email is already in use.": "Email ini sudah dipakai.",
   "Fetching charging history failed, please try again later.": "Riwayat pengisian gagal dimuat. Coba lagi nanti.",

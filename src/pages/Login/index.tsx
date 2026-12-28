@@ -26,7 +26,9 @@ export default function ChargeFinderLoginPage() {
   }, [dispatch]);
   // Empty, not a demo address. Prefilling credentials that belong to nobody
   // guaranteed a failed first sign-in for every returning user.
-  const [defaultEmail] = useState(() => getRememberedLoginEmail() ?? "");
+  const [defaultEmail] = useState(
+    () => state?.email || getRememberedLoginEmail() || "",
+  );
 
   // Validated by zodResolver(loginSchema) before this runs.
   const handleLogin = async (values: LoginValues, remember: boolean) => {
@@ -44,6 +46,14 @@ export default function ChargeFinderLoginPage() {
     navigate(`/signup${search}`, { replace: true, state });
   };
 
+  // Comes back here, with the email in the same way.
+  const handleForgotPassword = (email: string) => {
+    navigate(`/forgot-password${search}`, {
+      replace: true,
+      state: { ...state, email },
+    });
+  };
+
   return (
     <AuthPage title={t("actions.signIn")}>
       <LoginFormCard
@@ -53,6 +63,7 @@ export default function ChargeFinderLoginPage() {
         onDismissError={() => setServerError(null)}
         onSubmit={handleLogin}
         onNavigateToSignup={handleNavigateToSignup}
+        onForgotPassword={handleForgotPassword}
       />
     </AuthPage>
   );

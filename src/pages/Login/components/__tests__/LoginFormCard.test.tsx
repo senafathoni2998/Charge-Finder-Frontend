@@ -12,6 +12,7 @@ function renderCard(overrides: Overrides = {}) {
         onDismissError: vi.fn(),
         onSubmit: vi.fn(),
         onNavigateToSignup: vi.fn(),
+        onForgotPassword: vi.fn(),
         ...overrides,
     };
     render(<LoginFormCard {...props} />);
@@ -103,15 +104,11 @@ describe('LoginFormCard', () => {
         expect(passwordInput).toHaveAttribute('type', 'text');
     });
 
-    it('should say that a password cannot be reset yet when asked', () => {
-        renderCard();
+    it('should pass on the email that was typed when the password is forgotten', () => {
+        const props = renderCard();
+        fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'rina@example.com' } });
         fireEvent.click(screen.getByText('Forgot password?'));
-        expect(
-            // Was a developer note shown to users: "Forgot password (demo). Wire to
-            // reset flow." Whatever the copy says, it must not leak implementation
-            // status as if it were a message for the person locked out of their account.
-            screen.getByText("Password reset isn't available yet. We're working on it.")
-        ).toBeInTheDocument();
+        expect(props.onForgotPassword).toHaveBeenCalledWith('rina@example.com');
     });
 
     it('should call onNavigateToSignup when the create-account link is clicked', () => {

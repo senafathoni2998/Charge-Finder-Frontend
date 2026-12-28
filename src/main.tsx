@@ -16,10 +16,16 @@ import { watchSession } from "./utils/session";
 
 watchSession();
 
+// What comes after the # can be the code from an email about a forgotten password.
+const withoutHash = <T extends { url: string }>(event: T): T => ({
+  ...event,
+  url: event.url.split("#")[0],
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <SpeedInsights />
-    <Analytics />
+    <SpeedInsights beforeSend={withoutHash} />
+    <Analytics beforeSend={withoutHash} />
     <ThemeProvider theme={muiTheme}>
       <Provider store={store}>
         <RouterProvider router={router} />

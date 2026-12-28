@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { loginRequest } from '../loginRoute';
+import i18n from '../../../i18n';
+import { loginRequest, requestResetLink, resetPasswordRequest } from '../loginRoute';
 import * as loginStorage from '../loginStorage';
 import store from '../../../app/store';
 
@@ -39,6 +40,7 @@ describe('loginRequest', () => {
         expect(result).toEqual({
             ok: false,
             error: 'This browser did not keep you signed in. Allow cookies for this site, or try another browser.',
+            notKept: true,
         });
         expect(fetch).toHaveBeenLastCalledWith(
             'https://api.test.com/auth/session',
@@ -95,7 +97,7 @@ describe('loginRequest', () => {
                 }),
             })
         );
-        expect(result).toEqual({ ok: true });
+        expect(result).toMatchObject({ ok: true });
     });
 
     it('returns an error when the backend returns a non-OK response', async () => {
@@ -222,6 +224,109 @@ describe('loginRequest', () => {
             remember: false,
         });
 
-        expect(result).toEqual({ ok: true });
+        expect(result).toMatchObject({ ok: true });
+    });
+});
+
+describe('resetPasswordRequest', () => {
+    const USER = { id: 'u1', email: 'rina@example.com', name: 'Rina', role: 'user', token: 'token' };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
+        global.fetch = vi.fn(async (url) =>
+            Response.json(String(url).endsWith('/auth/session') ? { isLoggedIn: true } : { user: USER })
+        );
+    });
+
+    // Whether to remember the email was decided when they last signed in here.
+    it.each([
+        ['rina@example.com', true],
+        [null, false],
+    ])('signs in with the new password, and remembers no more than before (%s)', async (kept, remember) => {
+        vi.mocked(loginStorage.getRememberedLoginEmail).mockReturnValue(kept);
+
+        expect(await resetPasswordRequest({ token: 'a.b.c', password: 'secret123' })).toEqual({
+            ok: true,
+            email: 'rina@example.com',
+        });
+
+        expect(fetch).toHaveBeenCalledWith(
+            'https://api.test.com/auth/reset-password',
+            expect.objectContaining({
+                method: 'POST',
+                credentials: 'include',
+                body: JSON.stringify({ token: 'a.b.c', password: 'secret123' }),
+            })
+        );
+        expect(loginStorage.persistLoginSession).toHaveBeenCalledWith(
+            expect.objectContaining({ userId: 'u1', email: 'rina@example.com', token: 'token', remember })
+        );
+        expect(store.dispatch).toHaveBeenCalledTimes(1);
+    });
+
+    // The link is used up by then, so trying again would only say that it does not work.
+    it('says that the password was changed when the browser does not stay signed in', async () => {
+        global.fetch = vi.fn(async (url) =>
+            Response.json(String(url).endsWith('/auth/session') ? { isLoggedIn: false } : { user: USER })
+        );
+        expect(await resetPasswordRequest({ token: 'a.b.c', password: 'secret123' })).toEqual({
+            ok: false,
+            error: expect.stringMatching(/^Your password was changed, but .* Allow cookies/),
+            notKept: true,
+        });
+        expect(store.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('says why when the link does not work', async () => {
+        global.fetch = vi.fn(async () =>
+            Response.json({ message: 'This link no longer works. Ask for a new one.' }, { status: 422 })
+        );
+        expect(await resetPasswordRequest({ token: 'a.b.c', password: 'secret123' })).toEqual({
+            ok: false,
+            error: 'This link no longer works. Ask for a new one.',
+        });
+        expect(store.dispatch).not.toHaveBeenCalled();
+    });
+});
+
+// Such as from a proxy, while the server is starting again.
+it.each([
+    [() => requestResetLink('rina@example.com'), 'Asking for the link failed. Try again.'],
+    [() => resetPasswordRequest({ token: 'a', password: 'b' }), 'Changing the password failed. Try again.'],
+])('has something to say when the answer has no message (%#)', async (ask, error) => {
+    vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
+    global.fetch = vi.fn(async () => new Response('Bad gateway', { status: 502 }));
+    expect(await ask()).toMatchObject({ ok: false, error });
+});
+
+describe('requestResetLink', () => {
+    beforeEach(() => {
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
+    });
+
+    it('asks for an email in the language of the app', async () => {
+        global.fetch = vi.fn(async () => Response.json({}, { status: 202 }));
+        await i18n.changeLanguage('id');
+        const result = await requestResetLink('rina@example.com');
+        await i18n.changeLanguage('en');
+
+        expect(result).toMatchObject({ ok: true });
+        expect(fetch).toHaveBeenCalledWith(
+            'https://api.test.com/auth/forgot-password',
+            expect.objectContaining({
+                method: 'POST',
+                body: JSON.stringify({ email: 'rina@example.com', language: 'id' }),
+            })
+        );
+    });
+
+    it('says so when the server cannot send any', async () => {
+        const answer = { message: "Password reset isn't available yet." };
+        global.fetch = vi.fn(async () => Response.json(answer, { status: 503 }));
+        await i18n.changeLanguage('id');
+        const result = await requestResetLink('rina@example.com');
+        await i18n.changeLanguage('en');
+        expect(result).toMatchObject({ ok: false, error: 'Reset kata sandi belum tersedia.' });
     });
 });

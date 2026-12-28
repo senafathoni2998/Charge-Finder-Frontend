@@ -113,6 +113,18 @@ const router = createBrowserRouter([
       },
     ],
   },
+  {
+    path: "/forgot-password",
+    HydrateFallback: NothingYet,
+    lazy: lazyPage(() => import("../pages/ForgotPassword")),
+    errorElement: routeErrorElement,
+  },
+  {
+    path: "/reset-password",
+    HydrateFallback: NothingYet,
+    lazy: lazyPage(() => import("../pages/ResetPassword")),
+    errorElement: routeErrorElement,
+  },
 ]);
 
 export default router;

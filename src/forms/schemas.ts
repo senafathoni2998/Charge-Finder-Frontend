@@ -46,6 +46,22 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Please enter your password."),
 });
 
+export const forgotPasswordSchema = loginSchema.pick({ email: true });
+
+// A new password for somebody who forgot theirs. The same rules as for a new account.
+export const newPasswordFormSchema = z
+  .object({
+    password: z
+      .string()
+      .min(PASSWORD_MIN, PASSWORD_TOO_SHORT)
+      .regex(/\d/, PASSWORD_NEEDS_DIGIT),
+    confirm: z.string(),
+  })
+  .refine((data) => data.password === data.confirm, {
+    message: "Passwords do not match.",
+    path: ["confirm"],
+  });
+
 // Signup form schema (react-hook-form). Plain string fields (input=output=string).
 // The server wants a name as well; only the region may stay empty.
 export const signupFormSchema = z
@@ -189,6 +205,8 @@ export const stationFormSchema = z.object({
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type NewPasswordValues = z.infer<typeof newPasswordFormSchema>;
 export type SignupFormValues = z.infer<typeof signupFormSchema>;
 export type EditProfileValues = z.infer<typeof editProfileFormSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordFormSchema>;

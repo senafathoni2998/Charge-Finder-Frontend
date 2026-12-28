@@ -1,4 +1,5 @@
 export * from './SEO'
+export { default as AuthCard } from './AuthCard'
 export { default as AuthPage } from './AuthPage'
 export { default as FormActions } from './FormActions'
 export { default as InfoRow } from './InfoRow'

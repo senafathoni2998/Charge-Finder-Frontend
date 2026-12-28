@@ -232,6 +232,11 @@ const authSlice = createSlice({
         role?: string | null;
       }>
     ) {
+      // A link for a new password signs in as well, whoever was signed in here before.
+      if (state.userId !== action.payload.userId) {
+        state.cars = [];
+        state.activeCarId = null;
+      }
       state.isAuthenticated = true;
       state.userId = action.payload.userId;
       state.name = action.payload.name;

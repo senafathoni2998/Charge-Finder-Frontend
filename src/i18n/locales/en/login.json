@@ -27,5 +27,29 @@
   "errors": {
     "loginFailed": "Failed to log in."
   },
-  "resetUnavailable": "Password reset isn't available yet. We're working on it."
+  "forgot": {
+    "title": "Forgot your password?",
+    "subtitle": "We email you a link to choose a new one.",
+    "send": "Send link",
+    "sending": "Sending…",
+    "sendAgain": "Send again",
+    "sent": "If there is an account with {{email}}, a link is on its way. It works for 1 hour.",
+    "notThere": "Nothing there? Look in your spam folder, and check that this is the address you signed up with.",
+    "back": "Back to sign in",
+    "failed": "Asking for the link failed. Try again."
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "subtitle": "Other devices that are signed in to this account will be signed out.",
+    "password": "New password",
+    "confirm": "Confirm new password",
+    "save": "Save password",
+    "saving": "Saving…",
+    "saved": "Your password was changed. You are signed in here as {{email}}, and signed out on other devices.",
+    "toMap": "Open the map",
+    "newLink": "Ask for a new link",
+    "incomplete": "This link is not complete. Open it again from the email, or ask for a new one.",
+    "notKept": "Your password was changed, but this browser did not keep you signed in. Allow cookies for this site, or sign in with another browser.",
+    "failed": "Changing the password failed. Try again."
+  }
 }

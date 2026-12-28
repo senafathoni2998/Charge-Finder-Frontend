@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, parsePath, RouterProvider } from 'react-router';
 import store from '../../../app/store';
 import { logout, sessionEnded } from '../../../features/auth/authSlice';
 
@@ -12,13 +12,13 @@ vi.mock('../loginRoute', () => ({
 
 import ChargeFinderLoginPage from '../index';
 
-const open = (path = '/login') => {
+const open = (path = '/login', state?: object) => {
     const router = createMemoryRouter(
         [
             { path: '/login', element: <ChargeFinderLoginPage /> },
             { path: '*', element: <p>Another page</p> },
         ],
-        { initialEntries: [path] }
+        { initialEntries: [{ ...parsePath(path), state }] }
     );
     render(
         <Provider store={store}>
@@ -89,6 +89,32 @@ describe('ChargeFinderLoginPage', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Your session has expired.');
         // The map would say it once more to somebody who goes back there.
         expect(store.getState().auth.notice).toBeNull();
+    });
+
+    it('should take somebody who forgot their password on, with what they typed', async () => {
+        const router = open('/login?next=%2Ftrip', { detour: true });
+        type('Email', 'rina@example.com');
+        fireEvent.click(screen.getByText('Forgot password?'));
+        expect(await screen.findByText('Another page')).toBeInTheDocument();
+        expect(router.state.location).toMatchObject({
+            pathname: '/forgot-password',
+            search: '?next=%2Ftrip',
+            state: { detour: true, email: 'rina@example.com' },
+        });
+        expect(router.state.historyAction).toBe('REPLACE');
+    });
+
+    it('should still have it when they come back', () => {
+        window.localStorage.setItem('cf_login_email', 'remembered@example.com');
+        open('/login', { email: 'rina@example.com' });
+        expect(screen.getByLabelText('Email')).toHaveValue('rina@example.com');
+    });
+
+    // They went there by themselves, and left it empty.
+    it('should use the remembered email when they come back with nothing', () => {
+        window.localStorage.setItem('cf_login_email', 'remembered@example.com');
+        open('/login', { email: '' });
+        expect(screen.getByLabelText('Email')).toHaveValue('remembered@example.com');
     });
 
     it('should take somebody new to signing up, and still know where they were heading', async () => {
