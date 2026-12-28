@@ -270,6 +270,8 @@ describe('distance utils', () => {
                 expect(formatDistance(0.352)).toBe('350 m');
                 // "0 m" reads as broken when you are standing next to the charger.
                 expect(formatDistance(0.002)).toBe('10 m');
+                expect(formatDistance(0.994)).toBe('990 m');
+                expect(formatDistance(0.996)).toBe('1,0 km');
             });
         });
 

@@ -72,10 +72,9 @@ export function haversineKm(
  */
 export function formatDistance(km: number | null | undefined): string | null {
   if (typeof km !== "number" || !Number.isFinite(km) || km < 0) return null;
-  if (km < 1) {
-    // Phone GPS is no better than this, and "0 m" reads as a broken value.
-    return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
-  }
+  // Phone GPS is no better than 10 metres, and "0 m" reads as a broken value.
+  const metres = Math.max(10, Math.round(km * 100) * 10);
+  if (metres < 1000) return `${metres} m`;
   const digits = km < 10 ? 1 : 0;
   return `${km.toLocaleString(i18n.language || "id", {
     minimumFractionDigits: digits,
