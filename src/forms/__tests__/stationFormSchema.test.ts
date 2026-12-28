@@ -14,6 +14,8 @@ const validValues: StationFormValues = {
         perKwh: '2.500',
         fastPerKwh: '',
         ultraFastPerKwh: '',
+        fastServiceFee: '',
+        ultraFastServiceFee: '',
         perMinute: '',
         parkingFee: '',
     },
@@ -68,10 +70,12 @@ describe('stationFormSchema', () => {
                 'pricing.perKwh': 'Enter a price above 0.',
             });
         }
-        expect(problems(withPrice({ fastPerKwh: '-1', perMinute: 'x' }))).toEqual({
-            'pricing.fastPerKwh': 'Enter a price, or leave it empty.',
-            'pricing.perMinute': 'Enter a price, or leave it empty.',
-        });
+        const wrong = { fastPerKwh: '-1', perMinute: 'x', fastServiceFee: '-1', ultraFastServiceFee: 'x' };
+        expect(problems(withPrice(wrong))).toEqual(
+            Object.fromEntries(
+                Object.keys(wrong).map((name) => [`pricing.${name}`, 'Enter a price, or leave it empty.'])
+            )
+        );
         expect(problems(withPrice({ fastPerKwh: ' ', ultraFastPerKwh: '3.000,5' }))).toEqual({});
     });
 });
@@ -98,12 +102,20 @@ describe('buildStationPayload', () => {
     });
 
     it('sends the other prices when there are any', () => {
-        const prices = { fastPerKwh: '3.200', ultraFastPerKwh: '4100', parkingFee: ' Gratis ' };
+        const prices = {
+            fastPerKwh: '3.200',
+            ultraFastPerKwh: '4100',
+            fastServiceFee: '25.000',
+            ultraFastServiceFee: '57000',
+            parkingFee: ' Gratis ',
+        };
         expect(sent(withPrice(prices)).pricing).toEqual({
             currency: 'IDR',
             perKwh: 2500,
             fastPerKwh: 3200,
             ultraFastPerKwh: 4100,
+            fastServiceFee: 25_000,
+            ultraFastServiceFee: 57_000,
             parkingFee: 'Gratis',
         });
     });

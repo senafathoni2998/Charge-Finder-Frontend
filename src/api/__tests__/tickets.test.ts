@@ -15,7 +15,7 @@ describe('tickets API', () => {
   });
 
   describe('requestChargingTicket', () => {
-    const validParams = { stationId: 'station-123', ticketKwh: 10 };
+    const validParams = { stationId: 'station-123', ticketKwh: 10, expectedAmountIdr: 0 };
 
     it('should return error if stationId is missing', async () => {
       const result = await requestChargingTicket({ stationId: '' });

@@ -66,6 +66,8 @@ const ticket = (over: Record<string, unknown> = {}) => ({
     ticketKwh: 20,
     chargingSpeed: 'NORMAL',
     amountIdr: 54000,
+    pricePerKwhIdr: 2700,
+    serviceFeeIdr: 0,
     chargingStatus: 'NOT_STARTED',
     ...over,
 });
@@ -204,7 +206,10 @@ describe('StationDetailPage', () => {
     it('goes from starting to stopping to the result', async () => {
         api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
         api.startChargingSession.mockResolvedValue({ ok: true, ticket: running });
-        api.cancelChargingSession.mockResolvedValue({ ok: true, ticket: { progressPercent: 25 } });
+        api.cancelChargingSession.mockResolvedValue({
+            ok: true,
+            ticket: { ...running, progressPercent: 25, deliveredKwh: 5 },
+        });
         await openPage();
 
         click('Start charging');
@@ -224,7 +229,8 @@ describe('StationDetailPage', () => {
         click('Stop charging', dialog('Charging'));
         click('Stop charging', dialog('Stop charging?'));
         const stopped = await screen.findByRole('dialog', { name: 'Charging stopped' });
-        expect(within(stopped).getByText('5 kWh of 20 kWh')).toBeInTheDocument();
+        expect(within(stopped).getByText('5 kWh')).toBeInTheDocument();
+        expect(within(stopped).getAllByText(/^IDR.54,000$/)).toHaveLength(2);
         click('Done', within(stopped));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeEnabled();

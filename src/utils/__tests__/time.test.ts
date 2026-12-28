@@ -1,11 +1,49 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import i18n from '../../i18n';
-import { formatSlot, formatTimeAgo, minutesAgo } from '../time';
+import { formatMonth, formatPeriod, formatSlot, formatTimeAgo, minutesAgo } from '../time';
 
 describe('time utils', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+    });
+
+    describe('dates to keep', () => {
+        const at = (...time: [number, number, number, number, number]) => new Date(...time).toISOString();
+        const start = at(2026, 11, 27, 10, 0);
+        const plain = (text: string) => text.replace(/\s/g, ' ');
+
+        afterEach(() => i18n.changeLanguage('en'));
+
+        it('have the year in them', async () => {
+            expect(plain(formatPeriod(start, at(2026, 11, 27, 10, 45)))).toMatch(
+                /^December 27, 2026, 10:00 . 10:45 AM$/
+            );
+            await i18n.changeLanguage('id');
+            expect(plain(formatPeriod(start, at(2026, 11, 27, 10, 45)))).toMatch(
+                /^27 Desember 2026.* 10\.00.10\.45$/
+            );
+        });
+
+        it('name both days of a night', () => {
+            expect(formatPeriod(start, at(2026, 11, 28, 0, 15))).toMatch(/December 27.+December 28/);
+        });
+
+        it('do with one time, or none', () => {
+            expect(plain(formatPeriod(null, start))).toBe('December 27, 2026 at 10:00 AM');
+            expect(formatPeriod('soon', undefined)).toBe('');
+        });
+
+        // A clock that was put back in between.
+        it('do not fail when the end comes first', () => {
+            expect(plain(formatPeriod(at(2026, 11, 27, 11, 0), start))).toBe('December 27, 2026 at 10:00 AM');
+        });
+
+        it('name a month', async () => {
+            expect(formatMonth(new Date(2026, 11, 1))).toBe('December 2026');
+            await i18n.changeLanguage('id');
+            expect(formatMonth(new Date(2026, 11, 1))).toBe('Desember 2026');
+        });
     });
 
     describe('minutesAgo', () => {

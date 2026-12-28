@@ -65,7 +65,10 @@ describe('useCars', () => {
         fetchMyVehicles.mockReset();
         window.localStorage.clear();
     });
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
 
     // Only the profile page used to load them, so someone signing in on a new phone
     // was told to add a car they already had.
@@ -137,6 +140,27 @@ describe('useCars', () => {
         const calls = fetchMyVehicles.mock.calls.length;
         await act(() => vi.advanceTimersByTimeAsync(300_000));
         expect(fetchMyVehicles).toHaveBeenCalledTimes(calls);
+    });
+
+    // A phone stops the clock of a page while somebody is in another app.
+    it('asks at once when somebody comes back while a car charges', async () => {
+        const charging = { ok: true, vehicles: [vehicle('v1', { chargingStatus: 'CHARGING' })] };
+        fetchMyVehicles.mockResolvedValue(charging);
+        const { result, unmount } = setup();
+        await waitFor(() => expect(result.current.cars[0]?.chargingStatus).toBe('CHARGING'));
+        const show = (hidden: boolean) => {
+            vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
+            return act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+        };
+        await show(true);
+        expect(fetchMyVehicles).toHaveBeenCalledTimes(1);
+        fetchMyVehicles.mockResolvedValue({ ok: true, vehicles: [vehicle('v1')] });
+        await show(false);
+        expect(result.current.cars[0].chargingStatus).toBe('IDLE');
+
+        await show(false);
+        expect(fetchMyVehicles).toHaveBeenCalledTimes(2);
+        unmount();
     });
 
     describe('changing them', () => {

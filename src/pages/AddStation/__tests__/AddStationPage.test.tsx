@@ -257,6 +257,7 @@ describe('AddStationPage', () => {
         type('Fast, per kWh', '3.000');
         type('Per minute', '150');
         type('Parking', 'Gratis 1 jam');
+        type('Fast, per session', '25.000');
         await send();
         expect(sent().pricing).toEqual({
             currency: 'IDR',
@@ -264,6 +265,7 @@ describe('AddStationPage', () => {
             fastPerKwh: 3000,
             perMinute: 150,
             parkingFee: 'Gratis 1 jam',
+            fastServiceFee: 25_000,
         });
     });
 

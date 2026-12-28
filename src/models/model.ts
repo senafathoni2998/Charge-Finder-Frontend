@@ -19,6 +19,9 @@ export type StationPricing = {
   perKwh: number;
   fastPerKwh?: number;
   ultraFastPerKwh?: number;
+  /** Asked once per session, on top of the price per kWh. */
+  fastServiceFee?: number;
+  ultraFastServiceFee?: number;
   perMinute?: number;
   parkingFee?: string;
 };

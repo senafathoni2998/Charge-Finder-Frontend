@@ -4,6 +4,7 @@ import { formatPrice } from "../../utils/price";
 import {
   buildStationPayload,
   createDefaultConnector,
+  OPTIONAL_PRICES,
   type StationChanges,
 } from "../AddStation/stationFormUtils";
 
@@ -41,6 +42,8 @@ export const buildEditStationDefaults = (
         pricing.ultraFastPerKwh,
         pricing.fastPerKwh ?? pricing.perKwh,
       ),
+      fastServiceFee: price(pricing.fastServiceFee),
+      ultraFastServiceFee: price(pricing.ultraFastServiceFee),
       perMinute: price(pricing.perMinute),
       parkingFee: pricing.parkingFee ?? "",
     },
@@ -87,18 +90,14 @@ export const buildStationChanges = (
   );
 
   if (changes.pricing) {
-    const { fastPerKwh, ultraFastPerKwh, perMinute, parkingFee } = after.pricing;
-    const had = station.pricing;
     // The server keeps every price that is left out too, so an emptied one is sent.
-    const emptied = <T>(was: unknown, value: T) =>
-      was == null ? undefined : value;
-    changes.pricing = {
-      ...after.pricing,
-      fastPerKwh: fastPerKwh ?? emptied(had.fastPerKwh, null),
-      ultraFastPerKwh: ultraFastPerKwh ?? emptied(had.ultraFastPerKwh, null),
-      perMinute: perMinute ?? emptied(had.perMinute, null),
-      parkingFee: parkingFee ?? emptied(had.parkingFee, ""),
-    };
+    const had = station.pricing;
+    const pricing: StationChanges["pricing"] = { ...after.pricing };
+    for (const name of OPTIONAL_PRICES) {
+      if (had[name] != null) pricing[name] ??= null;
+    }
+    if (had.parkingFee != null) pricing.parkingFee ??= "";
+    changes.pricing = pricing;
   }
   return { ...changes, lastUpdatedISO: after.lastUpdatedISO };
 };

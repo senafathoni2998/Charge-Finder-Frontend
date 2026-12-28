@@ -59,6 +59,8 @@
     "perKwh": "Per kWh",
     "fastPerKwh": "Per kWh, cepat",
     "ultraFastPerKwh": "Per kWh, sangat cepat",
+    "fastServiceFee": "Biaya layanan per sesi, cepat",
+    "ultraFastServiceFee": "Biaya layanan per sesi, sangat cepat",
     "perMinute": "Per menit",
     "parking": "Parkir",
     "none": "Belum ada tarif untuk stasiun ini."
@@ -100,6 +102,8 @@
     "amountInvalid": "Isi angka antara {{min}} dan {{max}} kWh.",
     "untilFull": "Sampai penuh",
     "battery": "Baterai sekarang {{percent}}%",
+    "tooMuch": "Baterai hanya muat sekitar {{kwh}} lagi. Kelebihannya hangus.",
+    "full": "Baterai mobil ini penuh. Tiketnya baru bisa dipakai setelah baterainya berkurang.",
     "speed": "Kecepatan pengisian",
     "speedHints": {
       "NORMAL": "Bisa di semua konektor",
@@ -108,6 +112,7 @@
     },
     "rate": "{{rate}}/kWh",
     "total": "Total",
+    "includesFee": "Termasuk biaya layanan {{fee}}",
     "calculating": "Menghitung harga…",
     "retry": "Coba lagi",
     "buy": "Beli tiket",
@@ -136,7 +141,8 @@
     "start": "Mulai mengisi daya",
     "starting": "Memulai…",
     "plugIn": "Colokkan konektornya dulu sebelum mulai.",
-    "full": "Baterai mobil ini penuh, jadi tidak ada yang bisa diisi. Kalau angkanya salah, ubah di atas."
+    "full": "Baterai mobil ini penuh, jadi tidak ada yang bisa diisi. Kalau angkanya salah, ubah di atas.",
+    "tooMuch": "Baterai hanya muat sekitar {{kwh}} lagi. Sisa tiketnya hangus."
   },
   "charging": {
     "title": {

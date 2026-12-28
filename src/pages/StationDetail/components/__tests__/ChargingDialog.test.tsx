@@ -10,11 +10,19 @@ const running = sessionFromTicket({
     progressPercent: 40,
     batteryPercentage: 55,
     ticketKwh: 20,
+    deliveredKwh: 8,
     estimatedCompletionAt: new Date(Date.now() + 4.5 * 60_000).toISOString(),
 });
 const completed = applyMessage(running, {
     type: 'completed',
-    completedTicket: { batteryPercentage: 80 },
+    completedTicket: {
+        batteryPercentage: 80,
+        ticketKwh: 20,
+        deliveredKwh: 20,
+        amountIdr: 85_000,
+        pricePerKwhIdr: 3000,
+        serviceFeeIdr: 25_000,
+    },
 });
 const cancelled = applyMessage(running, { type: 'cancelled', cancelledTicket: {} });
 
@@ -116,7 +124,10 @@ describe('ChargingDialog', () => {
         const { onReview, onClose } = setup({ session: completed });
         expect(screen.getByRole('heading', { name: 'Charging complete' })).toBeInTheDocument();
         expect(screen.getByText('Battery 80%')).toBeInTheDocument();
-        expect(screen.getByText('20 kWh of 20 kWh')).toBeInTheDocument();
+        expect(screen.getByText(/85,000/)).toBeInTheDocument();
+        expect(screen.getByText('Service fee')).toBeInTheDocument();
+        // The receipt says it already.
+        expect(screen.queryByText('20 kWh of 20 kWh')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Stop charging' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Write a review' }));
         expect(onReview).toHaveBeenCalledTimes(1);
@@ -135,7 +146,7 @@ describe('ChargingDialog', () => {
     });
 
     it('admits it when the result is unknown', () => {
-        setup({ session: sessionFromHistory(running, [], 's1') });
+        setup({ session: sessionFromHistory(running, []) });
         expect(screen.getByRole('heading', { name: 'Session ended' })).toBeInTheDocument();
         expect(screen.getByText(/lost the connection/)).toBeInTheDocument();
     });

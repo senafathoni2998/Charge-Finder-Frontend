@@ -37,7 +37,7 @@ const noteUser = () => {
  * every time a page using this opens. A car's charging status changes on the server
  * when a session ends, whether or not this browser was open, and on a new device
  * there is nothing to remember at all. While a car charges, the server is asked again
- * every minute.
+ * every minute, and when somebody comes back to the page.
  */
 export function useCars() {
   const dispatch = useAppDispatch();
@@ -83,7 +83,14 @@ export function useCars() {
   useEffect(() => {
     if (!charging) return;
     const timer = setInterval(() => void refresh(), CHARGING_REFRESH_MS);
-    return () => clearInterval(timer);
+    const onVisibilityChange = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [charging, refresh]);
 
   /** Switches to another car. Answers with what went wrong, or null. */

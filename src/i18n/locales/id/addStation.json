@@ -45,6 +45,10 @@
     "parkingPlaceholder": "mis. Gratis 1 jam",
     "optional": "Tarif lain, kalau ada",
     "optionalHelper": "Tanpa tarif cepat, pengisian cepat memakai harga per kWh di atas.",
+    "serviceFee": "Biaya layanan, kalau ada",
+    "serviceFeeHelper": "Ditambahkan sekali ke harga setiap tiket dengan kecepatan itu.",
+    "fastServiceFee": "Cepat, per sesi",
+    "ultraFastServiceFee": "Sangat cepat, per sesi",
     "currency": "Mata uang",
     "onlyIdr": "Tiket hanya bisa dibeli dalam IDR."
   },

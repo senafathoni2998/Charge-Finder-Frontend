@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   useController,
   type Control,
@@ -15,8 +16,17 @@ import type { StationFormValues } from "../../../forms/schemas";
 import { tValidation } from "../../../i18n/validation";
 import { UI } from "../../../theme/theme";
 import { formatPrice, parsePrice } from "../../../utils/price";
+import type { OptionalPrice } from "../stationFormUtils";
 
-type PriceName = "perKwh" | "fastPerKwh" | "ultraFastPerKwh" | "perMinute";
+const GRID_SX = {
+  display: "grid",
+  gap: 2,
+  gridTemplateColumns: {
+    // Two next to each other, unless their labels would be cut off.
+    xs: "repeat(auto-fit, minmax(150px, 1fr))",
+    md: "repeat(4, minmax(0, 1fr))",
+  },
+};
 
 function PriceField({
   control,
@@ -24,7 +34,7 @@ function PriceField({
   currency,
 }: {
   control: Control<StationFormValues>;
-  name: PriceName;
+  name: "perKwh" | OptionalPrice;
   currency: string;
 }) {
   const { t } = useTranslation("addStation");
@@ -60,6 +70,30 @@ function PriceField({
   );
 }
 
+function PriceGroup({
+  title,
+  helper,
+  children,
+}: {
+  title: string;
+  helper: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <Box>
+        <Typography variant="body2" sx={{ fontWeight: 700, color: UI.text2 }}>
+          {title}
+        </Typography>
+        <Typography variant="body2" sx={{ color: UI.text2 }}>
+          {helper}
+        </Typography>
+      </Box>
+      <Box sx={GRID_SX}>{children}</Box>
+    </>
+  );
+}
+
 export default function PricingFields({
   form: { control, register, formState },
 }: {
@@ -91,23 +125,9 @@ export default function PricingFields({
         </TextField>
       ) : null}
       <PriceField {...price} name="perKwh" />
-      <Box>
-        <Typography variant="body2" sx={{ fontWeight: 700, color: UI.text2 }}>
-          {t("pricing.optional")}
-        </Typography>
-        <Typography variant="body2" sx={{ color: UI.text2 }}>
-          {t("pricing.optionalHelper")}
-        </Typography>
-      </Box>
-      <Box
-        sx={{
-          display: "grid",
-          gap: 2,
-          gridTemplateColumns: {
-            xs: "repeat(2, minmax(0, 1fr))",
-            md: "repeat(4, minmax(0, 1fr))",
-          },
-        }}
+      <PriceGroup
+        title={t("pricing.optional")}
+        helper={t("pricing.optionalHelper")}
       >
         <PriceField {...price} name="fastPerKwh" />
         <PriceField {...price} name="ultraFastPerKwh" />
@@ -119,7 +139,14 @@ export default function PricingFields({
           placeholder={t("pricing.parkingPlaceholder")}
           fullWidth
         />
-      </Box>
+      </PriceGroup>
+      <PriceGroup
+        title={t("pricing.serviceFee")}
+        helper={t("pricing.serviceFeeHelper")}
+      >
+        <PriceField {...price} name="fastServiceFee" />
+        <PriceField {...price} name="ultraFastServiceFee" />
+      </PriceGroup>
     </>
   );
 }

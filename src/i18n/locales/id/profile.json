@@ -44,8 +44,13 @@
   },
   "history": {
     "title": "Riwayat pengisian daya",
-    "subtitle": "3 hari terakhir",
-    "empty": "Tidak ada pengisian daya dalam 3 hari terakhir.",
+    "empty": "Tidak ada pengisian daya pada {{month}}.",
+    "previousMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "sum_other": "{{count}} sesi, {{energy}}",
+    "unpriced_other": "{{count}} sesi tidak punya catatan harga.",
+    "latest": "Menampilkan {{shown}} yang terbaru.",
+    "receipt": "Struk",
     "session": "Sesi pengisian daya",
     "unknownTime": "Waktu tidak diketahui",
     "battery": "Baterai {{percent}}%",
@@ -54,6 +59,14 @@
       "completed": "Selesai",
       "cancelled": "Dihentikan"
     }
+  },
+  "receipt": {
+    "title": "Struk pengisian daya",
+    "time": "Waktu",
+    "car": "Mobil",
+    "connector": "Konektor",
+    "battery": "Baterai",
+    "batteryChange": "{{from}}% ke {{to}}%"
   },
   "account": {
     "title": "Akun",

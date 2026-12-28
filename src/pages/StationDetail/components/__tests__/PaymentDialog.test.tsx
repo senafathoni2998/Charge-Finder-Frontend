@@ -47,6 +47,7 @@ describe('PaymentDialog', () => {
                     currency: 'IDR',
                     exponent: 0,
                     pricePerKwhIdr: 2700,
+                    serviceFeeIdr: 0,
                     ticketKwh,
                     chargingSpeed,
                     tier: 'base',
@@ -67,6 +68,7 @@ describe('PaymentDialog', () => {
             connectorType: 'CCS2',
             chargingSpeed: 'NORMAL',
             ticketKwh: 36,
+            expectedAmountIdr: 97_200,
         });
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     });
@@ -96,6 +98,69 @@ describe('PaymentDialog', () => {
         fireEvent.click(buyButton());
         expect(onBuy.mock.calls[0][0].ticketKwh).toBe(12.5);
         await act(async () => {});
+    });
+
+    // What does not fit is paid for, and lost.
+    it('says so when it is more than the battery has room for', async () => {
+        setup();
+        expect(screen.getByText('Battery 40% now')).toBeInTheDocument();
+        fireEvent.change(amount(), { target: { value: '36,1' } });
+        expect(
+            screen.getByText('Your battery only has room for about 36 kWh. The rest would be lost.')
+        ).toBeInTheDocument();
+        fireEvent.change(amount(), { target: { value: '36' } });
+        expect(screen.getByText('Battery 40% now')).toBeInTheDocument();
+        await act(async () => {});
+    });
+
+    // 20 kWh was suggested for the 0.6 that fits, without a word about the rest.
+    it('does not suggest more than fits in a battery that is nearly full', async () => {
+        setup({ cars: [makeCar({ batteryPercent: 99 })] });
+        expect(amount()).toHaveValue('0.6');
+        expect(screen.getByRole('button', { name: 'Until full, 0.6 kWh' })).toBeInTheDocument();
+        fireEvent.change(amount(), { target: { value: '20' } });
+        expect(screen.getByText(/only has room for about 0.6 kWh/)).toBeInTheDocument();
+        await act(async () => {});
+    });
+
+    it('says that a ticket for a full battery is for later', async () => {
+        setup({ cars: [makeCar({ batteryPercent: 100 })] });
+        expect(amount()).toHaveValue('20');
+        expect(
+            screen.getByText("This car's battery is full. You can use the ticket once it has gone down.")
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /Until full/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '10 kWh' })).toBeInTheDocument();
+        await act(async () => {});
+    });
+
+    // The receipt said "1.2 kWh" next to the price of 1.15.
+    it('sells by the tenth of a kWh, and shows that', async () => {
+        const { onBuy } = setup();
+        fireEvent.change(amount(), { target: { value: '1,15' } });
+        expect(amount()).toHaveValue('1,15');
+        fireEvent.blur(amount());
+        expect(amount()).toHaveValue('1.2');
+        expect(await screen.findByText(/3,240/)).toBeInTheDocument();
+        fireEvent.click(buyButton());
+        expect(onBuy.mock.calls[0][0]).toMatchObject({ ticketKwh: 1.2, expectedAmountIdr: 3240 });
+        await act(async () => {});
+    });
+
+    it('says how much of the price is the service fee', async () => {
+        fetchTicketQuote.mockResolvedValue({
+            ok: true,
+            quote: { amountIdr: 122_200, pricePerKwhIdr: 2700, serviceFeeIdr: 25_000 },
+        });
+        setup();
+        expect(await screen.findByText(/122,200/)).toBeInTheDocument();
+        expect(screen.getByText(/^Includes a service fee of IDR.25,000$/)).toBeInTheDocument();
+    });
+
+    it('does not mention a service fee where there is none', async () => {
+        setup();
+        await screen.findByText(/97,200/);
+        expect(screen.queryByText(/service fee/i)).not.toBeInTheDocument();
     });
 
     it('fills in an amount with one tap', async () => {
@@ -145,6 +210,34 @@ describe('PaymentDialog', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
+    // An admin changed the price while it was on screen, and the ticket was sold for
+    // the new one.
+    it('shows the new price when it was refused at the old one', async () => {
+        const { onClose } = setup({
+            onBuy: vi.fn().mockResolvedValue({ ok: false, error: 'The price has changed.' }),
+        });
+        await screen.findByText(/97,200/);
+        fetchTicketQuote.mockResolvedValue({
+            ok: true,
+            quote: { amountIdr: 154_200, pricePerKwhIdr: 2700, serviceFeeIdr: 57_000 },
+        });
+        fireEvent.click(buyButton());
+        expect(await screen.findByText(/154,200/)).toBeInTheDocument();
+        expect(screen.getByText('The price has changed.')).toBeInTheDocument();
+        expect(buyButton()).toBeEnabled();
+        expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('does not say twice that there is no connection', async () => {
+        setup({ onBuy: vi.fn().mockResolvedValue({ ok: false, error: 'No connection.' }) });
+        await screen.findByText(/97,200/);
+        fetchTicketQuote.mockResolvedValue({ ok: false, error: 'No connection.' });
+        fireEvent.click(buyButton());
+        fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+        await screen.findByRole('button', { name: 'Try again' });
+        expect(screen.getAllByText('No connection.')).toHaveLength(1);
+    });
+
     // Pressed away while it was being bought, nobody saw that it was refused.
     it('stays open until the purchase is through', async () => {
         const { onClose } = setup({ onBuy: vi.fn(() => new Promise<never>(() => {})) });
@@ -162,6 +255,8 @@ describe('PaymentDialog', () => {
                 makeCar({ id: 'v3', name: 'Leaf', connectorTypes: ['CHAdeMO'] }),
             ],
         });
+        // Passing by is not the same as typing something.
+        fireEvent.blur(amount());
         fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Car/ }));
         expect(screen.queryByRole('option', { name: 'Leaf' })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('option', { name: 'Kona' }));

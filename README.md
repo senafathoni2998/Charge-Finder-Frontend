@@ -33,7 +33,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 **Accounts & profile**
 - Email/password login and signup with cookie-based sessions.
-- Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-password, reservations, charging history, and logout.
+- Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-password, reservations, charging history per month with its total and receipts, and logout.
 - Manage vehicles/cars: add and edit cars with connector types and power selection; an active car can be used to filter the map.
 
 **Admin**

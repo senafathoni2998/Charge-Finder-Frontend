@@ -77,6 +77,13 @@ describe('distance utils', () => {
             });
         });
 
+        // The usual public rate. As "Rp 2.467" it did not come to the total next to it.
+        it('keeps the fraction of a rate that has one', async () => {
+            await withLanguage('id', () => {
+                expect(norm(formatCurrency('IDR', 2466.78))).toBe('Rp 2.466,78');
+            });
+        });
+
         it('drops the fractional part for a zero-decimal currency', async () => {
             await withLanguage('id', () => {
                 // Rp 2.700 is 2,700 whole rupiah — there are no sen in practice,

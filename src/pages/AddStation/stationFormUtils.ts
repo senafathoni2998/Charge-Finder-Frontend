@@ -19,7 +19,16 @@ type EditableFields =
 /** What the server stores of a station form. */
 export type StationFormPayload = Pick<Station, EditableFields>;
 
-type OptionalPrice = "fastPerKwh" | "ultraFastPerKwh" | "perMinute";
+/** What a station can ask next to its price per kWh. */
+export const OPTIONAL_PRICES = [
+  "fastPerKwh",
+  "ultraFastPerKwh",
+  "fastServiceFee",
+  "ultraFastServiceFee",
+  "perMinute",
+] as const;
+
+export type OptionalPrice = (typeof OPTIONAL_PRICES)[number];
 
 /** The same, with only the fields that change. Null forgets a price. */
 export type StationChanges = Partial<Omit<StationFormPayload, "pricing">> & {
@@ -48,6 +57,8 @@ export const createEmptyStationDefaults =
       perKwh: "",
       fastPerKwh: "",
       ultraFastPerKwh: "",
+      fastServiceFee: "",
+      ultraFastServiceFee: "",
       perMinute: "",
       parkingFee: "",
     },
@@ -78,6 +89,8 @@ export const buildStationPayload = (
     perKwh: parsePrice(values.pricing.perKwh),
     fastPerKwh: optionalPrice(values.pricing.fastPerKwh),
     ultraFastPerKwh: optionalPrice(values.pricing.ultraFastPerKwh),
+    fastServiceFee: optionalPrice(values.pricing.fastServiceFee),
+    ultraFastServiceFee: optionalPrice(values.pricing.ultraFastServiceFee),
     perMinute: optionalPrice(values.pricing.perMinute),
     parkingFee: values.pricing.parkingFee.trim() || undefined,
   },

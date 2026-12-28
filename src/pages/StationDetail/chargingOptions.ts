@@ -50,9 +50,11 @@ export const pickConnector = (
       b.powerKW - a.powerKW,
   )[0]?.type;
 
-/** What fills the car's battery, or null when that is unknown or it is full already. */
-export const kwhToFull = (car: UserCar | null): number | null => {
+/** What fills the car's battery: 0 when it is full, and null when that is unknown. */
+export const kwhToFull = (
+  car: Pick<UserCar, "batteryCapacity" | "batteryPercent"> | null,
+): number | null => {
   if (car?.batteryCapacity == null || car.batteryPercent == null) return null;
   const missing = (car.batteryCapacity * (100 - car.batteryPercent)) / 100;
-  return missing >= 1 ? Math.round(missing * 10) / 10 : null;
+  return Math.round(missing * 10) / 10;
 };

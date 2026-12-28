@@ -29,6 +29,14 @@ describe('PricingSection', () => {
         expect(screen.getByText('Free 1 hour')).toBeInTheDocument();
     });
 
+    it('shows what is asked once per session', () => {
+        show({ perKwh: 2500, fastServiceFee: 25_000, ultraFastServiceFee: 57_000 });
+        expect(screen.getByText('Service fee per session, fast')).toBeInTheDocument();
+        expect(screen.getByText(/25,000/)).toBeInTheDocument();
+        expect(screen.getByText('Service fee per session, ultra fast')).toBeInTheDocument();
+        expect(screen.getByText(/57,000/)).toBeInTheDocument();
+    });
+
     it('says so when the station has no rates', () => {
         show({});
         expect(screen.getByText('No rates for this station yet.')).toBeInTheDocument();

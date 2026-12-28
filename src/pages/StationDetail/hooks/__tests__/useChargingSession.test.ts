@@ -135,7 +135,7 @@ describe('useChargingSession', () => {
         api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
         api.fetchChargingHistory.mockResolvedValue({
             ok: true,
-            history: [{ station: 's1', endedAt: '2026-12-25T10:00:00Z', outcome: 'COMPLETED', batteryPercentage: 90 }],
+            history: [{ ticketId: 't1', endedAt: '2026-12-25T10:00:00Z', outcome: 'COMPLETED', batteryPercentage: 90 }],
         });
         const { result } = await setup();
         await say({ type: 'initial', ticket: null });
@@ -157,7 +157,7 @@ describe('useChargingSession', () => {
             api.fetchActiveTicketForStation.mockResolvedValueOnce({ ok: true, ticket: ticket() });
             api.fetchChargingHistory.mockResolvedValue({
                 ok: true,
-                history: [{ station: 's1', endedAt: '2026-12-25T10:00:00Z', outcome: 'COMPLETED' }],
+                history: [{ ticketId: 't1', endedAt: '2026-12-25T10:00:00Z', outcome: 'COMPLETED' }],
             });
             const { result } = await setup();
             await say({ type: 'initial', ticket: older });
@@ -217,7 +217,7 @@ describe('useChargingSession', () => {
         });
         const { result } = await setup();
         await act(async () => {
-            await result.current.buy({ chargingSpeed: 'NORMAL', ticketKwh: 20 });
+            await result.current.buy({ chargingSpeed: 'NORMAL', ticketKwh: 20, expectedAmountIdr: 50_000 });
         });
         await act(async () => {
             answer({ ok: true, ticket: null });
@@ -300,7 +300,7 @@ describe('useChargingSession', () => {
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
         api.fetchChargingHistory.mockResolvedValue({
             ok: true,
-            history: [{ station: 's1', outcome: 'CANCELLED', endedAt: '2026-12-27T10:00:00Z' }],
+            history: [{ ticketId: 't1', outcome: 'CANCELLED', endedAt: '2026-12-27T10:00:00Z' }],
         });
         let outcome: { ok: boolean; error?: string } | undefined;
         await act(async () => {
@@ -347,7 +347,7 @@ describe('useChargingSession', () => {
         api.startChargingSession.mockResolvedValue({ ok: true, ticket: ticket({ progressPercent: 0 }) });
         const { result } = await setup();
         await act(async () => {
-            await result.current.buy({ chargingSpeed: 'NORMAL', ticketKwh: 20 });
+            await result.current.buy({ chargingSpeed: 'NORMAL', ticketKwh: 20, expectedAmountIdr: 50_000 });
         });
         expect(result.current.session).toMatchObject({ status: 'idle', kwh: 20 });
         expect(result.current.session.ticket?.id).toBe('t1');

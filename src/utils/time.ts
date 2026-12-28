@@ -53,6 +53,31 @@ const toDate = (value: string | null | undefined): Date | null => {
   return date && !Number.isNaN(date.getTime()) ? date : null;
 };
 
+/** A month to look at: "Desember 2026". */
+export const formatMonth = (month: Date): string =>
+  new Intl.DateTimeFormat(i18n.language || "id", {
+    month: "long",
+    year: "numeric",
+  }).format(month);
+
+/**
+ * When something took place, in full, for something people keep: "27 Desember 2026
+ * 10.00–10.45". Returns "" when there is no usable time.
+ */
+export function formatPeriod(
+  from: string | null | undefined,
+  to: string | null | undefined,
+): string {
+  const [start, end] = [toDate(from), toDate(to)];
+  const format = new Intl.DateTimeFormat(i18n.language || "id", {
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  if (start && end && start <= end) return format.formatRange(start, end);
+  const only = end ?? start;
+  return only ? format.format(only) : "";
+}
+
 /**
  * When something takes place: "Besok, 14.00–15.00", or "Sen, 28 Des, 09.00" for a
  * single moment further away. Returns "" when there is no usable time.

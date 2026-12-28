@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatCurrency } from "../../../utils/distance";
 import type { Station } from "../types";
-import InfoRow from "./InfoRow";
-import { SectionCard } from "../../../components";
+import { InfoRow, SectionCard } from "../../../components";
 
 /** The station's rates. Only the ones it has. */
 export default function PricingSection({
@@ -32,6 +31,8 @@ export default function PricingSection({
     ["perKwh", money(rates.perKwh)],
     ["fastPerKwh", money(rates.fastPerKwh)],
     ["ultraFastPerKwh", money(rates.ultraFastPerKwh)],
+    ["fastServiceFee", money(rates.fastServiceFee)],
+    ["ultraFastServiceFee", money(rates.ultraFastServiceFee)],
     ["perMinute", money(rates.perMinute)],
     ["parking", parkingFee],
   ].filter((row): row is [string, string] => Boolean(row[1]));
@@ -39,7 +40,7 @@ export default function PricingSection({
   return (
     <SectionCard title={t("pricing.title")}>
       {rows.length ? (
-        <Stack spacing={1}>
+        <Stack component="dl" spacing={1} sx={{ m: 0 }}>
           {rows.map(([key, value]) => (
             <InfoRow key={key} label={t(`pricing.${key}`)} value={value} />
           ))}

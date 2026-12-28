@@ -27,6 +27,8 @@ describe('buildEditStationDefaults', () => {
             perKwh: '2,466.78',
             fastPerKwh: '',
             ultraFastPerKwh: '',
+            fastServiceFee: '',
+            ultraFastServiceFee: '',
             perMinute: '',
             parkingFee: '',
         });
@@ -74,6 +76,21 @@ describe('buildStationChanges', () => {
             perKwh: 2466.78,
             fastPerKwh: 3000,
             ultraFastPerKwh: null,
+        });
+    });
+
+    it('forgets a service fee the same way, and keeps one of nothing', () => {
+        const pricing = { ...station.pricing, fastServiceFee: 25_000, ultraFastServiceFee: 57_000 };
+        const now = { ...station, pricing };
+        const values = buildEditStationDefaults(now);
+        expect(values.pricing).toMatchObject({ fastServiceFee: '25,000', ultraFastServiceFee: '57,000' });
+        values.pricing.fastServiceFee = '';
+        values.pricing.ultraFastServiceFee = '0';
+        expect(buildStationChanges(now, values).pricing).toEqual({
+            currency: 'IDR',
+            perKwh: 2466.78,
+            fastServiceFee: null,
+            ultraFastServiceFee: 0,
         });
     });
 });

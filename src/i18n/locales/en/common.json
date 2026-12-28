@@ -69,5 +69,11 @@
     "found_one": "{{count}} place found",
     "found_other": "{{count}} places found",
     "none": "No place found. Try another name, or pick it on the map."
+  },
+  "receipt": {
+    "delivered": "Delivered",
+    "ticket": "Ticket, {{kwh}} × {{rate}}",
+    "serviceFee": "Service fee",
+    "total": "Total"
   }
 }

@@ -98,7 +98,7 @@ export function useChargingSession({
       const { history } = await fetchChargingHistory();
       const running = sessionRef.current;
       if (running.status !== "charging") return;
-      const ended = sessionFromHistory(running, history, stationId);
+      const ended = sessionFromHistory(running, history);
       update({ ...ended, ticket: current.ticket });
       eventsRef.current.onEnded(ended.outcome);
     },
@@ -221,6 +221,7 @@ export function useChargingSession({
     connectorType?: ConnectorType;
     chargingSpeed: ChargingSpeed;
     ticketKwh: number;
+    expectedAmountIdr: number;
   }): Promise<Result> => {
     if (!stationId) return { ok: false };
     const result = await requestChargingTicket({ stationId, ...order });

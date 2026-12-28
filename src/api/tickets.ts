@@ -7,6 +7,8 @@ type RequestChargingTicketParams = {
   connectorType?: ConnectorType;
   chargingSpeed?: ChargingSpeed;
   ticketKwh?: number;
+  /** The price somebody agreed to. */
+  expectedAmountIdr?: number;
   signal?: AbortSignal;
 };
 
@@ -29,6 +31,7 @@ export const requestChargingTicket = async ({
   connectorType,
   chargingSpeed,
   ticketKwh,
+  expectedAmountIdr,
   signal,
 }: RequestChargingTicketParams): Promise<RequestChargingTicketResult> => {
   if (!stationId) {
@@ -40,6 +43,7 @@ export const requestChargingTicket = async ({
     connectorType?: ConnectorType;
     chargingSpeed?: ChargingSpeed;
     ticketKwh?: number;
+    expectedAmountIdr?: number;
   } = { stationId };
   if (connectorType) {
     payload.connectorType = connectorType;
@@ -49,6 +53,9 @@ export const requestChargingTicket = async ({
   }
   if (Number.isFinite(ticketKwh)) {
     payload.ticketKwh = Number(ticketKwh);
+  }
+  if (expectedAmountIdr !== undefined) {
+    payload.expectedAmountIdr = expectedAmountIdr;
   }
 
   const res = await apiRequest<TicketResponse>("/stations/request-ticket", {
@@ -65,10 +72,12 @@ export const requestChargingTicket = async ({
 
 /** A server-computed ticket price. IDR is zero-decimal: amountIdr is whole rupiah. */
 export type TicketQuote = {
+  /** All of it, with the service fee. */
   amountIdr: number;
   currency: "IDR";
   exponent: 0;
   pricePerKwhIdr: number;
+  serviceFeeIdr: number;
   ticketKwh: number;
   chargingSpeed: string;
   tier: string;

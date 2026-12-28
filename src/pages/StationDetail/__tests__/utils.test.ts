@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import i18n from '../../../i18n';
-import { formatKwh, getSharePayload, parseAmount } from '../utils';
+import { getSharePayload } from '../utils';
 import type { Station } from '../types';
 
 describe('StationDetail utils', () => {
@@ -43,19 +42,6 @@ describe('StationDetail utils', () => {
 
         it('leaves out an empty address', () => {
             expect(getSharePayload({ ...mockStation, address: '' }).text).toBe('Test Station');
-        });
-    });
-
-    describe('amounts of energy', () => {
-        it('are written in the active language and read back either way', async () => {
-            expect(formatKwh(12.5)).toBe('12.5 kWh');
-            await i18n.changeLanguage('id');
-            expect(formatKwh(12.5)).toBe('12,5 kWh');
-            await i18n.changeLanguage('en');
-            expect(parseAmount('12,5')).toBe(12.5);
-            expect(parseAmount(' 12.5 ')).toBe(12.5);
-            expect(parseAmount('')).toBeNaN();
-            expect(parseAmount('abc')).toBeNaN();
         });
     });
 });

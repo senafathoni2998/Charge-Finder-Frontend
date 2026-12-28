@@ -62,6 +62,7 @@
   "Requesting ticket failed, please try again.": "Tiket gagal dibeli. Coba lagi.",
   "This station is offline.": "Stasiun ini sedang nonaktif.",
   "This station has no usable price.": "Stasiun ini belum punya tarif, jadi tiketnya belum bisa dibeli.",
+  "The price has changed. Check the new one, then buy the ticket again.": "Harganya baru saja berubah. Periksa harga barunya, lalu beli lagi.",
   "This station is not priced in a supported currency.": "Mata uang tarif stasiun ini belum didukung.",
   "This vehicle doesn't have the selected connector.": "Mobil ini tidak punya konektor itu. Pilih konektor atau mobil lain.",
   "You already have a paid ticket for this station.": "Anda masih punya tiket yang sudah dibayar untuk stasiun ini. Pakai tiket itu dulu.",

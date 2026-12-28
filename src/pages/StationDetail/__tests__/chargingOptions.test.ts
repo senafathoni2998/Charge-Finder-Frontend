@@ -56,10 +56,15 @@ describe('kwhToFull', () => {
         expect(kwhToFull(car(77.4, 55))).toBe(34.8);
     });
 
-    it('has no answer without a battery reading, or when it is as good as full', () => {
+    // It had no answer for less than 1 kWh, and then 20 kWh was suggested.
+    it('knows how little that is when the battery is nearly full', () => {
+        expect(kwhToFull(car(60, 99))).toBe(0.6);
+        expect(kwhToFull(car(60, 100))).toBe(0);
+    });
+
+    it('has no answer without a battery reading', () => {
         expect(kwhToFull(car(null, 40))).toBeNull();
         expect(kwhToFull(car(60, null))).toBeNull();
-        expect(kwhToFull(car(60, 100))).toBeNull();
         expect(kwhToFull(null)).toBeNull();
     });
 });

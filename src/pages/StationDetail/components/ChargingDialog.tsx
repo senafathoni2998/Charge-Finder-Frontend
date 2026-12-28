@@ -12,11 +12,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { ConfirmDialog } from "../../../components";
+import { ConfirmDialog, Receipt } from "../../../components";
 import { UI, VISUALLY_HIDDEN_SX } from "../../../theme/theme";
-import { deliveredKwh, type ChargingSession } from "../chargingSession";
+import { formatKwh } from "../../../utils/energy";
+import type { ChargingSession } from "../chargingSession";
 import type { Result } from "../hooks/useChargingSession";
-import { formatKwh } from "../utils";
 
 type ChargingDialogProps = {
   open: boolean;
@@ -42,10 +42,16 @@ export default function ChargingDialog({
   // that session is.
   const [stopping, setStopping] = useState<string | null>(null);
 
-  const { batteryPercent, progress, remainingMinutes, kwh } = session;
+  const {
+    batteryPercent,
+    progress,
+    remainingMinutes,
+    kwh,
+    deliveredKwh: delivered,
+    receipt,
+  } = session;
   const charging = session.status === "charging";
   const phase = charging ? "charging" : (session.outcome ?? "unknown");
-  const delivered = deliveredKwh(session);
   const known = phase !== "unknown";
 
   return (
@@ -104,25 +110,28 @@ export default function ChargingDialog({
                     },
                   }}
                 />
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{ justifyContent: "space-between", color: UI.text2 }}
-                >
-                  <Typography variant="body2">
-                    {delivered === null || kwh === null
-                      ? null
-                      : t("charging.delivered", {
-                          delivered: formatKwh(delivered),
-                          total: formatKwh(kwh),
-                        })}
-                  </Typography>
-                  <Typography variant="body2">
-                    {charging && remainingMinutes
-                      ? t("charging.remaining", { count: remainingMinutes })
-                      : null}
-                  </Typography>
-                </Stack>
+                {/* The receipt has its own line about how much was delivered. */}
+                {receipt ? null : (
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ justifyContent: "space-between", color: UI.text2 }}
+                  >
+                    <Typography variant="body2">
+                      {delivered === null || kwh === null
+                        ? null
+                        : t("charging.delivered", {
+                            delivered: formatKwh(delivered),
+                            total: formatKwh(kwh),
+                          })}
+                    </Typography>
+                    <Typography variant="body2">
+                      {charging && remainingMinutes
+                        ? t("charging.remaining", { count: remainingMinutes })
+                        : null}
+                    </Typography>
+                  </Stack>
+                )}
               </Stack>
             </Box>
           ) : null}
@@ -138,6 +147,8 @@ export default function ChargingDialog({
           <Typography variant="body2" sx={{ color: UI.text2 }}>
             {t(`charging.message.${phase}`)}
           </Typography>
+
+          {receipt ? <Receipt receipt={receipt} /> : null}
         </Stack>
       </DialogContent>
 

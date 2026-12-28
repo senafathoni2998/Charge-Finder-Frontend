@@ -21,7 +21,8 @@ export function statusLabel(status: Availability) {
 
 // Currencies with no minor unit in practice. Rp 2.700 is 2,700 whole rupiah;
 // rendering "Rp 2.700,00" reads as a mistake to an Indonesian, and the server's
-// pricer already rounds to whole rupiah exactly once.
+// pricer already rounds to whole rupiah exactly once. A rate per kWh does have a
+// fraction sometimes (Rp 2.466,78), and without it the sum on a receipt is wrong.
 const ZERO_DECIMAL_CURRENCIES = new Set(["IDR", "JPY", "KRW", "VND"]);
 
 export function formatCurrency(currency: string, value?: number) {
@@ -37,7 +38,7 @@ export function formatCurrency(currency: string, value?: number) {
       style: "currency",
       currency: code,
       ...(ZERO_DECIMAL_CURRENCIES.has(code)
-        ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+        ? { minimumFractionDigits: 0, maximumFractionDigits: 2 }
         : {}),
     }).format(value);
   } catch {

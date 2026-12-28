@@ -45,6 +45,10 @@
     "parkingPlaceholder": "e.g. Free for 1 hour",
     "optional": "Other prices, if there are any",
     "optionalHelper": "Without a fast price, fast charging costs the price per kWh above.",
+    "serviceFee": "Service fee, if there is one",
+    "serviceFeeHelper": "Added once to the price of every ticket for that speed.",
+    "fastServiceFee": "Fast, per session",
+    "ultraFastServiceFee": "Ultra fast, per session",
     "currency": "Currency",
     "onlyIdr": "Tickets can only be bought in IDR."
   },

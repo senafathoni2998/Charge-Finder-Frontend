@@ -1,3 +1,4 @@
+import { receiptOf, type SessionReceipt } from "../../utils/receipt";
 import {
   buildTicketFromServer,
   toCleanString,
@@ -19,8 +20,15 @@ export type ChargingSession = {
   progress: number;
   batteryPercent: number | null;
   remainingMinutes: number | null;
-  /** What is being charged, or was. Outlives the ticket, so it is in the result too. */
+  /**
+   * What is being charged, or was: the ticket, or what there was room for in the
+   * battery. Outlives the ticket, so it is in the result too.
+   */
   kwh: number | null;
+  /** How much of that is in the car by now. The server works it out. */
+  deliveredKwh: number | null;
+  /** What it came to, once it has ended. */
+  receipt: SessionReceipt | null;
 };
 
 export const NO_SESSION: ChargingSession = {
@@ -31,10 +39,15 @@ export const NO_SESSION: ChargingSession = {
   batteryPercent: null,
   remainingMinutes: null,
   kwh: null,
+  deliveredKwh: null,
+  receipt: null,
 };
 
 const asPayload = (value: unknown): Payload | null =>
   value && typeof value === "object" ? (value as Payload) : null;
+
+const toKwh = (value: unknown): number | null =>
+  typeof value === "number" ? value : null;
 
 const minutesUntil = (value: unknown, now: number): number | null => {
   const at = toDateMs(value);
@@ -56,7 +69,9 @@ export const sessionFromTicket = (
     progress: toProgressPercent(data.progressPercent) ?? 0,
     batteryPercent: toProgressPercent(data.batteryPercentage),
     remainingMinutes: minutesUntil(data.estimatedCompletionAt, now),
-    kwh: ticket.kwh,
+    kwh: toKwh(data.deliverableKwh) ?? ticket.kwh,
+    deliveredKwh: toKwh(data.deliveredKwh),
+    receipt: null,
   };
 };
 
@@ -78,6 +93,8 @@ const endSession = (
     toProgressPercent(result?.batteryPercentage) ?? session.batteryPercent,
   remainingMinutes: null,
   kwh: session.kwh ?? (result ? buildTicketFromServer(result).kwh : null),
+  deliveredKwh: toKwh(result?.deliveredKwh) ?? session.deliveredKwh,
+  receipt: (result && receiptOf(result)) ?? session.receipt,
 });
 
 /** Folds a message from the progress socket into the session. */
@@ -107,21 +124,17 @@ export const stopSession = (
   endSession(session, "cancelled", asPayload(cancelledTicket));
 
 /**
- * How a session ended while nobody was connected to hear about it: the latest entry
- * for this station in the charging history.
+ * How a session ended while nobody was connected to hear about it, going by what the
+ * charging history says about its ticket.
  */
 export const sessionFromHistory = (
   session: ChargingSession,
   history: Payload[],
-  stationId: string,
 ): ChargingSession => {
-  const entry = history
-    .filter((item) => toCleanString(item.station) === stationId)
-    .sort((a, b) => (toDateMs(b.endedAt) ?? 0) - (toDateMs(a.endedAt) ?? 0))[0];
+  const entry = history.find(
+    ({ ticketId }) => toCleanString(ticketId) === session.ticket?.id,
+  );
   if (!entry) return endSession(session, "unknown", null);
   const cancelled = toCleanString(entry.outcome).toUpperCase() === "CANCELLED";
   return endSession(session, cancelled ? "cancelled" : "completed", entry);
 };
-
-export const deliveredKwh = ({ kwh, progress }: ChargingSession) =>
-  kwh === null ? null : Math.round((kwh * progress) / 10) / 10;

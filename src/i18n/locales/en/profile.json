@@ -44,8 +44,15 @@
   },
   "history": {
     "title": "Charging history",
-    "subtitle": "The last 3 days",
-    "empty": "No charging in the last 3 days.",
+    "empty": "No charging in {{month}}.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "sum_one": "{{count}} session, {{energy}}",
+    "sum_other": "{{count}} sessions, {{energy}}",
+    "unpriced_one": "{{count}} session has no price on record.",
+    "unpriced_other": "{{count}} sessions have no price on record.",
+    "latest": "Showing the latest {{shown}}.",
+    "receipt": "Receipt",
     "session": "Charging session",
     "unknownTime": "Unknown time",
     "battery": "Battery {{percent}}%",
@@ -54,6 +61,14 @@
       "completed": "Completed",
       "cancelled": "Stopped"
     }
+  },
+  "receipt": {
+    "title": "Charging receipt",
+    "time": "Time",
+    "car": "Car",
+    "connector": "Connector",
+    "battery": "Battery",
+    "batteryChange": "{{from}}% to {{to}}%"
   },
   "account": {
     "title": "Account",

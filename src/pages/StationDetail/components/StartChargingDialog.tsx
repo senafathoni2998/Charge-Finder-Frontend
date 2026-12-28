@@ -20,11 +20,15 @@ import type { Connector, ConnectorType } from "../../../models/model";
 import { UI } from "../../../theme/theme";
 import { carFits, isCarCharging } from "../../../utils/cars";
 import { stationPorts } from "../../../utils/distance";
-import { pickConnector, usableConnectors } from "../chargingOptions";
+import { formatKwh, parseAmount } from "../../../utils/energy";
+import {
+  kwhToFull,
+  pickConnector,
+  usableConnectors,
+} from "../chargingOptions";
 import { DEFAULT_NOTIFY_AT_PERCENT } from "../constants";
 import type { Result } from "../hooks/useChargingSession";
 import type { Ticket } from "../types";
-import { formatKwh, parseAmount } from "../utils";
 import ChoiceList from "./ChoiceList";
 
 export type StartChoice = {
@@ -112,7 +116,9 @@ function StartChargingDialogBody({
   // depends on it is then left out.
   const battery = isPossible ? (typedPercent ?? known) : null;
   // Rounded as the server does, which would refuse 99.6 as full.
-  const isFull = battery !== null && Math.round(battery) >= 100;
+  const level = battery === null ? null : Math.round(battery);
+  const isFull = level !== null && level >= 100;
+  const room = kwhToFull(car && { ...car, batteryPercent: level });
 
   // Only a level the battery has yet to reach is worth a reminder.
   const minNotifyAt = Math.max(
@@ -197,6 +203,10 @@ function StartChargingDialogBody({
           {isFull ? (
             <Alert severity="warning" sx={{ borderRadius: 3 }}>
               {t("startDialog.full")}
+            </Alert>
+          ) : room !== null && ticket?.kwh && ticket.kwh > room ? (
+            <Alert severity="warning" sx={{ borderRadius: 3 }}>
+              {t("startDialog.tooMuch", { kwh: formatKwh(room) })}
             </Alert>
           ) : null}
 

@@ -20,6 +20,7 @@ import type { ChargingSpeed, ConnectorType } from "../../../models/model";
 import { UI } from "../../../theme/theme";
 import { carFits } from "../../../utils/cars";
 import { formatCurrency } from "../../../utils/distance";
+import { formatAmount, formatKwh, parseAmount } from "../../../utils/energy";
 import { kwhToFull, pickConnector, speedsFor } from "../chargingOptions";
 import {
   getPaymentMethods,
@@ -30,13 +31,14 @@ import {
 import type { Result } from "../hooks/useChargingSession";
 import { useTicketQuote } from "../hooks/useTicketQuote";
 import type { Station, Ticket } from "../types";
-import { formatAmount, formatKwh, parseAmount } from "../utils";
 import ChoiceList from "./ChoiceList";
 
 export type TicketOrder = {
   connectorType?: ConnectorType;
   chargingSpeed: ChargingSpeed;
   ticketKwh: number;
+  /** The price that was on screen. The server does not sell at another one. */
+  expectedAmountIdr: number;
 };
 
 type PaymentDialogProps = {
@@ -100,7 +102,8 @@ function PaymentDialogBody({
   const [typed, setTyped] = useState<string | null>(
     ticket?.kwh ? formatAmount(ticket.kwh) : null,
   );
-  const amountText = typed ?? formatAmount(toFull ?? TICKET_KWH);
+  // With a full battery the ticket is for later.
+  const amountText = typed ?? formatAmount(toFull || TICKET_KWH);
   const kwh = parseAmount(amountText);
   const valid = kwh >= MIN_TICKET_KWH && kwh <= MAX_TICKET_KWH;
 
@@ -126,16 +129,20 @@ function PaymentDialogBody({
   const [problem, setProblem] = useState<string | null>(null);
 
   const handleBuy = async () => {
+    if (!price) return;
     onBusy(true);
     setProblem(null);
     const result = await onBuy({
       connectorType: pickConnector(station.connectors, carTypes, speed),
       chargingSpeed: speed,
       ticketKwh: kwh,
+      expectedAmountIdr: price.amountIdr,
     });
     onBusy(false);
-    if (result.ok) onClose();
-    else setProblem(result.error ?? t("page.couldNotBuy"));
+    if (result.ok) return onClose();
+    setProblem(result.error ?? t("page.couldNotBuy"));
+    // It can be that this is not the price any more.
+    retry();
   };
 
   const listedRates = {
@@ -143,12 +150,17 @@ function PaymentDialogBody({
     FAST: station.pricing.fastPerKwh,
     ULTRA_FAST: station.pricing.ultraFastPerKwh,
   };
+  const listedFees = {
+    NORMAL: 0,
+    FAST: station.pricing.fastServiceFee,
+    ULTRA_FAST: station.pricing.ultraFastServiceFee,
+  };
   const formatRate = (rate: number, currency: string) =>
     t("ticketDialog.rate", { rate: formatCurrency(currency, rate) });
 
   // Nobody needs a quick button for more than the battery takes.
   const quickAmounts = QUICK_AMOUNTS.filter(
-    (amount) => toFull === null || amount < toFull,
+    (amount) => !toFull || amount < toFull,
   );
 
   return (
@@ -193,13 +205,13 @@ function PaymentDialogBody({
                   onClick={() => setTyped(formatAmount(amount))}
                 />
               ))}
-              {toFull === null ? null : (
+              {toFull ? (
                 <QuickAmount
                   label={`${t("ticketDialog.untilFull")}, ${formatKwh(toFull)}`}
                   selected={kwh === toFull}
                   onClick={() => setTyped(formatAmount(toFull))}
                 />
-              )}
+              ) : null}
             </Stack>
             <TextField
               fullWidth
@@ -207,6 +219,10 @@ function PaymentDialogBody({
               label={t("ticketDialog.amountLabel")}
               value={amountText}
               onChange={(event) => setTyped(event.target.value)}
+              // The server sells by the tenth: "1,15" becomes "1,2".
+              onBlur={() => {
+                if (typed !== null && valid) setTyped(formatAmount(kwh));
+              }}
               error={!valid}
               // Room for the label, which sits on top of the border.
               sx={{ mt: 0.5 }}
@@ -216,9 +232,15 @@ function PaymentDialogBody({
                       min: formatAmount(MIN_TICKET_KWH),
                       max: MAX_TICKET_KWH,
                     })
-                  : car?.batteryPercent != null
-                    ? t("ticketDialog.battery", { percent: car.batteryPercent })
-                    : null
+                  : toFull === 0
+                    ? t("ticketDialog.full")
+                    : toFull !== null && kwh > toFull
+                      ? t("ticketDialog.tooMuch", { kwh: formatKwh(toFull) })
+                      : car?.batteryPercent != null
+                        ? t("ticketDialog.battery", {
+                            percent: car.batteryPercent,
+                          })
+                        : null
               }
               slotProps={{
                 htmlInput: { inputMode: "decimal", autoComplete: "off" },
@@ -263,9 +285,12 @@ function PaymentDialogBody({
           <Typography sx={{ fontWeight: 800, color: UI.text }}>
             {t("ticketDialog.total")}
           </Typography>
-          {/* As high as a price with its rate, or the dialog would jump each time
-              the amount changes and the price is worked out again. */}
-          <Stack role="status" sx={{ alignItems: "flex-end", minHeight: 53 }}>
+          {/* As high as a price with its rate, and its fee, or the dialog would jump
+              each time the amount changes and the price is worked out again. */}
+          <Stack
+            role="status"
+            sx={{ alignItems: "flex-end", minHeight: listedFees[speed] ? 73 : 53 }}
+          >
             {price ? (
               <>
                 <Typography
@@ -276,6 +301,13 @@ function PaymentDialogBody({
                 <Typography variant="caption" sx={{ color: UI.text2 }}>
                   {formatRate(price.pricePerKwhIdr, "IDR")}
                 </Typography>
+                {price.serviceFeeIdr > 0 ? (
+                  <Typography variant="caption" sx={{ color: UI.text2 }}>
+                    {t("ticketDialog.includesFee", {
+                      fee: formatCurrency("IDR", price.serviceFeeIdr),
+                    })}
+                  </Typography>
+                ) : null}
               </>
             ) : pricing ? (
               <Typography
@@ -301,7 +333,8 @@ function PaymentDialogBody({
             {error || t("ticketDialog.priceFailed")}
           </Alert>
         ) : null}
-        {problem ? (
+        {/* Without a connection the price above says so already. */}
+        {problem && error === null ? (
           <Alert severity="error" sx={{ borderRadius: 3 }}>
             {problem}
           </Alert>

@@ -59,6 +59,8 @@
     "perKwh": "Per kWh",
     "fastPerKwh": "Per kWh, fast",
     "ultraFastPerKwh": "Per kWh, ultra fast",
+    "fastServiceFee": "Service fee per session, fast",
+    "ultraFastServiceFee": "Service fee per session, ultra fast",
     "perMinute": "Per minute",
     "parking": "Parking",
     "none": "No rates for this station yet."
@@ -100,6 +102,8 @@
     "amountInvalid": "Enter a number from {{min}} to {{max}} kWh.",
     "untilFull": "Until full",
     "battery": "Battery {{percent}}% now",
+    "tooMuch": "Your battery only has room for about {{kwh}}. The rest would be lost.",
+    "full": "This car's battery is full. You can use the ticket once it has gone down.",
     "speed": "Charging speed",
     "speedHints": {
       "NORMAL": "Works on every connector",
@@ -108,6 +112,7 @@
     },
     "rate": "{{rate}}/kWh",
     "total": "Total",
+    "includesFee": "Includes a service fee of {{fee}}",
     "calculating": "Working out the price…",
     "retry": "Try again",
     "buy": "Buy ticket",
@@ -136,7 +141,8 @@
     "start": "Start charging",
     "starting": "Starting…",
     "plugIn": "Plug the connector in before you start.",
-    "full": "This car's battery is full, so there is nothing to charge. If the number is wrong, change it above."
+    "full": "This car's battery is full, so there is nothing to charge. If the number is wrong, change it above.",
+    "tooMuch": "Your battery only has room for about {{kwh}}. The rest of the ticket would be lost."
   },
   "charging": {
     "title": {

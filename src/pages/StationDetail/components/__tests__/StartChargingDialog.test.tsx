@@ -155,6 +155,26 @@ describe('StartChargingDialog', () => {
             expect(startButton()).toBeEnabled();
         });
 
+        // The ticket was bought for another level, and the rest of it is lost.
+        it('says so when the ticket has more than still fits', async () => {
+            const { onStart } = setup();
+            const warning = () => screen.queryByText(/^Your battery only has room for/);
+            // 20 kWh into a battery of 60.
+            type('66');
+            expect(warning()).not.toBeInTheDocument();
+            // The server rounds this to 67.
+            type('66,7');
+            expect(warning()).toHaveTextContent(/about 19.8 kWh/);
+            type('90');
+            expect(warning()).toHaveTextContent(
+                'Your battery only has room for about 6 kWh. The rest of the ticket would be lost.'
+            );
+            fireEvent.click(startButton());
+            await waitFor(() => expect(onStart).toHaveBeenCalled());
+            type('100');
+            expect(warning()).not.toBeInTheDocument();
+        });
+
         it.each(['140', '-1', '-', 'abc'])('cannot be %s', (text) => {
             setup();
             type(text);

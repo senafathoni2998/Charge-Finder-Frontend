@@ -65,5 +65,11 @@
     "search": "Cari",
     "found_other": "{{count}} tempat ditemukan",
     "none": "Tempatnya tidak ditemukan. Coba nama lain, atau pilih di peta."
+  },
+  "receipt": {
+    "delivered": "Terisi",
+    "ticket": "Tiket, {{kwh}} × {{rate}}",
+    "serviceFee": "Biaya layanan",
+    "total": "Total"
   }
 }

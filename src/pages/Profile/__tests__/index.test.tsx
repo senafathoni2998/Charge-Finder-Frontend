@@ -22,7 +22,11 @@ vi.mock('../../../api/reservations', () => ({
     cancelReservation: vi.fn(),
 }));
 vi.mock('../../../api/chargingHistory', () => ({
-    fetchChargingHistory: vi.fn(async () => ({ ok: true, history: [] })),
+    fetchChargingMonth: vi.fn(async () => ({
+        ok: true,
+        history: [],
+        total: { sessions: 0, deliveredKwh: 0, amountIdr: 0, unpriced: 0 },
+    })),
 }));
 const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));

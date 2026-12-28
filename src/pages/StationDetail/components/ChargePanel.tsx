@@ -12,11 +12,11 @@ import ElectricBoltIcon from "@mui/icons-material/ElectricBolt";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatCurrency, stationPorts } from "../../../utils/distance";
+import { formatKwh } from "../../../utils/energy";
 import { stationPrice } from "../../MainPage/utils";
 import type { ChargingSession } from "../chargingSession";
 import type { NextStep } from "../nextStep";
 import type { Station, Ticket } from "../types";
-import { formatKwh } from "../utils";
 
 type ChargePanelProps = {
   step: NextStep;

@@ -179,6 +179,8 @@ export const stationFormSchema = z.object({
     // Without these the server charges the price for the slower speed.
     fastPerKwh: optionalPrice,
     ultraFastPerKwh: optionalPrice,
+    fastServiceFee: optionalPrice,
+    ultraFastServiceFee: optionalPrice,
     perMinute: optionalPrice,
     parkingFee: z.string(),
   }),
