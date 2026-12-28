@@ -2,6 +2,17 @@ import { Chip, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { UI } from "../theme/theme";
+import { trustLevel } from "../utils/trust";
+
+// Bands, not a gradient: a 71 and a 79 are not meaningfully different given the
+// sample sizes involved, and a continuous colour ramp would imply a precision
+// the score does not have.
+const TONES = {
+  good: { bg: "rgba(0,200,83,0.12)", fg: "#1B7A48" },
+  mixed: { bg: "rgba(255,193,7,0.16)", fg: "#8A6108" },
+  poor: { bg: "rgba(244,67,54,0.12)", fg: "#B3261E" },
+};
+const UNSURE = { bg: "rgba(10,10,16,0.05)", fg: UI.text3 };
 
 type TrustBadgeProps = {
   score?: number | null;
@@ -38,18 +49,9 @@ export default function TrustBadge({
     return null;
   }
 
-  const confident = score != null;
-
-  // Bands, not a gradient: a 71 and a 79 are not meaningfully different given the
-  // sample sizes involved, and a continuous colour ramp would imply a precision
-  // the score does not have.
-  const tone = !confident
-    ? { bg: "rgba(10,10,16,0.05)", fg: UI.text3 }
-    : score >= 70
-      ? { bg: "rgba(0,200,83,0.12)", fg: "#1B7A48" }
-      : score >= 40
-        ? { bg: "rgba(255,193,7,0.16)", fg: "#8A6108" }
-        : { bg: "rgba(244,67,54,0.12)", fg: "#B3261E" };
+  const level = trustLevel(score);
+  const confident = level !== null;
+  const tone = level ? TONES[level] : UNSURE;
 
   const label = confident
     ? t("trust.score", { score })

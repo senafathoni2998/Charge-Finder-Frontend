@@ -71,7 +71,7 @@ let panel: any;
 vi.mock('../components/FiltersPanel', () => ({
     default: (props: any) => {
         panel = props;
-        return <div data-testid="filters-panel" />;
+        return <div data-testid="filters-panel">{props.notice}</div>;
     },
 }));
 
@@ -359,6 +359,43 @@ describe('map page: what the map shows', () => {
         });
     });
 
+    describe('a battery that is almost empty', () => {
+        it('has a window of its own, which looks again where the person is', async () => {
+            setup({ cars: [{ ...CAR, batteryPercent: 80 }] });
+            locate(JAKARTA);
+            await loaded();
+            geo.request.mockClear();
+
+            fireEvent.click(screen.getByRole('button', { name: /Battery almost empty\?/ }));
+            expect(await screen.findByRole('dialog', { name: 'Battery almost empty' })).toBeInTheDocument();
+            expect(geo.request).toHaveBeenCalledTimes(1);
+            expect(await screen.findByRole('region', { name: 'Closest' })).toHaveTextContent('Station a');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        });
+
+        it('says itself how old the stations are, without the message of the map on top', async () => {
+            vi.mocked(fetchStations).mockResolvedValue({
+                ok: true,
+                stations: [station('a', JAKARTA.lat, JAKARTA.lng)],
+                savedAt: Date.now() - 3 * 3_600_000,
+            } as any);
+            setup();
+            locate(JAKARTA);
+            expect(await screen.findByText(/latest stations.*3 hours ago/i)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: /Battery almost empty\?/ }));
+            expect(await screen.findByRole('alert')).toHaveTextContent('This was saved 3 hours ago');
+            expect(screen.queryByText(/latest stations/i)).not.toBeInTheDocument();
+        });
+
+        it('is mentioned with what is left when it is known', async () => {
+            setup({ cars: [{ ...CAR, batteryPercent: 12.4 }] });
+            await loaded();
+            expect(screen.getByRole('button', { name: /Battery at 12%/ })).toBeInTheDocument();
+        });
+    });
+
     describe('on a phone', () => {
         beforeEach(() => {
             vi.stubGlobal('matchMedia', (query: string) => ({
@@ -398,6 +435,28 @@ describe('map page: what the map shows', () => {
 
             fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
             await waitFor(() => expect(url()).not.toContain('status'));
+        });
+
+        const lowBatteryChip = () => screen.queryByRole('button', { name: /Battery at 12%, what can I reach/ });
+
+        it('brings up a battery that is almost empty above the map', async () => {
+            setup({ cars: [{ ...CAR, batteryPercent: 12 }] });
+            locate(JAKARTA);
+            await loaded();
+            fireEvent.click(lowBatteryChip()!);
+            expect(await screen.findByRole('dialog', { name: 'Battery almost empty' })).toBeInTheDocument();
+        });
+
+        it.each([
+            ['enough', { batteryPercent: 21 }],
+            ['not known', { batteryPercent: null }],
+            ['being charged', { batteryPercent: 12, chargingStatus: 'CHARGING' }],
+        ])('does not when it is %s, but the list still leads there', async (_, patch) => {
+            setup({ cars: [{ ...CAR, ...patch }] });
+            await loaded();
+            expect(lowBatteryChip()).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: /within 20 km/ }));
+            expect(await screen.findByRole('button', { name: /Battery almost empty\?/ })).toBeInTheDocument();
         });
 
         it('opens the filter sheet and says how many stations it leaves', async () => {

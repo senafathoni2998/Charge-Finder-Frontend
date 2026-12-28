@@ -2,7 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { stationPorts } from "../../../utils/distance";
-import type { StationWithDistance } from "../types";
+import type { Station } from "../types";
 import { stationPrice } from "../utils";
 import StatusDot from "./StatusDot";
 
@@ -11,7 +11,7 @@ import StatusDot from "./StatusDot";
 export default function StationFacts({
   station,
 }: {
-  station: StationWithDistance;
+  station: Station;
 }) {
   const { t } = useTranslation("mainPage");
   const { free, total } = stationPorts(station.connectors);

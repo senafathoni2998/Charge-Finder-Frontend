@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Accordion,
   AccordionDetails,
@@ -38,6 +38,8 @@ export interface FiltersPanelProps extends FilterControlsProps {
   selectedId: string | null;
   onFocusStation: (station: StationWithDistance) => void;
   stationsState?: StationsState;
+  /** Goes above the stations. */
+  notice?: ReactNode;
 }
 
 const ACCORDION_SX = {
@@ -66,6 +68,7 @@ export default function FiltersPanel({
   selectedId,
   onFocusStation,
   stationsState,
+  notice,
   ...filters
 }: FiltersPanelProps) {
   const { t } = useTranslation("mainPage");
@@ -135,6 +138,8 @@ export default function FiltersPanel({
             <FilterControls {...filters} />
           </AccordionDetails>
         </Accordion>
+
+        {notice}
 
         <StationsList
           stations={stations}

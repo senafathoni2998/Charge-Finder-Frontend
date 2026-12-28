@@ -1,4 +1,5 @@
 import { Badge, Box, Chip, IconButton, Stack } from "@mui/material";
+import BatteryAlertIcon from "@mui/icons-material/BatteryAlert";
 import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
 import TuneIcon from "@mui/icons-material/Tune";
 import type { ReactElement } from "react";
@@ -17,7 +18,7 @@ const FLOATING_SX = {
   boxShadow: "0 6px 18px rgba(10,10,16,0.10)",
 };
 
-// A filter that is either on or off.
+// A filter that is either on or off, or without `active` something else to do.
 function QuickFilter({
   label,
   icon,
@@ -26,7 +27,7 @@ function QuickFilter({
 }: {
   label: string;
   icon?: ReactElement;
-  active: boolean;
+  active?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -60,6 +61,9 @@ type PhoneSearchBarProps = Pick<
   "filterValues" | "filterActions" | "carState"
 > & {
   onOpenFilters: () => void;
+  /** What is left in the battery, when that is little. */
+  batteryPercent?: number | null;
+  onLowBattery?: () => void;
 };
 
 /**
@@ -71,6 +75,8 @@ export default function PhoneSearchBar({
   filterActions,
   carState,
   onOpenFilters,
+  batteryPercent = null,
+  onLowBattery,
 }: PhoneSearchBarProps) {
   const { t } = useTranslation("mainPage");
   const { query, status, connectorSet, useCarFilter } = filterValues;
@@ -134,6 +140,13 @@ export default function PhoneSearchBar({
           "&::-webkit-scrollbar": { display: "none" },
         }}
       >
+        {batteryPercent !== null && onLowBattery ? (
+          <QuickFilter
+            label={t("lowBattery.chip", { percent: batteryPercent })}
+            icon={<BatteryAlertIcon fontSize="small" />}
+            onClick={onLowBattery}
+          />
+        ) : null}
         {STATUS_OPTIONS.map(({ value, labelKey }) => (
           <QuickFilter
             key={value}

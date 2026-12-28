@@ -112,6 +112,17 @@ describe('FiltersPanel', () => {
         expect(onQueryChange).toHaveBeenCalledWith('test query');
     });
 
+    it('has room for a notice right above the stations', () => {
+        render(<FiltersPanel {...defaultProps} notice={<p>Read this first</p>} />);
+        const notice = screen.getByText('Read this first');
+        expect(notice.compareDocumentPosition(screen.getByTestId('stations-list-mock'))).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(notice.compareDocumentPosition(screen.getByText('Filters'))).toBe(
+            Node.DOCUMENT_POSITION_PRECEDING,
+        );
+    });
+
     it('should render Filters accordion', () => {
         render(<FiltersPanel {...defaultProps} />);
         expect(screen.getByText('Filters')).toBeInTheDocument();

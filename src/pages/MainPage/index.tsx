@@ -28,11 +28,14 @@ import type {
   StationWithDistance,
 } from "./types";
 import { hasSeenDemoHint, markDemoHintSeen } from "./mainPageStorage";
+import { lowBatteryPercent } from "./reach";
 import { buildMapsUrl, isDemoStation, pointsToFrame } from "./utils";
 import { DRAWER_WIDTH, MAX_RADIUS_KM } from "./constants";
 import { useMainPageSearchState } from "./useSearchState";
 import FilterControls from "./components/FilterControls";
 import FiltersPanel from "./components/FiltersPanel";
+import LowBatteryDialog from "./components/LowBatteryDialog";
+import LowBatteryEntry from "./components/LowBatteryEntry";
 import MapPanel from "./components/MapPanel";
 import NearbySummary from "./components/NearbySummary";
 import PhoneSearchBar from "./components/PhoneSearchBar";
@@ -88,6 +91,7 @@ export default function MainPage() {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const { cars, activeCar, setActive } = useCars();
   const [carError, setCarError] = useState<string | null>(null);
+  const [lowBatteryOpen, setLowBatteryOpen] = useState(false);
 
   // SSR-safe: prevents MUI from touching matchMedia during non-browser rendering.
   const isMdUp = useMediaQuery("(min-width:900px)", {
@@ -335,6 +339,16 @@ export default function MainPage() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const batteryPercent = lowBatteryPercent(activeCar);
+  const handleLowBattery = () => {
+    setLowBatteryOpen(true);
+    // They may have driven on since the page opened.
+    void locate();
+  };
+  const lowBatteryEntry = (
+    <LowBatteryEntry percent={batteryPercent} onOpen={handleLowBattery} />
+  );
+
   const filters: FilterControlsProps = {
     filterValues: {
       query: q,
@@ -395,6 +409,7 @@ export default function MainPage() {
             stationsState={stationsState}
             selectedId={selectedId}
             onFocusStation={(station) => handleSelectStation(station.id)}
+            notice={lowBatteryEntry}
           />
         </Box>
       ) : null}
@@ -429,6 +444,8 @@ export default function MainPage() {
             <PhoneSearchBar
               {...filters}
               onOpenFilters={() => setOpenSheet("filters")}
+              batteryPercent={batteryPercent}
+              onLowBattery={handleLowBattery}
             />
           )
         }
@@ -493,22 +510,36 @@ export default function MainPage() {
             })}
             onClose={() => setOpenSheet(null)}
           >
-            <StationsList
-              {...stationsState}
-              hideHeading
-              stations={filtered}
-              selectedId={selectedId}
-              onFocusStation={(station) => handleSelectStation(station.id)}
-            />
+            <Stack spacing={1.5}>
+              {lowBatteryEntry}
+              <StationsList
+                {...stationsState}
+                hideHeading
+                stations={filtered}
+                selectedId={selectedId}
+                onFocusStation={(station) => handleSelectStation(station.id)}
+              />
+            </Stack>
           </PhoneSheet>
         </>
       )}
 
-      <OfflineBanner
-        isOnline={isOnline}
-        usingCachedData={usingCachedData}
-        savedAt={cachedSavedAt}
+      <LowBatteryDialog
+        open={lowBatteryOpen}
+        onClose={() => setLowBatteryOpen(false)}
+        car={activeCar}
+        location={geo}
+        onLocate={locate}
       />
+
+      {/* That window says so itself, and this would lie on top of it. */}
+      {lowBatteryOpen ? null : (
+        <OfflineBanner
+          isOnline={isOnline}
+          usingCachedData={usingCachedData}
+          savedAt={cachedSavedAt}
+        />
+      )}
 
       <Snackbar
         open={showDemoHint}

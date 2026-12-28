@@ -19,6 +19,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 - Viewport-driven station fetching — panning the map emits a debounced (400 ms) `onViewportChange(lat, lng, radiusKm)` that refetches nearby stations, with pan-distance thresholding to prevent refetch loops.
 - Station status color coding on markers and chips: available (cyan), busy (amber), offline (red), charging-here (green).
 - Auto-fit-to-bounds, focus-on-selected-station, and a legend.
+- "Battery almost empty": from how far the car still gets, the closest station with a free port and the closest that drivers report as working, by road (estimated). Works on the last saved stations without a connection.
 - MapTiler raster tiles (`streets-v2`, 512 px, zoom offset −1) when `VITE_MAPTILER_KEY` is set, with public OpenStreetMap tiles as a dev fallback; attribution always rendered.
 
 **Charging**

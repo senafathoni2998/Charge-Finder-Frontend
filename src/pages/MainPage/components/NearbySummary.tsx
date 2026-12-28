@@ -10,8 +10,9 @@ import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
-import { formatDistance, stationPorts } from "../../../utils/distance";
+import { formatDistance } from "../../../utils/distance";
 import { MAX_RADIUS_KM } from "../constants";
+import { isFree } from "../reach";
 import type { StationsState, StationWithDistance } from "../types";
 
 const PANEL_SX = {
@@ -24,16 +25,6 @@ const PANEL_SX = {
   backgroundColor: UI.surface,
   boxShadow: UI.shadow,
   color: UI.text,
-};
-
-// The station somebody is charging at is no answer to where they can go next.
-const isFree = (station: StationWithDistance) => {
-  const { free, total } = stationPorts(station.connectors);
-  return (
-    station.status === "AVAILABLE" &&
-    !station.isChargingHere &&
-    (total === 0 || free > 0)
-  );
 };
 
 // A message with at most one way forward.

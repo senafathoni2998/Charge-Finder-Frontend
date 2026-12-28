@@ -76,5 +76,32 @@
     "offlineCached": "Anda sedang offline — menampilkan stasiun yang disimpan {{time}}.",
     "cached": "Stasiun terbaru belum bisa dimuat. Ini yang disimpan {{time}}."
   },
-  "demoHint": "Belum ada stasiun asli di sekitar Anda, jadi kami tampilkan beberapa stasiun contoh untuk dicoba."
+  "demoHint": "Belum ada stasiun asli di sekitar Anda, jadi kami tampilkan beberapa stasiun contoh untuk dicoba.",
+  "lowBattery": {
+    "entry": "Baterai hampir habis?",
+    "entryLow": "Baterai {{percent}}%",
+    "entryHint": "Lihat stasiun yang masih terjangkau",
+    "chip": "Baterai {{percent}}%, cari yang terjangkau",
+    "title": "Baterai hampir habis",
+    "range": "Sisa jarak",
+    "rangeEstimated": "Perkiraan dari baterai {{car}}, {{percent}}%. Kalau layar mobil menampilkan angka lain, pakai angka itu.",
+    "rangeUnknown": "Isi angka yang tampil di layar mobil, supaya yang terlalu jauh tidak ikut tampil.",
+    "rangeInvalid": "Isi angka dalam km, misalnya 40.",
+    "locating": "Mencari lokasi Anda…",
+    "needsLocation": "Untuk ini aplikasi perlu tahu lokasi Anda.",
+    "oldLocation": "Lokasi Anda belum bisa dibaca lagi, jadi ini dihitung dari lokasi sebelumnya.",
+    "saved": "Data terbaru belum bisa dimuat. Ini yang disimpan {{time}}, jadi port kosongnya mungkin sudah berubah.",
+    "count_other": "{{count}} stasiun masih terjangkau",
+    "nearest": "Paling dekat",
+    "proven": "Paling dekat yang dilaporkan berfungsi",
+    "nearestProven": "Paling dekat, dan dilaporkan berfungsi",
+    "closest": "Yang paling dekat",
+    "others": "Terjangkau juga",
+    "road": "Kira-kira {{distance}} lewat jalan",
+    "roadLeft": "Kira-kira {{distance}} lewat jalan, sisa {{left}} saat sampai",
+    "roadShort": "Kira-kira {{distance}} lewat jalan, {{short}} lebih jauh dari sisa jarak Anda",
+    "noReports": "Belum ada laporan apakah stasiun ini berfungsi.",
+    "noneUsable": "Yang terjangkau sedang penuh, atau sering dilaporkan rusak.",
+    "none": "Tidak ada stasiun yang cocok dalam {{distance}}."
+  }
 }
