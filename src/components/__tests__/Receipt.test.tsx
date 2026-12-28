@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { SessionReceipt } from '../../utils/receipt';
 import Receipt from '../Receipt';
 
 const receipt = {
@@ -11,7 +12,7 @@ const receipt = {
 };
 
 /** The rows as they are read: "Total IDR 85,000". */
-const rows = (over: Partial<typeof receipt> = {}) => {
+const rows = (over: Partial<SessionReceipt> = {}) => {
     const { container } = render(<Receipt receipt={{ ...receipt, ...over }} />);
     return [...container.querySelectorAll('dl > div')].map((row) =>
         [...row.children].map((cell) => cell.textContent?.replace(/\s/g, ' ')).join(': ')
@@ -39,5 +40,17 @@ describe('Receipt', () => {
     it('says that nobody was charged', () => {
         rows();
         expect(screen.getByText(/No payment is taken/)).toBeInTheDocument();
+    });
+
+    it.each([
+        ['qris', 'Paid with QRIS'],
+        ['credit_card', 'Paid with a card'],
+        ['something_new', 'Paid'],
+    ])('says how it was paid, and that it was a test: %s', (paymentMethod, text) => {
+        rows({ paymentMethod });
+        expect(
+            screen.getByText(`${text} through Midtrans, in test mode. No real money was taken.`)
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/No payment is taken/)).not.toBeInTheDocument();
     });
 });

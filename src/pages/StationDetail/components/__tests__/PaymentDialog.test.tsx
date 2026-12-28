@@ -100,6 +100,25 @@ describe('PaymentDialog', () => {
         await act(async () => {});
     });
 
+    it('says that somebody is really going to pay, and where', async () => {
+        const quote = { amountIdr: 97_200, pricePerKwhIdr: 2700, serviceFeeIdr: 0, payable: true };
+        fetchTicketQuote.mockResolvedValue({ ok: true, quote });
+        const { onBuy } = setup();
+        const pay = await screen.findByRole('button', { name: 'Pay' });
+        expect(screen.getByText(/taken to a page of Midtrans/)).toBeInTheDocument();
+        expect(screen.queryByText(/No payment is taken/)).not.toBeInTheDocument();
+        fireEvent.click(pay);
+        expect(onBuy).toHaveBeenCalledTimes(1);
+        await act(async () => {});
+    });
+
+    it('says that nobody pays when that is so', async () => {
+        setup();
+        expect(await screen.findByRole('button', { name: 'Buy ticket' })).toBeInTheDocument();
+        expect(screen.getByText(/No payment is taken/)).toBeInTheDocument();
+        await act(async () => {});
+    });
+
     // What does not fit is paid for, and lost.
     it('says so when it is more than the battery has room for', async () => {
         setup();

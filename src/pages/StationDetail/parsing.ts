@@ -1,4 +1,4 @@
-import type { ChargingStatus, Ticket } from "./types";
+import type { ChargingStatus, Ticket, TicketPayment } from "./types";
 import type { ChargingSpeed, ConnectorType } from "../../models/model";
 
 // Pure parsing/normalization helpers for the station-detail charging flow.
@@ -82,6 +82,16 @@ const toPositiveNumber = (value: unknown): number | null =>
 const toConnectorType = (value: unknown): ConnectorType | null =>
   value === "CCS2" || value === "Type2" || value === "CHAdeMO" ? value : null;
 
+const toPayment = (value: unknown): TicketPayment | null => {
+  if (!value || typeof value !== "object") return null;
+  const { status, url, expiresAt } = value as Record<string, unknown>;
+  return {
+    isPaid: status === "PAID",
+    url: toCleanString(url) || null,
+    expiresAt: toCleanString(expiresAt) || null,
+  };
+};
+
 export const buildTicketFromServer = (
   payload: Record<string, unknown>
 ): Ticket => ({
@@ -92,4 +102,5 @@ export const buildTicketFromServer = (
   speed: toChargingSpeed(payload.chargingSpeed),
   amountIdr: toPositiveNumber(payload.amountIdr),
   connectorType: toConnectorType(payload.connectorType),
+  payment: toPayment(payload.payment),
 });

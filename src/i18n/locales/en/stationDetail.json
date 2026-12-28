@@ -21,6 +21,7 @@
       "addCar": "Add your car",
       "noFit": "Find another station",
       "buy": "Buy ticket",
+      "pay": "Pay now",
       "chargingElsewhere": "Start charging",
       "wait": "Start charging",
       "start": "Start charging"
@@ -31,12 +32,16 @@
       "addCar": "Tell us which car you drive, so we only offer what it can use.",
       "noFit": "None of the connectors here fit your car.",
       "buyFull": "Every port is in use. You can buy a ticket now and start once one is free.",
+      "pay": "Pay before {{time}}, or the ticket is cancelled.",
       "chargingElsewhere": "Your car is still charging at another station. End that session first.",
       "wait": "Every port is in use. This button turns on as soon as one is free."
     },
     "ticket": "{{kwh}} ticket",
     "ticketOnly": "Charging ticket",
-    "anotherTicket": "Another ticket"
+    "anotherTicket": "Another ticket",
+    "cancelTicket": "Cancel ticket",
+    "paid": "paid",
+    "unpaid": "not paid yet"
   },
   "speeds": {
     "NORMAL": "Normal",
@@ -129,8 +134,21 @@
     "retry": "Try again",
     "buy": "Buy ticket",
     "buying": "Processing…",
+    "pay": "Pay",
+    "toPayment": "Opening the payment page…",
     "replacesCurrent": "This replaces your current ticket, which hasn't been used.",
     "priceFailed": "We couldn't get the price."
+  },
+  "cancelTicket": {
+    "title": "Cancel this ticket?",
+    "paid": "{{amount}} goes back to where you paid it from.",
+    "unpaid": "This ticket is not paid yet. If it turns out that it was, the money goes back.",
+    "keep": "Keep the ticket",
+    "done": {
+      "DONE": "Your ticket is cancelled, and the money has gone back.",
+      "PENDING": "Your ticket is cancelled. The money goes back within a few minutes.",
+      "NONE": "Your ticket is cancelled."
+    }
   },
   "startDialog": {
     "title": "Start charging",
@@ -202,6 +220,7 @@
   "page": {
     "ticketReady": "Your ticket is ready. Plug in, then start charging.",
     "couldNotBuy": "We couldn't buy the ticket. Try again.",
+    "couldNotCancelTicket": "We couldn't cancel the ticket. Try again.",
     "couldNotStart": "We couldn't start charging. Try again.",
     "couldNotStop": "We couldn't stop charging. Try again.",
     "notFoundTitle": "Station not found",
@@ -214,8 +233,8 @@
   },
   "constants": {
     "payment": {
-      "simulatedLabel": "Simulated payment",
-      "simulatedHelper": "No payment is taken — this session is a demonstration."
+      "simulatedHelper": "No payment is taken — this session is a demonstration.",
+      "midtransHelper": "You are taken to a page of Midtrans to pay. This is its test mode, so no real money is taken."
     }
   },
   "reserveDialog": {

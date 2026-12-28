@@ -106,6 +106,21 @@ describe('buildTicketFromServer', () => {
             speed: 'FAST',
             amountIdr: 37500,
             connectorType: 'CCS2',
+            payment: null,
+        });
+    });
+
+    it('knows where a ticket has to be paid, and until when', () => {
+        const payment = { status: 'PENDING', url: 'https://pay.test/1', expiresAt: '2026-12-29T07:35:00Z' };
+        expect(buildTicketFromServer({ id: 'T1', payment }).payment).toEqual({
+            isPaid: false,
+            url: 'https://pay.test/1',
+            expiresAt: '2026-12-29T07:35:00Z',
+        });
+        expect(buildTicketFromServer({ id: 'T1', payment: { status: 'PAID' } }).payment).toEqual({
+            isPaid: true,
+            url: null,
+            expiresAt: null,
         });
     });
 

@@ -14,10 +14,12 @@ import { useTranslation } from "react-i18next";
 
 import { createReservation } from "../../api/reservations";
 import { useAppSelector } from "../../app/hooks";
-import { NoticeBar, SEO } from "../../components";
+import { ConfirmDialog, NoticeBar, SEO } from "../../components";
 import { useDetour } from "../../hooks/useDetour";
 import { useElementHeight } from "../../hooks/useElementHeight";
 import { UI } from "../../theme/theme";
+import { formatCurrency } from "../../utils/distance";
+import { goTo } from "../../utils/goTo";
 import {
   requestNotificationPermission,
   showBrowserNotification,
@@ -48,6 +50,7 @@ import { shareStation } from "./utils";
 
 type DialogName =
   | "ticket"
+  | "cancelTicket"
   | "start"
   | "charging"
   | "reserve"
@@ -202,6 +205,7 @@ function SampleStation({
     },
   });
   const isChargingHere = session.session.status === "charging";
+  const { ticket } = session.session;
 
   const step = nextStep({
     station,
@@ -209,7 +213,8 @@ function SampleStation({
     checking: session.checking || carsLoading,
     charging: isChargingHere,
     cars,
-    hasTicket: Boolean(session.session.ticket),
+    hasTicket: Boolean(ticket),
+    unpaid: ticket?.payment?.isPaid === false,
   });
 
   // Leaves another dialog alone: starting to charge replaces the start dialog by the
@@ -232,6 +237,9 @@ function SampleStation({
       case "buy":
         openDialog("ticket");
         break;
+      case "pay":
+        if (ticket?.payment?.url) goTo(ticket.payment.url);
+        break;
       case "start":
         openDialog("start");
         break;
@@ -252,6 +260,7 @@ function SampleStation({
       session={session.session}
       onAction={handleAction}
       onAnotherTicket={() => openDialog("ticket")}
+      onCancelTicket={() => openDialog("cancelTicket")}
     />
   );
 
@@ -340,15 +349,38 @@ function SampleStation({
         cars={cars}
         carId={carId}
         onCarChange={setChosenCarId}
-        ticket={session.session.ticket}
+        ticket={ticket}
         onClose={() => close("ticket")}
         onBuy={async (order) => {
           const result = await session.buy(order);
           if (result.ok) {
-            show({ severity: "success", text: t("page.ticketReady") });
+            if (result.payAt) goTo(result.payAt);
+            else show({ severity: "success", text: t("page.ticketReady") });
           }
           return result;
         }}
+      />
+      <ConfirmDialog
+        open={dialog === "cancelTicket"}
+        title={t("cancelTicket.title")}
+        message={
+          ticket?.payment?.isPaid
+            ? t("cancelTicket.paid", {
+                amount: formatCurrency("IDR", ticket.amountIdr ?? 0),
+              })
+            : t("cancelTicket.unpaid")
+        }
+        cancelLabel={t("cancelTicket.keep")}
+        confirmLabel={t("chargePanel.cancelTicket")}
+        onConfirm={async () => {
+          const result = await session.cancelTicket();
+          if (!result.ok) return result.error ?? t("page.couldNotCancelTicket");
+          show({
+            severity: "success",
+            text: t(`cancelTicket.done.${result.refund ?? "NONE"}`),
+          });
+        }}
+        onClose={() => close("cancelTicket")}
       />
       <StartChargingDialog
         open={dialog === "start"}
@@ -356,7 +388,7 @@ function SampleStation({
         carId={carId}
         onCarChange={setChosenCarId}
         connectors={station.connectors}
-        ticket={session.session.ticket}
+        ticket={ticket}
         onClose={() => close("start")}
         onStart={async (choice) => {
           // From this tap, so that the browser allows asking. Also without a

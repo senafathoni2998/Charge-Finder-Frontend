@@ -41,6 +41,14 @@ describe('nextStep', () => {
         expect(step({ hasTicket: true, charging: true })).toBe('viewCharging');
     });
 
+    it('asks for the payment before anything else about a ticket', () => {
+        expect(step({ hasTicket: true, unpaid: true })).toBe('pay');
+        expect(step({ hasTicket: true, unpaid: true, station: full })).toBe('pay');
+        const elsewhere = [car({ chargingStatus: 'CHARGING' })];
+        expect(step({ hasTicket: true, unpaid: true, cars: elsewhere })).toBe('pay');
+        expect(step({ hasTicket: true, unpaid: true, station: station({ status: 'OFFLINE' }) })).toBe('offline');
+    });
+
     // An admin took the station offline mid-session and the driver could neither open
     // nor stop it.
     it('keeps a running session reachable whatever the station says', () => {

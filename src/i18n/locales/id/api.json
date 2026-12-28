@@ -52,7 +52,8 @@
   "tickets": {
     "requestFailed": "Tidak dapat meminta tiket.",
     "loadActiveFailed": "Tidak dapat memuat tiket aktif.",
-    "quoteFailed": "Gagal mendapatkan harga untuk tiket ini."
+    "quoteFailed": "Gagal mendapatkan harga untuk tiket ini.",
+    "cancelFailed": "Tiket gagal dibatalkan."
   },
   "users": {
     "loadFailed": "Tidak dapat memuat pengguna.",

@@ -76,6 +76,10 @@
 
   "Active charging session not found.": "Tidak ada pengisian daya yang sedang berjalan.",
   "Active ticket not found.": "Anda belum punya tiket di stasiun ini.",
+  "Cancelling the ticket failed, please try again.": "Tiket gagal dibatalkan. Coba lagi.",
+  "This ticket has not been paid for yet.": "Tiket ini belum dibayar.",
+  "The payment could not be checked, please try again.": "Pembayarannya belum bisa diperiksa. Coba lagi.",
+  "The payment could not be started, please try again.": "Halaman pembayaran gagal dibuka. Coba lagi.",
   "Charging is not finished yet.": "Pengisian daya belum selesai.",
   "Cancelling charging failed, please try again.": "Pengisian daya gagal dihentikan. Coba lagi.",
   "Completing charging failed, please try again.": "Pengisian daya gagal diselesaikan. Coba lagi.",

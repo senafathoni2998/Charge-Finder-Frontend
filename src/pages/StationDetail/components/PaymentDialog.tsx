@@ -23,7 +23,6 @@ import { formatCurrency } from "../../../utils/distance";
 import { formatAmount, formatKwh, parseAmount } from "../../../utils/energy";
 import { kwhToFull, pickConnector, speedsFor } from "../chargingOptions";
 import {
-  getPaymentMethods,
   MAX_TICKET_KWH,
   MIN_TICKET_KWH,
   TICKET_KWH,
@@ -90,7 +89,6 @@ function PaymentDialogBody({
   onBusy,
 }: PaymentDialogProps & BusyProps) {
   const { t } = useTranslation("stationDetail");
-  const [payment] = getPaymentMethods(t);
 
   const fittingCars = cars.filter((car) => carFits(car, station.connectors));
   const car =
@@ -342,7 +340,7 @@ function PaymentDialogBody({
 
         <Typography variant="caption" sx={{ color: UI.text2 }}>
           {ticket ? `${t("ticketDialog.replacesCurrent")} ` : null}
-          {payment.helper}
+          {t(`constants.payment.${price?.payable ? "midtrans" : "simulated"}Helper`)}
         </Typography>
       </Stack>
 
@@ -355,9 +353,15 @@ function PaymentDialogBody({
           onClick={() => void handleBuy()}
           disabled={!price || busy}
         >
-          {busy
-            ? t("ticketDialog.buying")
-            : t("ticketDialog.buy")}
+          {t(
+            price?.payable
+              ? busy
+                ? "ticketDialog.toPayment"
+                : "ticketDialog.pay"
+              : busy
+                ? "ticketDialog.buying"
+                : "ticketDialog.buy",
+          )}
         </Button>
       </DialogActions>
     </>

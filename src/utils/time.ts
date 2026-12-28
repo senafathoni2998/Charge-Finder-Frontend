@@ -59,6 +59,13 @@ export const formatDrive = (minutes: number): string => {
     .join(" ");
 };
 
+/** The time on a clock, today: "14.35". "" when there is none. */
+export const formatClock = (value: string | null | undefined): string =>
+  toDate(value)?.toLocaleTimeString(i18n.language || "id", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }) ?? "";
+
 const toDate = (value: string | null | undefined): Date | null => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? date : null;

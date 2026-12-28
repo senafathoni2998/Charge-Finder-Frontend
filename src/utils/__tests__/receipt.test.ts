@@ -24,6 +24,11 @@ describe('receiptOf', () => {
         expect(receiptOf({ ...session, [field]: null })).toBeNull();
     });
 
+    it('knows how it was paid, if it was', () => {
+        expect(receiptOf({ ...session, paymentMethod: 'qris' })).toEqual({ ...receipt, paymentMethod: 'qris' });
+        expect(receiptOf({ ...session, paymentMethod: 5 })).toEqual(receipt);
+    });
+
     // Bought before there were service fees, and used after that.
     it('has no fee when the ticket does not mention one', () => {
         expect(receiptOf({ ...session, serviceFeeIdr: undefined })).toEqual({ ...receipt, serviceFeeIdr: 0 });

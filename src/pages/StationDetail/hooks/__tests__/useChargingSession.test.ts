@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
     fetchActiveTicketForStation: vi.fn(),
     requestChargingTicket: vi.fn(),
+    cancelTicketRequest: vi.fn(),
     startChargingSession: vi.fn(),
     cancelChargingSession: vi.fn(),
     completeChargingSession: vi.fn(),
@@ -12,6 +13,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../../../api/tickets', () => ({
     fetchActiveTicketForStation: api.fetchActiveTicketForStation,
     requestChargingTicket: api.requestChargingTicket,
+    cancelTicketRequest: api.cancelTicketRequest,
 }));
 vi.mock('../../../../api/charging', () => ({
     startChargingSession: api.startChargingSession,
@@ -78,6 +80,72 @@ describe('useChargingSession', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         vi.useRealTimers();
+    });
+
+    describe('a ticket that has to be paid', () => {
+        const unpaid = ticket({
+            chargingStatus: 'NOT_STARTED',
+            payment: { status: 'PENDING', url: 'https://pay.test/1', expiresAt: null },
+        });
+        const isPaid = ticket({ chargingStatus: 'NOT_STARTED', payment: { status: 'PAID' } });
+
+        it('says where to pay it', async () => {
+            const { result } = await setup();
+            api.requestChargingTicket.mockResolvedValue({ ok: true, ticket: unpaid });
+            const order = { chargingSpeed: 'NORMAL', ticketKwh: 20, expectedAmountIdr: 1 } as const;
+            let answer;
+            await act(async () => {
+                answer = await result.current.buy(order);
+            });
+            expect(answer).toEqual({ ok: true, payAt: 'https://pay.test/1' });
+        });
+
+        // It can be paid on a phone, with this page still open on a computer.
+        it('looks every few seconds whether that has happened', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            const { result } = await setup();
+            expect(result.current.session.ticket?.payment?.isPaid).toBe(false);
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: isPaid });
+            await act(() => vi.advanceTimersByTimeAsync(5000));
+            expect(result.current.session.ticket?.payment?.isPaid).toBe(true);
+
+            const asked = api.fetchActiveTicketForStation.mock.calls.length;
+            await act(() => vi.advanceTimersByTimeAsync(30_000));
+            expect(api.fetchActiveTicketForStation).toHaveBeenCalledTimes(asked);
+        });
+
+        it('does not look while nobody is looking', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await setup();
+            const asked = api.fetchActiveTicketForStation.mock.calls.length;
+            const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+            await act(() => vi.advanceTimersByTimeAsync(30_000));
+            expect(api.fetchActiveTicketForStation).toHaveBeenCalledTimes(asked);
+            hidden.mockRestore();
+        });
+
+        it('is gone once it is cancelled', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: isPaid });
+            const { result } = await setup();
+            api.cancelTicketRequest.mockResolvedValue({ ok: true, refund: 'DONE' });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+            let answer;
+            await act(async () => {
+                answer = await result.current.cancelTicket();
+            });
+            expect(answer).toEqual({ ok: true, refund: 'DONE' });
+            expect(result.current.session.ticket).toBeNull();
+        });
+
+        it('stays when cancelling did not work', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: isPaid });
+            const { result } = await setup();
+            api.cancelTicketRequest.mockResolvedValue({ ok: false, error: 'No connection.' });
+            await act(async () => {
+                expect(await result.current.cancelTicket()).toEqual({ ok: false, error: 'No connection.' });
+            });
+            expect(result.current.session.ticket).not.toBeNull();
+        });
     });
 
     // Every visitor's browser kept knocking on a door that needs signing in.

@@ -21,6 +21,7 @@
       "addCar": "Tambah mobil Anda",
       "noFit": "Cari stasiun lain",
       "buy": "Beli tiket",
+      "pay": "Bayar sekarang",
       "chargingElsewhere": "Mulai mengisi daya",
       "wait": "Mulai mengisi daya",
       "start": "Mulai mengisi daya"
@@ -31,12 +32,16 @@
       "addCar": "Beri tahu kami mobil Anda, supaya yang ditawarkan pasti bisa dipakai.",
       "noFit": "Tidak ada konektor di sini yang cocok untuk mobil Anda.",
       "buyFull": "Semua port sedang terpakai. Tiket bisa dibeli sekarang dan dipakai begitu ada yang kosong.",
+      "pay": "Bayar sebelum {{time}}, atau tiketnya batal.",
       "chargingElsewhere": "Mobil Anda masih mengisi daya di stasiun lain. Akhiri sesi itu dulu.",
       "wait": "Semua port sedang terpakai. Tombol ini aktif begitu ada yang kosong."
     },
     "ticket": "Tiket {{kwh}}",
     "ticketOnly": "Tiket pengisian daya",
-    "anotherTicket": "Tiket lain"
+    "anotherTicket": "Tiket lain",
+    "cancelTicket": "Batalkan tiket",
+    "paid": "sudah dibayar",
+    "unpaid": "belum dibayar"
   },
   "speeds": {
     "NORMAL": "Normal",
@@ -127,8 +132,21 @@
     "retry": "Coba lagi",
     "buy": "Beli tiket",
     "buying": "Memproses…",
+    "pay": "Bayar",
+    "toPayment": "Membuka halaman pembayaran…",
     "replacesCurrent": "Tiket ini menggantikan tiket Anda yang belum dipakai.",
     "priceFailed": "Harga gagal diambil."
+  },
+  "cancelTicket": {
+    "title": "Batalkan tiket ini?",
+    "paid": "{{amount}} kembali ke cara bayar yang tadi Anda pakai.",
+    "unpaid": "Tiket ini belum dibayar. Kalau ternyata sudah, uangnya dikembalikan.",
+    "keep": "Simpan tiketnya",
+    "done": {
+      "DONE": "Tiket dibatalkan, dan uangnya sudah dikembalikan.",
+      "PENDING": "Tiket dibatalkan. Uangnya kembali dalam beberapa menit.",
+      "NONE": "Tiket dibatalkan."
+    }
   },
   "startDialog": {
     "title": "Mulai mengisi daya",
@@ -199,6 +217,7 @@
   "page": {
     "ticketReady": "Tiket Anda siap. Colokkan konektor, lalu mulai mengisi daya.",
     "couldNotBuy": "Tiket gagal dibeli. Coba lagi.",
+    "couldNotCancelTicket": "Tiket gagal dibatalkan. Coba lagi.",
     "couldNotStart": "Pengisian daya gagal dimulai. Coba lagi.",
     "couldNotStop": "Pengisian daya gagal dihentikan. Coba lagi.",
     "notFoundTitle": "Stasiun tidak ditemukan",
@@ -211,8 +230,8 @@
   },
   "constants": {
     "payment": {
-      "simulatedLabel": "Pembayaran simulasi",
-      "simulatedHelper": "Tidak ada uang yang ditarik, sesi ini hanya demonstrasi."
+      "simulatedHelper": "Tidak ada uang yang ditarik, sesi ini hanya demonstrasi.",
+      "midtransHelper": "Anda dibawa ke halaman Midtrans untuk membayar. Ini mode uji, jadi tidak ada uang sungguhan yang ditarik."
     }
   },
   "reserveDialog": {
