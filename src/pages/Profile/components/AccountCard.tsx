@@ -6,6 +6,7 @@ import {
   ListItemIcon,
   ListItemText,
 } from "@mui/material";
+import AlternateEmailIcon from "@mui/icons-material/AlternateEmail";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import LanguageIcon from "@mui/icons-material/Language";
 import LockIcon from "@mui/icons-material/Lock";
@@ -18,6 +19,7 @@ import { UI } from "../../../theme/theme";
 
 type AccountCardProps = {
   onEditProfile: () => void;
+  onChangeEmail: () => void;
   onChangePassword: () => void;
 };
 
@@ -30,6 +32,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
 /** Settings of the account itself, which are needed far less often than the cars. */
 export default function AccountCard({
   onEditProfile,
+  onChangeEmail,
   onChangePassword,
 }: AccountCardProps) {
   const { t } = useTranslation("profile");
@@ -44,6 +47,15 @@ export default function AccountCard({
               <PersonIcon />
             </Icon>
             <ListItemText primary={t("account.edit")} />
+            <ChevronRightIcon sx={{ color: UI.text3 }} />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton onClick={onChangeEmail} sx={ROW}>
+            <Icon>
+              <AlternateEmailIcon />
+            </Icon>
+            <ListItemText primary={t("account.email")} />
             <ChevronRightIcon sx={{ color: UI.text3 }} />
           </ListItemButton>
         </ListItem>

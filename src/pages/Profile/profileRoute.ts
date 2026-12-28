@@ -1,12 +1,17 @@
 import { redirect } from "react-router";
 import { apiRequest } from "../../api/client";
 import store from "../../app/store";
-import { logout, updateProfile } from "../../features/auth/authSlice";
+import {
+  emailChanged,
+  logout,
+  updateProfile,
+} from "../../features/auth/authSlice";
 import { turnOffPush } from "../../utils/push";
 import { checkSession } from "../../utils/session";
 import type { ProfileLoaderData } from "./types";
 import {
   clearAuthStorage,
+  persistEmailToStorage,
   persistProfileToStorage,
   readStoredAuthToken,
 } from "./profileStorage";
@@ -37,6 +42,11 @@ export async function profileLoader({
     const role = text(user.role);
     store.dispatch(updateProfile({ name, region, role }));
     persistProfileToStorage(name, region, role);
+    const email = text(user.email);
+    if (email) {
+      store.dispatch(emailChanged(email));
+      persistEmailToStorage(email);
+    }
   }
   return { user };
 }

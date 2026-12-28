@@ -72,6 +72,7 @@
   },
   "profile": {
     "updateFailed": "Could not update profile.",
+    "emailUpdateFailed": "Could not update the email.",
     "passwordUpdateFailed": "Failed to update password."
   },
   "cars": {

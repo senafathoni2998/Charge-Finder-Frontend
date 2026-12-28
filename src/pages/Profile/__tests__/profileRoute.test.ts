@@ -47,6 +47,17 @@ describe('profileRoute', () => {
             expect(window.localStorage.getItem('cf_profile_name')).toBe('Sari');
         });
 
+        // It was changed on another device.
+        it('takes over another address, and keeps it when the server says none', async () => {
+            reply(200, { user: { name: 'Sari', email: 'new@b.test' } });
+            await load();
+            expect(store.getState().auth.email).toBe('new@b.test');
+            expect(window.localStorage.getItem('cf_auth_email')).toBe('new@b.test');
+            reply(200, { user: { name: 'Sari' } });
+            await load();
+            expect(store.getState().auth.email).toBe('new@b.test');
+        });
+
         it('asks nothing without a session', async () => {
             window.localStorage.clear();
             expect(await load()).toEqual({ user: null });

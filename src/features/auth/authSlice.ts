@@ -259,6 +259,9 @@ const authSlice = createSlice({
         state.role = normalizeRole(action.payload.role);
       }
     },
+    emailChanged(state, action: PayloadAction<string>) {
+      state.email = action.payload;
+    },
     setCars(
       state,
       action: PayloadAction<{
@@ -309,5 +312,6 @@ export const {
   removeCar,
   setActiveCar,
   updateProfile,
+  emailChanged,
 } = authSlice.actions;
 export default authSlice.reducer;

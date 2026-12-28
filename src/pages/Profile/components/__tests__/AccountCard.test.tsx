@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import AccountCard from '../AccountCard';
 
 const show = (action = vi.fn(async () => null)) => {
-    const props = { onEditProfile: vi.fn(), onChangePassword: vi.fn() };
+    const props = { onEditProfile: vi.fn(), onChangeEmail: vi.fn(), onChangePassword: vi.fn() };
     const router = createMemoryRouter(
         [
             {
@@ -24,9 +24,11 @@ const show = (action = vi.fn(async () => null)) => {
 
 describe('AccountCard', () => {
     it('leads to the profile, the password and the language', () => {
-        const { onEditProfile, onChangePassword } = show();
+        const { onEditProfile, onChangeEmail, onChangePassword } = show();
         fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
         expect(onEditProfile).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Change email' }));
+        expect(onChangeEmail).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
         expect(onChangePassword).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('group', { name: 'Change language' })).toBeInTheDocument();

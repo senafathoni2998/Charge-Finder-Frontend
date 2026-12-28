@@ -1,5 +1,6 @@
 {
   "toast": {
+    "emailUpdated": "Email updated. From now on, sign in with {{email}}.",
     "passwordUpdated": "Password updated."
   },
   "overview": {
@@ -77,6 +78,7 @@
   "account": {
     "title": "Account",
     "edit": "Edit profile",
+    "email": "Change email",
     "password": "Change password",
     "signOut": "Sign out"
   },
@@ -89,6 +91,12 @@
     "regionHelper": "Only shown on your profile.",
     "save": "Save changes",
     "saving": "Saving…"
+  },
+  "emailDialog": {
+    "title": "Change email",
+    "current": "Now: {{email}}",
+    "new": "New email",
+    "hint": "Check the spelling. You sign in with this address."
   },
   "passwordDialog": {
     "title": "Change password",

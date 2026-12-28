@@ -113,6 +113,17 @@ export const changePasswordFormSchema = z
     path: ["newPassword"],
   });
 
+// Change-email dialog. The server decides what else is wrong with it.
+export const changeEmailFormSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .regex(EMAIL_REGEX, "Please enter a valid email address."),
+  currentPassword: z
+    .string()
+    .refine((v) => v.trim().length > 0, "Enter your current password."),
+});
+
 // Admin "add user" form (react-hook-form).
 export const addUserFormSchema = z.object({
   name: z
@@ -216,6 +227,7 @@ export type NewPasswordValues = z.infer<typeof newPasswordFormSchema>;
 export type SignupFormValues = z.infer<typeof signupFormSchema>;
 export type EditProfileValues = z.infer<typeof editProfileFormSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordFormSchema>;
+export type ChangeEmailValues = z.infer<typeof changeEmailFormSchema>;
 export type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 export type CarFormValues = z.infer<typeof carFormSchema>;
 export type StationConnectorDraft = z.infer<typeof stationConnectorDraftSchema>;

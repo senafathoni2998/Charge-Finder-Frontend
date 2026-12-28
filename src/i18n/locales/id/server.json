@@ -34,6 +34,9 @@
   "This link no longer works. Ask for a new one.": "Tautan ini sudah tidak berlaku. Minta yang baru.",
   "Your password was changed. Sign in with the new one.": "Kata sandi Anda sudah diganti. Silakan masuk dengan yang baru.",
 
+  "Updating the email failed, please try again.": "Email gagal diperbarui. Coba lagi.",
+  "The example account keeps its address.": "Akun contoh dipakai bersama, jadi alamatnya tetap.",
+  "Notifications aren't available yet.": "Notifikasi belum tersedia.",
   "Email is already in use.": "Email ini sudah dipakai.",
   "Fetching charging history failed, please try again later.": "Riwayat pengisian gagal dimuat. Coba lagi nanti.",
   "Fetching profile failed, please try again.": "Profil gagal dimuat. Coba lagi.",

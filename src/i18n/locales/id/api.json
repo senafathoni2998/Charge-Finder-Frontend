@@ -72,6 +72,7 @@
   },
   "profile": {
     "updateFailed": "Tidak dapat memperbarui profil.",
+    "emailUpdateFailed": "Gagal memperbarui email.",
     "passwordUpdateFailed": "Gagal memperbarui kata sandi."
   },
   "cars": {

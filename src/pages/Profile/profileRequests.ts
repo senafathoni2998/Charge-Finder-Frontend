@@ -37,6 +37,21 @@ export async function updateProfileRequest({
   return result.ok ? { ok: true } : { ok: false, error: result.error };
 }
 
+/** Changes the address to sign in with. Answers it the way the server keeps it. */
+export async function changeEmailRequest(body: {
+  email: string;
+  currentPassword: string;
+}): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
+  const result = await apiRequest<{ email?: string }>("/profile/update-email", {
+    method: "PATCH",
+    body,
+    fallbackError: i18n.t("profile.emailUpdateFailed", { ns: "api" }),
+  });
+  return result.ok
+    ? { ok: true, email: result.data?.email ?? body.email }
+    : { ok: false, error: result.error };
+}
+
 /**
  * Changes the password. Field validation (presence, strength, match, different)
  * is handled by the form via zodResolver(changePasswordFormSchema).
