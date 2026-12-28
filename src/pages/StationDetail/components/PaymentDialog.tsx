@@ -18,7 +18,7 @@ import type { BusyProps } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import type { ChargingSpeed, ConnectorType } from "../../../models/model";
 import { UI } from "../../../theme/theme";
-import { carFits } from "../../../utils/cars";
+import { batteryLevel, carFits, isBatteryRecent } from "../../../utils/cars";
 import { formatCurrency } from "../../../utils/distance";
 import { formatAmount, formatKwh, parseAmount } from "../../../utils/energy";
 import { kwhToFull, pickConnector, speedsFor } from "../chargingOptions";
@@ -96,7 +96,9 @@ function PaymentDialogBody({
   const car =
     fittingCars.find((item) => item.id === carId) ?? fittingCars[0] ?? null;
   const carTypes = car?.connectorTypes ?? [];
-  const toFull = kwhToFull(car);
+  // What was in the battery hours ago says little about what fits now.
+  const toFull = kwhToFull(car && isBatteryRecent(car) ? car : null);
+  const level = car && batteryLevel(car);
 
   // Until something is typed the amount follows the selected car.
   const [typed, setTyped] = useState<string | null>(
@@ -236,10 +238,8 @@ function PaymentDialogBody({
                     ? t("ticketDialog.full")
                     : toFull !== null && kwh > toFull
                       ? t("ticketDialog.tooMuch", { kwh: formatKwh(toFull) })
-                      : car?.batteryPercent != null
-                        ? t("ticketDialog.battery", {
-                            percent: car.batteryPercent,
-                          })
+                      : level
+                        ? t("ticketDialog.battery", { level })
                         : null
               }
               slotProps={{

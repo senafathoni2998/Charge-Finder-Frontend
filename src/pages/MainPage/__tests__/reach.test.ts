@@ -51,6 +51,17 @@ describe('a battery that is almost empty', () => {
         expect(lowBatteryPercent(car({ batteryPercent: 21 }))).toBeNull();
     });
 
+    // It would still say "18%" after a night at the charger at home.
+    it('is not one from this morning', () => {
+        const from = (hours: number) =>
+            car({
+                batteryPercent: 18,
+                lastBatteryUpdatedAt: new Date(Date.now() - hours * 3_600_000).toISOString(),
+            });
+        expect(lowBatteryPercent(from(2.9))).toBe(18);
+        expect(lowBatteryPercent(from(3.1))).toBeNull();
+    });
+
     it('is not one that nobody knows, or that is being charged', () => {
         expect(lowBatteryPercent(null)).toBeNull();
         expect(lowBatteryPercent(car({ batteryPercent: null }))).toBeNull();

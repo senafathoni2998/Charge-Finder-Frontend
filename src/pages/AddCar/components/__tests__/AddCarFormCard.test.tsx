@@ -74,6 +74,50 @@ describe('AddCarFormCard', () => {
         await waitFor(() => expect(props.onSubmit).toHaveBeenCalled());
     });
 
+    describe('what is in the battery now', () => {
+        const now = () => screen.getByLabelText('Battery now (%)');
+        const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save car' }));
+
+        it('can be left out', async () => {
+            const props = renderCard();
+            expect(
+                screen.getByText("What the car shows. Leave it empty if you don't know.")
+            ).toBeInTheDocument();
+            fireEvent.click(screen.getByText('Type2'));
+            save();
+            await waitFor(() =>
+                expect(props.onSubmit).toHaveBeenCalledWith(
+                    expect.objectContaining({ batteryPercent: '' })
+                )
+            );
+        });
+
+        // Filled in with an old number, saving a new name would make that number new.
+        it('starts empty, and says what was known last', () => {
+            renderCard({ knownBattery: '63%, 3 days ago' });
+            expect(now()).toHaveValue(null);
+            expect(
+                screen.getByText('Last known: 63%, 3 days ago. Leave it empty to keep that.')
+            ).toBeInTheDocument();
+        });
+
+        it('is between empty and full', async () => {
+            const props = renderCard();
+            fireEvent.click(screen.getByText('Type2'));
+            fireEvent.change(now(), { target: { value: '101' } });
+            save();
+            expect(
+                await screen.findByText('Enter 0 to 100, or leave it empty.')
+            ).toBeInTheDocument();
+            expect(now()).toBeInvalid();
+            expect(props.onSubmit).not.toHaveBeenCalled();
+
+            fireEvent.change(now(), { target: { value: '100' } });
+            save();
+            await waitFor(() => expect(props.onSubmit).toHaveBeenCalled());
+        });
+    });
+
     it('blocks submit + shows the connector error when none selected', async () => {
         const props = renderCard();
         fireEvent.click(screen.getByRole('button', { name: 'Save car' }));

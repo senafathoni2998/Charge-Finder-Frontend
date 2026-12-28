@@ -12,6 +12,8 @@ import PowerSliderField from "./PowerSliderField";
 
 type AddCarFormCardProps = {
   defaultValues?: Partial<CarFormValues>;
+  /** What was in the battery the last time anybody knew: "63%, 3 hari lalu". */
+  knownBattery?: string | null;
   connectorOptions: ConnectorType[];
   minPower: { min: number; max: number; step: number };
   serverError: string | null;
@@ -26,6 +28,7 @@ type AddCarFormCardProps = {
 // zodResolver; the page provides the submit handler and any server error.
 export default function AddCarFormCard({
   defaultValues,
+  knownBattery,
   connectorOptions,
   minPower,
   serverError,
@@ -47,12 +50,14 @@ export default function AddCarFormCard({
       connectorTypes: [],
       minKW: 0,
       batteryCapacity: "",
+      batteryPercent: "",
       ...defaultValues,
     },
   });
 
   const { ref: nameRef, ...nameField } = register("name");
   const { ref: batteryRef, ...batteryField } = register("batteryCapacity");
+  const { ref: levelRef, ...levelField } = register("batteryPercent");
 
   const submit = handleSubmit((values) => onSubmit(values));
 
@@ -130,6 +135,23 @@ export default function AddCarFormCard({
               helperText={tValidation(t, errors.batteryCapacity?.message)}
               fullWidth
               slotProps={{ htmlInput: { min: 0, step: 1 } }}
+              sx={inputSx}
+            />
+
+            <TextField
+              label={t("form.batteryNow.label")}
+              type="number"
+              inputRef={levelRef}
+              {...levelField}
+              error={!!errors.batteryPercent}
+              helperText={
+                tValidation(t, errors.batteryPercent?.message) ||
+                (knownBattery
+                  ? t("form.batteryNow.known", { level: knownBattery })
+                  : t("form.batteryNow.unknown"))
+              }
+              fullWidth
+              slotProps={{ htmlInput: { min: 0, max: 100, step: 1 } }}
               sx={inputSx}
             />
 

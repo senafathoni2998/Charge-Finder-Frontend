@@ -83,6 +83,20 @@ describe('StartChargingDialog', () => {
             expect(battery()).toHaveValue('42');
         });
 
+        // They have driven here since.
+        it('is asked for when what is known is from hours ago', async () => {
+            const lastBatteryUpdatedAt = new Date(Date.now() - 50 * 3_600_000).toISOString();
+            const { onStart } = setup({ cars: [makeCar({ lastBatteryUpdatedAt })] });
+            expect(battery()).toHaveValue('');
+            expect(screen.getByText(/the last known is used: 40%, 2 days ago/)).toBeInTheDocument();
+            expect(screen.getByText('Battery 40%, 2 days ago')).toBeInTheDocument();
+            type('30');
+            expect(screen.getByText('Battery 30%')).toBeInTheDocument();
+            fireEvent.click(startButton());
+            expect(onStart.mock.calls[0][0].batteryPercent).toBe(30);
+            await act(async () => {});
+        });
+
         it('can be put right', async () => {
             const { onStart } = setup();
             type('85');
@@ -116,7 +130,7 @@ describe('StartChargingDialog', () => {
             const { onStart } = setup();
             type('');
             expect(screen.getByText('Battery 40%')).toBeInTheDocument();
-            expect(screen.getByText(/Left empty, it stays 40%/)).toBeInTheDocument();
+            expect(screen.getByText(/Left empty, the last known is used: 40%/)).toBeInTheDocument();
             fireEvent.click(startButton());
             expect(onStart.mock.calls[0][0]).toMatchObject({
                 batteryPercent: null,

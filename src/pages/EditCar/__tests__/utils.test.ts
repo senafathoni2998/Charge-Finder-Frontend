@@ -58,6 +58,7 @@ describe('EditCar utils', () => {
                 connectorTypes: ['Type2', 'CCS2'],
                 minKW: 22,
                 batteryCapacity: '75',
+                batteryPercent: '',
             });
         });
 
@@ -68,6 +69,7 @@ describe('EditCar utils', () => {
                 connectorTypes: [],
                 minKW: 0,
                 batteryCapacity: '',
+                batteryPercent: '',
             });
         });
 

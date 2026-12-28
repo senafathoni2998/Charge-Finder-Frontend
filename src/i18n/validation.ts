@@ -23,6 +23,7 @@ const MESSAGE_TO_SLUG: Record<string, string> = {
   "Name must be 2-50 characters.": "nameLength",
   "Select at least one connector type.": "connectorRequired",
   "Enter 0 to 1,000 kWh, or leave it empty.": "batteryCapacity",
+  "Enter 0 to 100, or leave it empty.": "batteryPercent",
   "Station name is required.": "stationNameRequired",
   "Address is required.": "addressRequired",
   "Choose where the station is.": "placeRequired",

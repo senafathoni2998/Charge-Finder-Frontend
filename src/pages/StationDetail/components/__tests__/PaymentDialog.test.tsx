@@ -103,13 +103,25 @@ describe('PaymentDialog', () => {
     // What does not fit is paid for, and lost.
     it('says so when it is more than the battery has room for', async () => {
         setup();
-        expect(screen.getByText('Battery 40% now')).toBeInTheDocument();
+        expect(screen.getByText('Battery 40%')).toBeInTheDocument();
         fireEvent.change(amount(), { target: { value: '36,1' } });
         expect(
             screen.getByText('Your battery only has room for about 36 kWh. The rest would be lost.')
         ).toBeInTheDocument();
         fireEvent.change(amount(), { target: { value: '36' } });
-        expect(screen.getByText('Battery 40% now')).toBeInTheDocument();
+        expect(screen.getByText('Battery 40%')).toBeInTheDocument();
+        await act(async () => {});
+    });
+
+    // "Room for about 36 kWh" is no longer true after a day of driving.
+    it('goes by no battery level from hours ago, and says how old it is', async () => {
+        const lastBatteryUpdatedAt = new Date(Date.now() - 50 * 3_600_000).toISOString();
+        setup({ cars: [makeCar({ lastBatteryUpdatedAt })] });
+        expect(amount()).toHaveValue('20');
+        expect(screen.getByText('Battery 40%, 2 days ago')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Until full/ })).not.toBeInTheDocument();
+        fireEvent.change(amount(), { target: { value: '50' } });
+        expect(screen.queryByText(/only has room for/)).not.toBeInTheDocument();
         await act(async () => {});
     });
 

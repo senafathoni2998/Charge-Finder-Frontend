@@ -12,7 +12,7 @@
     "inUse": "Dipakai",
     "use": "Pakai mobil ini",
     "charging": "Mengisi daya",
-    "battery": "Baterai {{percent}}%",
+    "battery": "Baterai {{level}}",
     "capacity": "{{capacity}} kWh",
     "minPower": "minimal {{power}} kW",
     "noConnectors": "Konektor belum dipilih",

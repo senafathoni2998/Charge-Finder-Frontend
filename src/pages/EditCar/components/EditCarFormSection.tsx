@@ -11,6 +11,7 @@ import EditCarHeader from "./EditCarHeader";
 
 type EditCarFormSectionProps = {
   defaultValues: CarFormValues;
+  knownBattery: string | null;
   serverError: string | null;
   onDismissError: () => void;
   onSubmit: (values: CarFormValues) => void | Promise<void>;
@@ -20,6 +21,7 @@ type EditCarFormSectionProps = {
 // Renders the edit-car header with the shared (react-hook-form) car form card.
 export default function EditCarFormSection({
   defaultValues,
+  knownBattery,
   serverError,
   onDismissError,
   onSubmit,
@@ -32,6 +34,7 @@ export default function EditCarFormSection({
       <EditCarHeader />
       <AddCarFormCard
         defaultValues={defaultValues}
+        knownBattery={knownBattery}
         connectorOptions={CONNECTOR_OPTIONS}
         minPower={{ min: POWER_MIN, max: POWER_MAX, step: POWER_STEP }}
         serverError={serverError}

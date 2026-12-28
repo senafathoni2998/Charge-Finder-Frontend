@@ -1,6 +1,6 @@
 import type { UserCar } from "../../features/auth/authSlice";
 import type { ConnectorType, Station } from "../../models/model";
-import { isCarCharging } from "../../utils/cars";
+import { isBatteryRecent, isCarCharging } from "../../utils/cars";
 import { haversineKm, stationPorts } from "../../utils/distance";
 import { isReal } from "../../utils/stations";
 import { isUnreliable, trustLevel } from "../../utils/trust";
@@ -18,6 +18,7 @@ const MAX_OTHERS = 3;
 export const lowBatteryPercent = (car: UserCar | null): number | null =>
   car?.batteryPercent == null ||
   car.batteryPercent > LOW_BATTERY_PERCENT ||
+  !isBatteryRecent(car) ||
   isCarCharging(car)
     ? null
     : Math.round(car.batteryPercent);

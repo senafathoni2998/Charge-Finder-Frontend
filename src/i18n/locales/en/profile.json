@@ -12,7 +12,7 @@
     "inUse": "In use",
     "use": "Use this car",
     "charging": "Charging",
-    "battery": "Battery {{percent}}%",
+    "battery": "Battery {{level}}",
     "capacity": "{{capacity}} kWh",
     "minPower": "{{power}} kW or faster",
     "noConnectors": "No connectors chosen",

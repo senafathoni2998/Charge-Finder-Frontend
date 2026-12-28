@@ -19,4 +19,6 @@ export const getCarFormDefaults = (car: UserCar | null): CarFormValues => ({
     car?.batteryCapacity != null && Number.isFinite(car.batteryCapacity)
       ? String(car.batteryCapacity)
       : "",
+  // Not filled in: see editCarRequest.
+  batteryPercent: "",
 });

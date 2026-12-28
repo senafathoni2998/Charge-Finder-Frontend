@@ -16,6 +16,7 @@ describe('createCarRequest', () => {
         connectorTypes: ['Type2', 'CCS2'] as any,
         minKW: 50,
         batteryCapacity: '75',
+        batteryPercent: '',
     };
 
     beforeEach(() => {
@@ -62,6 +63,13 @@ describe('createCarRequest', () => {
         });
         expect(storage.persistActiveCarId).toHaveBeenCalledWith('vehicle_123');
         expect(result).toEqual({ ok: true });
+    });
+
+    it('sends the battery level only when somebody typed one', async () => {
+        vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({}) } as Response);
+        await createCarRequest({ ...base, batteryPercent: '15' });
+        const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+        expect(body.batteryPercent).toBe(15);
     });
 
     it('returns the API error and does not persist', async () => {

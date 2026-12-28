@@ -11,6 +11,7 @@ describe('editCarRequest', () => {
         connectorTypes: ['Type2', 'CCS2'] as any,
         minKW: 22,
         batteryCapacity: '75',
+        batteryPercent: '',
     };
 
     beforeEach(() => {
@@ -53,6 +54,19 @@ describe('editCarRequest', () => {
             batteryCapacity: 75,
         });
         expect(result).toEqual({ ok: true });
+    });
+
+    // Sent again, an old number would look like a new one.
+    it.each([
+        ['0', 0],
+        ['62.5', 62.5],
+        ['', undefined],
+        [' ', undefined],
+    ])('sends "%s" as the battery level: %s', async (typed, sent) => {
+        vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({}) } as Response);
+        await editCarRequest({ ...base, batteryPercent: typed });
+        const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+        expect(body.batteryPercent).toBe(sent);
     });
 
     // Left out, the server keeps what it had: the old number was back after a reload.

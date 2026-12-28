@@ -5,9 +5,8 @@ import { persistActiveCarId } from "./addCarStorage";
 
 export type CarRequestResult = { ok: true } | { ok: false; error: string };
 
-// Mirrors the legacy action's batteryCapacity handling: a non-empty numeric
-// string -> number, anything else -> null.
-export const coerceBatteryCapacity = (raw: string): number | null => {
+/** The number that was typed, or null when nothing usable was. */
+export const typedNumber = (raw: string): number | null => {
   const value = raw.trim() ? Number(raw) : null;
   return Number.isFinite(value) ? value : null;
 };
@@ -23,6 +22,7 @@ export async function createCarRequest({
   connectorTypes,
   minKW,
   batteryCapacity,
+  batteryPercent,
 }: {
   userId: string;
   email: string;
@@ -30,6 +30,7 @@ export async function createCarRequest({
   connectorTypes: ConnectorType[];
   minKW: number;
   batteryCapacity: string;
+  batteryPercent: string;
 }): Promise<CarRequestResult> {
   if (!email) {
     return { ok: false, error: i18n.t("cars.emailRequired", { ns: "api" }) };
@@ -37,8 +38,6 @@ export async function createCarRequest({
   if (!userId) {
     return { ok: false, error: i18n.t("session.userMissing", { ns: "api" }) };
   }
-
-  const battery = coerceBatteryCapacity(batteryCapacity);
 
   const result = await apiRequest<{ id?: string }>("/vehicles/add-vehicle", {
     method: "POST",
@@ -48,7 +47,8 @@ export async function createCarRequest({
       name: name.trim() || i18n.t("cars.defaultName", { ns: "api" }),
       connector_type: connectorTypes,
       min_power: minKW,
-      ...(battery != null ? { batteryCapacity: battery } : {}),
+      batteryCapacity: typedNumber(batteryCapacity) ?? undefined,
+      batteryPercent: typedNumber(batteryPercent) ?? undefined,
     },
     fallbackError: i18n.t("cars.saveFailed", { ns: "api" }),
   });

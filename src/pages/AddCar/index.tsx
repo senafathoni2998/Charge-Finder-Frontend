@@ -29,6 +29,7 @@ export default function AddCarPage() {
       connectorTypes: values.connectorTypes,
       minKW: values.minKW,
       batteryCapacity: values.batteryCapacity,
+      batteryPercent: values.batteryPercent,
     });
     if (result.ok) {
       leave();

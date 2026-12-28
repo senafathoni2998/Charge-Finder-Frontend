@@ -11,6 +11,7 @@
   "nameLength": "Nama harus 2-50 karakter.",
   "connectorRequired": "Pilih setidaknya satu jenis konektor.",
   "batteryCapacity": "Isi 0 sampai 1.000 kWh, atau kosongkan.",
+  "batteryPercent": "Isi 0 sampai 100, atau kosongkan.",
   "stationNameRequired": "Nama stasiun wajib diisi.",
   "addressRequired": "Alamat wajib diisi.",
   "placeRequired": "Pilih lokasi stasiunnya.",

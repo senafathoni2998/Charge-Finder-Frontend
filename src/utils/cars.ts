@@ -1,6 +1,7 @@
 import type { UserCar } from "../features/auth/authSlice";
 import i18n from "../i18n";
 import type { Connector } from "../models/model";
+import { formatTimeAgo } from "./time";
 
 const text = (...values: unknown[]): string | null => {
   for (const value of values) {
@@ -53,6 +54,29 @@ export const MAX_CARS = 3;
 
 export const isCarCharging = (car: Pick<UserCar, "chargingStatus">): boolean =>
   car.chargingStatus?.trim().toUpperCase() === "CHARGING";
+
+type BatteryNote = Pick<UserCar, "batteryPercent" | "lastBatteryUpdatedAt">;
+
+/**
+ * What is in the battery as far as anybody knows, and how old that is: "63%, 3 hari
+ * lalu". The app hears of it only from a driver or a charge, never from the car.
+ */
+export const batteryLevel = (car: BatteryNote): string | null =>
+  car.batteryPercent == null
+    ? null
+    : [`${Math.round(car.batteryPercent)}%`, formatTimeAgo(car.lastBatteryUpdatedAt)]
+        .filter(Boolean)
+        .join(", ");
+
+// By then most cars have been driven, or charged somewhere else.
+const BATTERY_RECENT_MS = 3 * 60 * 60_000;
+
+/** Whether the battery level can still be true. An older one is only worth showing. */
+export const isBatteryRecent = ({
+  lastBatteryUpdatedAt,
+}: Pick<UserCar, "lastBatteryUpdatedAt">): boolean =>
+  !lastBatteryUpdatedAt ||
+  !(Date.now() - Date.parse(lastBatteryUpdatedAt) > BATTERY_RECENT_MS);
 
 /** Whether a car can plug in here. One without listed plugs is not ruled out. */
 export const carFits = (car: UserCar, connectors: Connector[]): boolean =>

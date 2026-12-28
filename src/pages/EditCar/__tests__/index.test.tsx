@@ -34,9 +34,10 @@ vi.mock('react-router', async () => {
 
 // The form section now receives the RHF default values.
 vi.mock('../components/EditCarFormSection', () => ({
-    default: ({ defaultValues }: any) => (
+    default: ({ defaultValues, knownBattery }: any) => (
         <div data-testid="edit-car-form-section">
             <div data-testid="car-name">{defaultValues.name}</div>
+            <div data-testid="known-battery">{knownBattery}</div>
         </div>
     ),
 }));
@@ -86,6 +87,11 @@ describe('EditCarPage', () => {
         expect(screen.getByTestId('edit-car-layout')).toBeInTheDocument();
         expect(screen.getByTestId('edit-car-form-section')).toBeInTheDocument();
         expect(screen.getByTestId('car-name')).toHaveTextContent('Tesla Model 3');
+    });
+
+    it('passes on what is known about the battery', () => {
+        renderEditCarPage([{ ...mockCars[0], batteryPercent: 63 }]);
+        expect(screen.getByTestId('known-battery')).toHaveTextContent('63%');
     });
 
     it('shows not found when carId does not match any car', () => {

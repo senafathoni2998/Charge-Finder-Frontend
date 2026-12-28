@@ -1,10 +1,7 @@
 import type { ConnectorType } from "../../models/model";
 import { apiRequest } from "../../api/client";
 import i18n from "../../i18n";
-import {
-  coerceBatteryCapacity,
-  type CarRequestResult,
-} from "../AddCar/addCarRoute";
+import { typedNumber, type CarRequestResult } from "../AddCar/addCarRoute";
 
 /**
  * Updates a vehicle. Connector validation is handled by the form via
@@ -17,6 +14,7 @@ export async function editCarRequest({
   connectorTypes,
   minKW,
   batteryCapacity,
+  batteryPercent,
 }: {
   vehicleId: string;
   userId: string;
@@ -24,6 +22,7 @@ export async function editCarRequest({
   connectorTypes: ConnectorType[];
   minKW: number;
   batteryCapacity: string;
+  batteryPercent: string;
 }): Promise<CarRequestResult> {
   if (!vehicleId) {
     return { ok: false, error: i18n.t("vehicles.missing", { ns: "api" }) };
@@ -41,7 +40,9 @@ export async function editCarRequest({
       connector_type: connectorTypes,
       min_power: minKW,
       // Left out, the server would keep the old one.
-      batteryCapacity: coerceBatteryCapacity(batteryCapacity) ?? 0,
+      batteryCapacity: typedNumber(batteryCapacity) ?? 0,
+      // Here it should: sent again, an old level would look like a new one.
+      batteryPercent: typedNumber(batteryPercent) ?? undefined,
     },
     fallbackError: i18n.t("cars.updateFailed", { ns: "api" }),
   });

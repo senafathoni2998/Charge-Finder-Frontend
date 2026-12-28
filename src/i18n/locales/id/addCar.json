@@ -15,6 +15,11 @@
     "battery": {
       "label": "Kapasitas baterai (kWh)",
       "placeholder": "mis. 58"
+    },
+    "batteryNow": {
+      "label": "Baterai sekarang (%)",
+      "unknown": "Lihat di layar mobil. Kosongkan kalau tidak tahu.",
+      "known": "Terakhir diketahui: {{level}}. Kosongkan kalau tidak berubah."
     }
   },
   "connector": {

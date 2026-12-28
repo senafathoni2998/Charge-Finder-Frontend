@@ -133,7 +133,7 @@ export const addUserFormSchema = z.object({
 });
 
 // Car form (AddCar + EditCar, react-hook-form). connectorTypes must have >=1;
-// batteryCapacity stays a raw string here (coerced to number|null in the request).
+// batteryCapacity and batteryPercent stay raw strings here (made numbers in the request).
 export const carFormSchema = z.object({
   name: z.string(),
   connectorTypes: z
@@ -146,6 +146,12 @@ export const carFormSchema = z.object({
     .refine(
       (v) => Number(v) >= 0 && Number(v) <= 1000,
       "Enter 0 to 1,000 kWh, or leave it empty.",
+    ),
+  batteryPercent: z
+    .string()
+    .refine(
+      (v) => Number(v) >= 0 && Number(v) <= 100,
+      "Enter 0 to 100, or leave it empty.",
     ),
 });
 
