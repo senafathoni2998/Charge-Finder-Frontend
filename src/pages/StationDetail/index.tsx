@@ -20,10 +20,8 @@ import { useElementHeight } from "../../hooks/useElementHeight";
 import { UI } from "../../theme/theme";
 import { formatCurrency } from "../../utils/distance";
 import { goTo } from "../../utils/goTo";
-import {
-  requestNotificationPermission,
-  showBrowserNotification,
-} from "../../utils/notifications";
+import { showBrowserNotification } from "../../utils/notifications";
+import { turnOnPush } from "../../utils/push";
 import { isReal } from "../../utils/stations";
 import { buildMapsUrl } from "../MainPage/utils";
 import AmenitiesSection from "./components/AmenitiesSection";
@@ -31,6 +29,7 @@ import ChargePanel from "./components/ChargePanel";
 import ChargingDialog from "./components/ChargingDialog";
 import ConnectorsSection from "./components/ConnectorsSection";
 import PaymentDialog from "./components/PaymentDialog";
+import PortWatch from "./components/PortWatch";
 import PricingSection from "./components/PricingSection";
 import ReportDialog from "./components/ReportDialog";
 import ReportsSection from "./components/ReportsSection";
@@ -180,7 +179,7 @@ function SampleStation({
     },
     onTarget: (percent) => {
       const text = t("notify.targetBody", { percent, station: stationName });
-      showBrowserNotification(t("notify.targetTitle", { percent }), {
+      void showBrowserNotification(t("notify.targetTitle", { percent }), {
         body: text,
         tag: `charge-target-${stationId}`,
       });
@@ -193,7 +192,7 @@ function SampleStation({
         ? t("notify.completeBody", { station: stationName })
         : t(`charging.title.${outcome ?? "unknown"}`);
       if (completed) {
-        showBrowserNotification(t("notify.completeTitle"), {
+        void showBrowserNotification(t("notify.completeTitle"), {
           body: text,
           tag: `charge-complete-${stationId}`,
         });
@@ -245,11 +244,19 @@ function SampleStation({
         break;
       case "viewCharging":
         // Covers a session that was started elsewhere, where nobody was asked yet.
-        void requestNotificationPermission();
+        void turnOnPush();
         openDialog("charging");
         break;
     }
   };
+
+  const plugs = cars.find((car) => car.id === carId)?.connectorTypes ?? [];
+  const isFullForThem =
+    ["buy", "pay", "wait"].includes(step) &&
+    !station.connectors.some(
+      ({ type, availablePorts = 0 }) =>
+        availablePorts > 0 && (!plugs.length || plugs.includes(type)),
+    );
 
   const panel = (
     <ChargePanel
@@ -261,7 +268,9 @@ function SampleStation({
       onAction={handleAction}
       onAnotherTicket={() => openDialog("ticket")}
       onCancelTicket={() => openDialog("cancelTicket")}
-    />
+    >
+      {isFullForThem ? <PortWatch stationId={stationId} /> : null}
+    </ChargePanel>
   );
 
   return (
@@ -393,7 +402,7 @@ function SampleStation({
         onStart={async (choice) => {
           // From this tap, so that the browser allows asking. Also without a
           // reminder: the end of the session is always announced.
-          void requestNotificationPermission();
+          void turnOnPush();
           const result = await session.start(choice);
           if (result.ok) {
             refreshNumbers();

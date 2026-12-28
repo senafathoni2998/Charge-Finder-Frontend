@@ -25,6 +25,9 @@ vi.mock('../../app/hooks', () => ({
     useAppDispatch: vi.fn(),
 }));
 
+const syncPush = vi.hoisted(() => vi.fn());
+vi.mock('../../utils/push', () => ({ syncPush }));
+
 // Mock MUI icons to avoid massive imports issues during test environment setup if any? 
 // No, JSDOM handles them fine usually. But let's verify.
 
@@ -51,6 +54,15 @@ describe('RootLayout', () => {
         });
         return render(<RootLayout />);
     };
+
+    // The browser can have another address by now, or the server have forgotten it.
+    it('keeps the notifications going for whoever is signed in', () => {
+        setup('/');
+        expect(syncPush).not.toHaveBeenCalled();
+        cleanup();
+        setup('/', { isAuthenticated: true });
+        expect(syncPush).toHaveBeenCalledTimes(1);
+    });
 
     // On a page that is open to everybody, the page itself does not lead to signing in.
     it('says that a session has ended, and leads to signing in and back again', () => {

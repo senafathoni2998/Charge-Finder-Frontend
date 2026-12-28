@@ -35,6 +35,16 @@ vi.mock('../../../api/reviews', () => api);
 vi.mock('../../../utils/session', () => ({ checkSession: vi.fn() }));
 const goTo = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/goTo', () => ({ goTo }));
+const push = vi.hoisted(() => ({
+    turnOnPush: vi.fn(),
+    isPushPossible: vi.fn(),
+    fetchPushKey: vi.fn(),
+    fetchWatch: vi.fn(),
+    startWatch: vi.fn(),
+    stopWatch: vi.fn(),
+}));
+vi.mock('../../../utils/push', () => push);
+vi.mock('../../../api/push', () => push);
 
 import authReducer, { sessionEnded } from '../../../features/auth/authSlice';
 import StationDetailPage from '../index';
@@ -186,6 +196,10 @@ describe('StationDetailPage', () => {
         api.fetchMyStationReview.mockResolvedValue({ ok: true, review: null });
         api.fetchChargingHistory.mockResolvedValue({ ok: true, history: [] });
         api.fetchReservationAvailability.mockResolvedValue({ ok: false });
+        push.turnOnPush.mockResolvedValue('on');
+        push.isPushPossible.mockReturnValue(true);
+        push.fetchPushKey.mockResolvedValue('key');
+        push.fetchWatch.mockResolvedValue({ ok: true, available: true, until: null });
         api.fetchTicketQuote.mockResolvedValue({
             ok: true,
             quote: { amountIdr: 97200, currency: 'IDR', pricePerKwhIdr: 2700 },
@@ -387,8 +401,6 @@ describe('StationDetailPage', () => {
 
     // The end of a session is always announced, also with the reminder switched off.
     it('asks to send notifications whenever charging starts', async () => {
-        const requestPermission = vi.fn().mockResolvedValue('granted');
-        vi.stubGlobal('Notification', { permission: 'default', requestPermission });
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
         api.startChargingSession.mockResolvedValue({ ok: true, ticket: running });
         await openPage();
@@ -397,8 +409,49 @@ describe('StationDetailPage', () => {
         fireEvent.click(starting.getByLabelText(/^Tell me when the battery/, { selector: 'input[type=checkbox]' }));
         click('Start charging', starting);
         expect(api.startChargingSession.mock.calls[0][0].notifyAtPercent).toBeNull();
-        expect(requestPermission).toHaveBeenCalledTimes(1);
+        expect(push.turnOnPush).toHaveBeenCalledTimes(1);
         await waitFor(() => dialog('Charging'));
+    });
+
+    describe('hearing about a free port', () => {
+        const ports = (ccs2: number, chademo: number) => ({
+            ok: true,
+            station: makeStation({
+                connectors: [
+                    { type: 'CCS2', powerKW: 100, ports: 2, availablePorts: ccs2 },
+                    { type: 'CHAdeMO', powerKW: 50, ports: 2, availablePorts: chademo },
+                ],
+            }),
+        });
+        const offer = () => screen.queryByRole('button', { name: 'Tell me when a port is free' });
+
+        it('is offered while every port that fits the car is taken', async () => {
+            api.fetchStationById.mockResolvedValue(ports(0, 0));
+            await openPage();
+            expect(offer()).toBeInTheDocument();
+            expect(push.fetchWatch).toHaveBeenCalledWith('s1', expect.anything());
+        });
+
+        it('is offered when only a plug of another car is free', async () => {
+            api.fetchStationById.mockResolvedValue(ports(0, 2));
+            await openPage();
+            expect(offer()).toBeInTheDocument();
+        });
+
+        it.each([
+            ['there is one', true, () => ports(1, 0)],
+            ['nobody is signed in', false, () => ports(0, 0)],
+            [
+                'the station is offline',
+                true,
+                () => ({ ok: true, station: { ...ports(0, 0).station, status: 'OFFLINE' as const } }),
+            ],
+        ])('is not offered when %s', async (_why, signedIn, station) => {
+            api.fetchStationById.mockResolvedValue(station());
+            await openPage(signedIn);
+            expect(offer()).not.toBeInTheDocument();
+            expect(push.fetchWatch).not.toHaveBeenCalled();
+        });
     });
 
     it('goes to the reviews from the result', async () => {

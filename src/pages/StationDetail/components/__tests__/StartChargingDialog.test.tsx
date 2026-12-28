@@ -3,6 +3,10 @@ import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeCar, makeStation } from '../../__tests__/fixtures';
 import { buildTicketFromServer } from '../../parsing';
+const push = vi.hoisted(() => ({ isPushPossible: vi.fn(() => false), fetchPushKey: vi.fn() }));
+vi.mock('../../../../utils/push', () => push);
+vi.mock('../../../../api/push', () => push);
+
 import StartChargingDialog from '../StartChargingDialog';
 
 const ticket = (chargingSpeed: string) =>
@@ -75,6 +79,31 @@ describe('StartChargingDialog', () => {
         expect(
             screen.getByRole('radio', { name: /CCS2.*60–150 kW, 1 of 4 free/ })
         ).toBeChecked();
+    });
+
+    describe('the news that charging is done', () => {
+        const CLOSED = /also when the app is closed/;
+        const OPEN = /as long as Charge Finder stays open/;
+
+        it('comes with the app closed, where that is possible', async () => {
+            push.isPushPossible.mockReturnValue(true);
+            push.fetchPushKey.mockResolvedValue('key');
+            setup();
+            expect(await screen.findByText(CLOSED)).toBeInTheDocument();
+            expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
+        });
+
+        it.each([
+            ['the browser has none', false, 'key'],
+            ['the server sends none', true, null],
+        ])('needs the page when %s', async (_why, possible, key) => {
+            push.isPushPossible.mockReturnValue(possible);
+            push.fetchPushKey.mockResolvedValue(key);
+            setup();
+            await act(async () => {});
+            expect(screen.getByText(OPEN)).toBeInTheDocument();
+            expect(screen.queryByText(CLOSED)).not.toBeInTheDocument();
+        });
     });
 
     describe('the battery level', () => {

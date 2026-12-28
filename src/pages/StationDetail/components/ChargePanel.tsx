@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   Box,
   Button,
@@ -28,6 +28,8 @@ type ChargePanelProps = {
   onAction: () => void;
   onAnotherTicket: () => void;
   onCancelTicket: () => void;
+  /** Something more to do while waiting. */
+  children?: ReactNode;
   ref?: Ref<HTMLElement>;
 };
 
@@ -44,6 +46,7 @@ export default function ChargePanel({
   onAction,
   onAnotherTicket,
   onCancelTicket,
+  children,
   ref,
 }: ChargePanelProps) {
   const { t } = useTranslation("stationDetail");
@@ -132,6 +135,7 @@ export default function ChargePanel({
           {summary}
           <Box sx={{ display: "flex" }}>{button}</Box>
           {hintText}
+          {children}
         </Stack>
       </Card>
     );
@@ -161,6 +165,7 @@ export default function ChargePanel({
     >
       <Stack spacing={1}>
         {hintText}
+        {children}
         <Stack
           direction={inline ? "row" : "column"}
           useFlexGap

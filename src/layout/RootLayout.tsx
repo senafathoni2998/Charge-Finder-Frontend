@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate, useNavigation } from "react-router";
 import {
   AppBar,
@@ -20,6 +21,7 @@ import { InstallAppButton, LanguageSwitcher, SEO } from "../components";
 import { noticeSeen } from "../features/auth/authSlice";
 import { updateSeen, useAppUpdate } from "../hooks/useAppUpdate";
 import { useDetour } from "../hooks/useDetour";
+import { syncPush } from "../utils/push";
 import Notice from "./Notice";
 import PageLoading from "./PageLoading";
 
@@ -40,6 +42,11 @@ export default function RootLayout() {
     ) && location.pathname !== "/admin";
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const isRouteLoading = navigation.state === "loading";
+
+  useEffect(() => {
+    if (isAuthenticated) void syncPush();
+  }, [isAuthenticated]);
+
   const navTitle = (() => {
     const path = location.pathname;
     if (path === "/") return t("titles.home");

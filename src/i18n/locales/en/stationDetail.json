@@ -150,6 +150,16 @@
       "NONE": "Your ticket is cancelled."
     }
   },
+  "watch": {
+    "start": "Tell me when a port is free",
+    "on": "You'll hear until {{time}}, as soon as a port that fits is free, also with the app closed. It is not reserved for you.",
+    "stop": "Never mind",
+    "denied": "Notifications are blocked for this site. Allow them in the settings of your browser, then try again.",
+    "needsInstall": "On an iPhone, first add the app to your Home Screen: tap Share, then Add to Home Screen. Then try again from there.",
+    "unsupported": "This browser can't show notifications.",
+    "off": "Notifications aren't available yet.",
+    "failed": "That didn't work. Try again."
+  },
   "startDialog": {
     "title": "Start charging",
     "ticket": "Uses your {{kwh}} ticket",
@@ -168,6 +178,7 @@
     "notify": "Tell me when the battery reaches {{percent}}%",
     "notifyOff": "Tell me before it's done",
     "notifyHint": "You'll also hear when charging ends, as long as Charge Finder stays open in this browser.",
+    "pushHint": "You'll also hear when charging is done, also when the app is closed.",
     "start": "Start charging",
     "starting": "Starting…",
     "plugIn": "Plug the connector in before you start.",

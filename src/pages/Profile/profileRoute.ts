@@ -2,6 +2,7 @@ import { redirect } from "react-router";
 import { apiRequest } from "../../api/client";
 import store from "../../app/store";
 import { logout, updateProfile } from "../../features/auth/authSlice";
+import { turnOffPush } from "../../utils/push";
 import { checkSession } from "../../utils/session";
 import type { ProfileLoaderData } from "./types";
 import {
@@ -47,6 +48,8 @@ export async function profileAction({ request }: { request: Request }) {
   const intent = String(formData.get("intent") || "");
 
   if (intent === "logout") {
+    // First, because the server only does that for whoever is signed in.
+    await turnOffPush();
     await apiRequest("/auth/logout", { method: "POST" });
     // Whatever came of that, this browser forgets the account.
     clearAuthStorage();

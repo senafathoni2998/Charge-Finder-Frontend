@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import type { BusyProps } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import type { Connector, ConnectorType } from "../../../models/model";
+import { usePushOffered } from "../../../hooks/usePushOffered";
 import { UI } from "../../../theme/theme";
 import {
   batteryLevel,
@@ -137,6 +138,7 @@ function StartChargingDialogBody({
   const notifyAt = Math.max(minNotifyAt, chosenNotifyAt);
 
   const [problem, setProblem] = useState<string | null>(null);
+  const pushOffered = usePushOffered();
 
   const handleStart = async () => {
     if (!car || !connectorType) return;
@@ -288,7 +290,7 @@ function StartChargingDialogBody({
                 </Box>
               ) : null}
               <Typography variant="caption" sx={{ color: UI.text2 }}>
-                {t("startDialog.notifyHint")}
+                {t(pushOffered ? "startDialog.pushHint" : "startDialog.notifyHint")}
               </Typography>
             </Box>
           ) : null}
