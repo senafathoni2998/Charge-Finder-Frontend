@@ -9,7 +9,7 @@ type StatusChipProps = {
   isChargingHere?: boolean;
 };
 
-type StatusKey = Availability | "CHARGING";
+type StatusKey = Exclude<Availability, "UNKNOWN"> | "CHARGING";
 
 export default function StatusChip({ status, isChargingHere }: StatusChipProps) {
   const { t } = useTranslation("mainPage");
@@ -44,6 +44,7 @@ export default function StatusChip({ status, isChargingHere }: StatusChipProps) 
     },
   };
 
+  if (status === "UNKNOWN") return null;
   const key: StatusKey = isChargingHere ? "CHARGING" : status;
   const config = map[key] ?? map.OFFLINE;
 

@@ -8,7 +8,7 @@ import type {
   StationIssuesResult,
   StationWithIssues,
 } from "../../../api/adminStations";
-import { LoadError, LongList, SectionCard } from "../../../components";
+import { LoadError, LongList, SectionCard, Tag } from "../../../components";
 import { UI } from "../../../theme/theme";
 import { formatCurrency, formatDistance } from "../../../utils/distance";
 import { formatAmount } from "../../../utils/energy";
@@ -114,7 +114,7 @@ export default function StationIssuesCard({
 }
 
 function Item({
-  station: { id, name, address, issues },
+  station: { id, name, address, issues, real, closed },
 }: {
   station: StationWithIssues;
 }) {
@@ -123,13 +123,20 @@ function Item({
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
       <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-        <Typography
-          id={nameId}
-          component="h3"
-          sx={{ fontWeight: 800, color: UI.text }}
+        <Stack
+          direction="row"
+          useFlexGap
+          sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 1 }}
         >
-          {name}
-        </Typography>
+          <Typography
+            id={nameId}
+            component="h3"
+            sx={{ fontWeight: 800, color: UI.text }}
+          >
+            {name}
+          </Typography>
+          {closed ? <Tag label={t("issues.closed")} /> : null}
+        </Stack>
         <Typography variant="body2" sx={{ color: UI.text2 }}>
           {address}
         </Typography>
@@ -151,12 +158,13 @@ function Item({
       </Box>
       <Button
         component={Link}
-        to={`/admin/stations/${id}/edit`}
+        // A real one has no form. What can be done about it is on its own page.
+        to={real ? `/station/${id}` : `/admin/stations/${id}/edit`}
         variant="outlined"
         size="small"
-        aria-label={t("issues.edit", { name })}
+        aria-label={t(real ? "issues.open" : "issues.edit", { name })}
       >
-        {t("actions.edit", { ns: "common" })}
+        {t(real ? "actions.open" : "actions.edit", { ns: "common" })}
       </Button>
     </Stack>
   );

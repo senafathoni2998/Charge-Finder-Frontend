@@ -16,10 +16,12 @@ const at = (name: string, km: number, patch: Partial<Station> = {}) =>
         id: name.toLowerCase(),
         name,
         address: 'Jl. Uji',
-        status: 'AVAILABLE',
+        source: { id: 1 },
+        status: 'UNKNOWN',
+        operator: 'PLN',
         lat: HERE.lat + km / 111.195,
         lng: HERE.lng,
-        connectors: [{ type: 'CCS2', powerKW: 50, ports: 4, availablePorts: 3 }],
+        connectors: [{ type: 'CCS2', powerKW: 50, ports: 4 }],
         pricing: { currency: 'IDR', perKwh: 2500 },
         lastUpdatedISO: new Date().toISOString(),
         trustScore: null,
@@ -39,7 +41,7 @@ const CAR = {
 const STATIONS = [
     at('Dekat', 5),
     at('Terbukti', 10, { trustScore: 92, trustSampleCount: 9 }),
-    at('Penuh', 15, { connectors: [{ type: 'CCS2', powerKW: 50, ports: 2, availablePorts: 0 }] }),
+    at('Rusak', 15, { reportedBroken: true, trustSampleCount: 3 }),
     at('Jauh', 60),
 ];
 
@@ -80,7 +82,7 @@ describe('LowBatteryDialog', () => {
         const nearest = await choice('Closest');
         expect(nearest).toHaveTextContent('Dekat');
         expect(nearest).toHaveTextContent('About 7.0 km by road, 33 km left on arrival');
-        expect(nearest).toHaveTextContent('3 of 4 ports free');
+        expect(nearest).toHaveTextContent('PLN');
         // The others have a score or a count, so silence here would look like good news.
         expect(nearest).toHaveTextContent('Nobody has reported yet whether it works.');
 
@@ -90,7 +92,9 @@ describe('LowBatteryDialog', () => {
         expect(proven).not.toHaveTextContent('Nobody has reported');
 
         expect(screen.getByRole('status')).toHaveTextContent('3 stations within reach');
-        expect(screen.getByRole('list', { name: 'Also within reach' })).toHaveTextContent(/Penuh.*21 km.*Full/);
+        expect(screen.getByRole('list', { name: 'Also within reach' })).toHaveTextContent(
+            /Rusak.*21 km.*Reported as not working/,
+        );
         expect(screen.queryByText('Jauh')).not.toBeInTheDocument();
     });
 
@@ -116,7 +120,7 @@ describe('LowBatteryDialog', () => {
         await choice('Closest');
         expect(fetchStations).toHaveBeenCalledTimes(1);
         expect(fetchStations).toHaveBeenCalledWith(
-            expect.objectContaining({ ...HERE, radiusKm: 100, fresh: true, connectorTypes: 'CCS2' }),
+            expect.objectContaining({ ...HERE, kind: 'real', radiusKm: 100, fresh: true, connectorTypes: 'CCS2' }),
         );
     });
 
@@ -139,23 +143,12 @@ describe('LowBatteryDialog', () => {
         );
     });
 
-    // Its ports are only counted for people who charge through this app.
-    it('says that a station is busy, also when its ports look free', async () => {
-        answer([at('Sibuk', 5, { status: 'BUSY' })]);
-        showWith('40');
-        const others = await screen.findByRole('list', { name: 'Also within reach' });
-        expect(others).toHaveTextContent('Busy');
-        expect(
-            screen.getByText('None of them can be used right away: full, busy, or reported as not working.'),
-        ).toBeInTheDocument();
-    });
-
     it('says which one drivers could not charge at this week, and what is closest apart from it', async () => {
-        answer([at('Rusak', 5, { reportedBroken: true, trustSampleCount: 3 }), at('Kosong', 8)]);
+        answer([at('Rusak', 5, { reportedBroken: true, trustSampleCount: 3 }), at('Lain', 8)]);
         showWith('40');
         expect(
-            await choice('Closest, apart from what is full or reported as not working'),
-        ).toHaveTextContent('Kosong');
+            await choice('Closest, apart from what is reported as not working'),
+        ).toHaveTextContent('Lain');
         expect(screen.getByRole('list', { name: 'Also within reach' })).toHaveTextContent(
             /Rusak.*Reported as not working/,
         );
@@ -231,22 +224,22 @@ describe('LowBatteryDialog', () => {
         expect(screen.getAllByRole('region')).toHaveLength(1);
     });
 
-    it('names a full one that is closest too, next to the closest one with room', async () => {
-        answer([at('Kosong', 57), at('Penuh', 4, { connectors: STATIONS[2].connectors })]);
+    it('names a broken one that is closest too, next to the closest one that may work', async () => {
+        answer([at('Lain', 57), at('Rusak', 4, { reportedBroken: true, trustSampleCount: 3 })]);
         showWith('5');
-        expect(await choice('Closest')).toHaveTextContent(/Penuh.*600 m more than you have left.*Full/);
+        expect(await choice('Closest')).toHaveTextContent(
+            /Rusak.*600 m more than you have left.*Reported as not working/,
+        );
         expect(
-            await choice('Closest, apart from what is full or reported as not working'),
-        ).toHaveTextContent('Kosong');
+            await choice('Closest, apart from what is reported as not working'),
+        ).toHaveTextContent('Lain');
     });
 
-    it('says so when everything within reach is full', async () => {
+    it('says so when everything within reach is reported', async () => {
         answer([STATIONS[2]]);
         showWith('40');
-        expect(
-            await screen.findByText('None of them can be used right away: full, busy, or reported as not working.'),
-        ).toBeInTheDocument();
-        expect(screen.getByRole('list', { name: 'Also within reach' })).toHaveTextContent('Penuh');
+        expect(await screen.findByText('All of them are reported as not working.')).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Also within reach' })).toHaveTextContent('Rusak');
     });
 
     // It looked further than the number that they typed.
@@ -256,13 +249,29 @@ describe('LowBatteryDialog', () => {
         expect(await screen.findByText('No station that fits is within 100 km.')).toBeInTheDocument();
     });
 
+    // The driver has to know before leaving, because there may be no second try.
+    it('says whose data it is', async () => {
+        showWith('100');
+        expect(await screen.findByRole('link', { name: 'Open Charge Map' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toBeInTheDocument();
+    });
+
+    it('says once that nobody knows which ports are free', async () => {
+        showWith('40');
+        await choice('Closest');
+        expect(
+            screen.getAllByText('Which ports are free is not known here. The app of the operator usually shows it.'),
+        ).toHaveLength(1);
+        expect(screen.queryByText(/ports free|Full/)).not.toBeInTheDocument();
+    });
+
     describe('without a connection', () => {
         beforeEach(() => {
             vi.mocked(fetchStations).mockResolvedValue({ ok: false, stations: [], error: 'offline' });
         });
 
         it('uses the stations that were saved, and says how old they are', async () => {
-            saveNearbyStations(HERE, 20, STATIONS);
+            saveNearbyStations('real', HERE, 20, STATIONS);
             show();
             expect(await choice('Closest')).toHaveTextContent('Dekat');
             expect(screen.getByRole('alert')).toHaveTextContent(/saved just now/i);
@@ -270,7 +279,7 @@ describe('LowBatteryDialog', () => {
 
         // The list is of wherever the map was last, which can be another city.
         it('does not take what is missing in that list for something that is not there', async () => {
-            saveNearbyStations({ lat: -6.9, lng: 107.6 }, 20, [at('Bandung', 0, { lat: -6.9, lng: 107.6 })]);
+            saveNearbyStations('real', { lat: -6.9, lng: 107.6 }, 20, [at('Bandung', 0, { lat: -6.9, lng: 107.6 })]);
             showWith('40');
             expect(
                 await screen.findByText('The saved list has no station that fits within 40 km.'),
@@ -278,7 +287,8 @@ describe('LowBatteryDialog', () => {
             expect(screen.getByRole('alert')).toHaveTextContent('may not have every station around here');
         });
 
-        it('offers another try when there are none', async () => {
+        it('offers another try when there are none, and never a sample', async () => {
+            saveNearbyStations('sample', HERE, 20, STATIONS);
             show();
             const again = await screen.findByRole('button', { name: 'Try again' });
             answer(STATIONS);

@@ -114,4 +114,37 @@ describe('NearbySummary', () => {
         expect(screen.getByText('No charging stations nearby.')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
+
+    describe('among real stations', () => {
+        const real = (name: string, patch: object = {}) =>
+            station(name, {
+                source: { id: 1 },
+                status: 'UNKNOWN',
+                connectors: [{ type: 'CCS2', powerKW: 100, ports: 2 }],
+                ...patch,
+            });
+
+        it('names the nearest one, without saying that it is free', () => {
+            show({ stations: [real('KM 57 A'), real('Kuningan')], totalCount: 2 });
+            expect(screen.getByText('Nearest, 1.2 km: KM 57 A')).toBeInTheDocument();
+            expect(screen.queryByText(/free/i)).not.toBeInTheDocument();
+        });
+
+        it('passes by one that is closed or does not work', () => {
+            show({
+                stations: [
+                    real('Closed', { status: 'OFFLINE' }),
+                    real('Broken', { reportedBroken: true }),
+                    real('Next', { distanceKm: null }),
+                ],
+                totalCount: 3,
+            });
+            expect(screen.getByText('Nearest: Next')).toBeInTheDocument();
+        });
+
+        it('says so when none of them can be used', () => {
+            show({ stations: [real('Closed', { status: 'OFFLINE' })], totalCount: 1 });
+            expect(screen.getByText('All of them are closed or reported as not working')).toBeInTheDocument();
+        });
+    });
 });

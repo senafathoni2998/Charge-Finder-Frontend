@@ -3,7 +3,6 @@ import {
     buildMapsUrl,
     countActiveFilters,
     filterSummary,
-    isDemoStation,
     pointsToFrame,
     stationPrice,
 } from '../utils';
@@ -24,6 +23,10 @@ describe('buildMapsUrl', () => {
 });
 
 describe('stationPrice', () => {
+    it('is not known of every real station', () => {
+        expect(stationPrice({ currency: 'IDR' })).toBeNull();
+    });
+
     it('gives the price per kWh in the local format', () => {
         // Intl puts a non-breaking space after the currency.
         expect(stationPrice({ currency: 'IDR', perKwh: 2500 })?.replace(/\u00a0/g, ' ')).toBe(
@@ -116,27 +119,5 @@ describe('pointsToFrame', () => {
     it('frames everything when it does not know where the person is', () => {
         const stations = [at('a', null), at('b', null)];
         expect(pointsToFrame(stations, null)).toEqual(stations);
-    });
-});
-
-describe('isDemoStation', () => {
-    it('detects the demo name marker', () => {
-        expect(isDemoStation({ name: 'Fast Charge Hub (Demo · AVAILABLE)' })).toBe(
-            true
-        );
-    });
-
-    it('detects the demo notes marker', () => {
-        expect(
-            isDemoStation({ name: 'Anything', notes: 'Demo station — shown so…' })
-        ).toBe(true);
-    });
-
-    it('returns false for real stations', () => {
-        expect(isDemoStation({ name: 'Central Plaza', notes: 'Open 24/7' })).toBe(
-            false
-        );
-        expect(isDemoStation({ name: 'Central Plaza' })).toBe(false);
-        expect(isDemoStation({})).toBe(false);
     });
 });

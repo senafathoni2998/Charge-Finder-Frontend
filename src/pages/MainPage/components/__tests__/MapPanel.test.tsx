@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import MapPanel, {
     type MapPanelActions,
@@ -82,6 +82,7 @@ describe('MapPanel', () => {
     });
 
     const createViewState = (overrides?: Partial<MapPanelViewState>): MapPanelViewState => ({
+        kind: 'real',
         isMdUp: true,
         onRequestLocation: vi.fn(),
         locationLoading: false,
@@ -267,6 +268,71 @@ describe('MapPanel', () => {
             />
         );
         expect(screen.queryByText('4 stations within 20 km')).not.toBeInTheDocument();
+    });
+
+    // The notice above the samples lay over them.
+    describe('the zoom buttons of a phone', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+            vi.restoreAllMocks();
+        });
+
+        it('are below everything that floats over the top of the map', () => {
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(private measure: () => void) {}
+                    observe() {
+                        this.measure();
+                    }
+                    disconnect() {}
+                }
+            );
+            vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(189);
+            const { container } = render(
+                <MapPanel
+                    stationData={createStationData()}
+                    mapActions={createMapActions()}
+                    viewState={createViewState({ isMdUp: false })}
+                    search={<p>Search, filters and a notice</p>}
+                />
+            );
+            const corner = container.querySelector('.leaflet-top')!;
+            expect(getComputedStyle(corner).top).toBe('189px');
+        });
+    });
+
+    it('says whose data the real stations are', () => {
+        const credits = (kind: 'real' | 'sample') => {
+            const { container, unmount } = render(
+                <MapPanel
+                    stationData={createStationData()}
+                    mapActions={createMapActions()}
+                    viewState={createViewState({ kind })}
+                />
+            );
+            const text = container.querySelector('.leaflet-control-attribution')!.textContent;
+            unmount();
+            return text;
+        };
+        expect(credits('real')).toContain('Stations: Open Charge Map (CC BY 4.0), adapted');
+        expect(credits('sample')).not.toContain('Open Charge Map');
+    });
+
+    // The licence of the data asks for its name, and on a phone the button lay over it.
+    it.each([
+        ['the two lines of credits for real stations on a phone', 'real', false, '27px'],
+        ['the one line for samples', 'sample', false, '10px'],
+        ['the one line on a laptop', 'real', true, '10px'],
+    ] as const)('keeps the location button above %s', (_, kind, isMdUp, room) => {
+        render(
+            <MapPanel
+                stationData={createStationData()}
+                mapActions={createMapActions()}
+                viewState={createViewState({ kind, isMdUp })}
+            />
+        );
+        expect(getComputedStyle(screen.getByLabelText('Use my location')).marginBottom).toBe(room);
     });
 
     it('reports when the person takes hold of the map', () => {

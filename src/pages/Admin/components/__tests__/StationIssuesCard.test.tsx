@@ -94,6 +94,29 @@ describe('StationIssuesCard', () => {
         expect(card().queryByText(/the worst of/)).not.toBeInTheDocument();
     });
 
+    // It has no form: its data comes from Open Charge Map.
+    describe('a station that is really there', () => {
+        const showReal = (closed: boolean) => {
+            const result = found({ kind: 'reportedBroken', bad: 2, people: 2, latest: ago(2), notes: [] });
+            show({ ...result, stations: [{ ...result.stations[0], real: true, closed }] });
+        };
+
+        it('is opened, not edited', () => {
+            showReal(false);
+            expect(card().getByRole('link', { name: 'Open SPKLU Sudirman' })).toHaveAttribute(
+                'href',
+                '/station/s1'
+            );
+            expect(card().queryByRole('link', { name: /^Edit/ })).not.toBeInTheDocument();
+            expect(card().queryByText('Closed')).not.toBeInTheDocument();
+        });
+
+        it('says when somebody has closed it already', () => {
+            showReal(true);
+            expect(card().getByText('Closed')).toBeInTheDocument();
+        });
+    });
+
     it('says when it does not list all of them', () => {
         show({ ...found({ kind: 'notOnMap' }), found: 377 });
         expect(card().getByText('These are the worst of 377 stations.')).toBeInTheDocument();
@@ -101,7 +124,9 @@ describe('StationIssuesCard', () => {
 
     it('says so when nothing is wrong', () => {
         show({ ok: true, checked: 14, found: 0, stations: [] });
-        expect(card().getByText('Nothing odd about 14 stations.')).toBeInTheDocument();
+        expect(
+            card().getByText('Nothing odd about 14 sample stations. No real station is reported as broken.')
+        ).toBeInTheDocument();
         expect(card().queryByText(/probably wrong/)).not.toBeInTheDocument();
     });
 

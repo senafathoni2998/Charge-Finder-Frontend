@@ -49,7 +49,8 @@
     "full": "Penuh",
     "live": "Langsung",
     "fits": "Cocok untuk mobil Anda",
-    "none": "Belum ada data konektor."
+    "none": "Belum ada data konektor.",
+    "ports_other": "{{count}} port"
   },
   "amenities": {
     "title": "Fasilitas"
@@ -63,7 +64,9 @@
     "ultraFastServiceFee": "Biaya layanan per sesi, sangat cepat",
     "perMinute": "Per menit",
     "parking": "Parkir",
-    "none": "Belum ada tarif untuk stasiun ini."
+    "none": "Belum ada tarif untuk stasiun ini.",
+    "source": "Menurut Open Charge Map. Bisa ditambah biaya layanan.",
+    "unknown": "Belum ada yang mencatat tarifnya."
   },
   "reports": {
     "title": "Laporan pengendara",
@@ -190,7 +193,8 @@
     "link": "Tautan",
     "copy": "Salin tautan",
     "copied": "Tautan disalin",
-    "close": "Tutup"
+    "close": "Tutup",
+    "sample": "{{place}} (stasiun contoh)"
   },
   "page": {
     "ticketReady": "Tiket Anda siap. Colokkan konektor, lalu mulai mengisi daya.",
@@ -202,7 +206,8 @@
     "loadFailedTitle": "Stasiun ini gagal dimuat",
     "loadFailed": "Periksa koneksi Anda, lalu coba lagi.",
     "retry": "Coba lagi",
-    "backToMap": "Kembali ke peta"
+    "backToMap": "Kembali ke peta",
+    "couldNotChange": "Belum bisa diubah. Coba lagi."
   },
   "constants": {
     "payment": {
@@ -257,5 +262,30 @@
     "retryLocation": "Periksa lagi",
     "question": "Apa yang Anda temukan?",
     "failed": "Laporan gagal dikirim. Coba lagi."
+  },
+  "operator": {
+    "how": "Memulai dan membayar dilakukan di {{app}}.",
+    "howAndPorts": "Memulai, membayar, dan melihat port yang kosong dilakukan di {{app}}.",
+    "open": "Buka {{app}}",
+    "android": "{{app}} untuk Android",
+    "ios": "{{app}} untuk iPhone",
+    "noApp": "Dijalankan oleh {{operator}}. Ikuti petunjuk di mesinnya.",
+    "unknown": "Operatornya tidak diketahui. Ikuti petunjuk di mesinnya.",
+    "closed": "Stasiun ini sedang ditutup.",
+    "gone": "Menurut Open Charge Map, stasiun ini sudah tidak ada.",
+    "tryIt": "Hanya ingin mencoba mengisi daya?",
+    "samples": "Buka stasiun contoh"
+  },
+  "source": {
+    "from": "Data dari",
+    "checked": "Terakhir dipastikan di sana {{date}}.",
+    "correct": "Perbaiki data ini"
+  },
+  "admin": {
+    "title": "Admin",
+    "about": "Kalau tidak bisa dipakai, Anda bisa menutupnya. Data lainnya diperbaiki di Open Charge Map.",
+    "closed": "Ditutup oleh admin. Stasiun ini tetap ada di peta sebagai nonaktif, dan tidak dipakai di rute.",
+    "close": "Tutup stasiun ini",
+    "open": "Buka lagi"
   }
 }

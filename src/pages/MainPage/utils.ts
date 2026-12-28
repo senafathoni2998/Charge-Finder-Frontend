@@ -12,7 +12,7 @@ export const buildMapsUrl = (lat: number, lng: number) =>
 export const stationPrice = (
   pricing: StationPricing | undefined
 ): string | null =>
-  pricing && pricing.perKwh > 0
+  pricing?.perKwh
     ? `${formatCurrency(pricing.currency, pricing.perKwh)}/kWh`
     : null;
 
@@ -92,12 +92,3 @@ export const pointsToFrame = <T extends LatLng & { distanceKm: number | null }>(
     .slice(0, STATIONS_TO_FRAME);
   return [person, ...nearest];
 };
-
-// Identifies a backend-seeded demo station (see getStations' demo seeding). The
-// backend stamps the name "<name> (Demo · STATUS)" and a "Demo station …" note.
-export const isDemoStation = (station: {
-  name?: string;
-  notes?: string | null;
-}): boolean =>
-  Boolean(station.name?.includes("(Demo")) ||
-  Boolean(station.notes?.startsWith("Demo station"));

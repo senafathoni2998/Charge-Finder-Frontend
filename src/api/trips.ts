@@ -13,7 +13,10 @@ export type PlanStop = {
     address?: string;
     lat: number;
     lng: number;
-  } & Pick<Station, "trustScore" | "trustSampleCount" | "reportedBroken">;
+  } & Pick<
+    Station,
+    "operator" | "trustScore" | "trustSampleCount" | "reportedBroken"
+  >;
   connectorType: string;
   powerKW: number;
   distanceFromPrevKm: number;
@@ -112,6 +115,8 @@ type DeleteResult = { ok: boolean; error?: string };
 // the backend/vehicle defaults instead of overriding them with empty values.
 const buildBody = (input: PlanInput): Record<string, unknown> => {
   const body: Record<string, unknown> = {
+    // Nobody can charge at a sample on the way.
+    kind: "real",
     origin: { lat: input.origin.lat, lng: input.origin.lng, ...(input.origin.label ? { label: input.origin.label } : {}) },
     destination: {
       lat: input.destination.lat,

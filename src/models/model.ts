@@ -1,4 +1,5 @@
-export type Availability = "AVAILABLE" | "BUSY" | "OFFLINE";
+// Nobody tells the app which ports of a real station are taken. Those are UNKNOWN.
+export type Availability = "AVAILABLE" | "BUSY" | "OFFLINE" | "UNKNOWN";
 export type ConnectorType = "CCS2" | "Type2" | "CHAdeMO";
 export type ChargingSpeed = "NORMAL" | "FAST" | "ULTRA_FAST";
 
@@ -6,7 +7,8 @@ export type Connector = {
   type: ConnectorType;
   powerKW: number;
   ports: number; // total ports of this connector type
-  availablePorts: number; // currently available ports
+  /** Currently available ports. Not known of a real station. */
+  availablePorts?: number;
 };
 
 export type StationPhoto = {
@@ -16,7 +18,8 @@ export type StationPhoto = {
 
 export type StationPricing = {
   currency: string;
-  perKwh: number;
+  /** Left out at a real station whose price nobody wrote down. */
+  perKwh?: number;
   fastPerKwh?: number;
   ultraFastPerKwh?: number;
   /** Asked once per session, on top of the price per kWh. */
@@ -28,6 +31,21 @@ export type StationPricing = {
 
 export type Station = {
   id: string;
+  /** Only a station that is really there has one. See isReal in utils/stations.ts. */
+  source?: {
+    /** Its number at Open Charge Map. */
+    id: number;
+    /** When somebody there last made sure of it. Only on the page of the station. */
+    verifiedAt?: string;
+    /** Out of order, according to Open Charge Map. */
+    closed?: boolean;
+    /** No longer at Open Charge Map. */
+    gone?: boolean;
+  };
+  /** Who runs a real station, when that is known. */
+  operator?: string;
+  /** Closed by an admin of this app. Only used at real stations. */
+  closedByAdmin?: boolean;
   name: string;
   lat: number;
   lng: number;

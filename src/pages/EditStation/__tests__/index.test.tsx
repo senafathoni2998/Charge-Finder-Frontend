@@ -61,6 +61,7 @@ const open = async () => {
                 [
                     { path: '/admin/stations/:stationId/edit', Component: EditStationPage },
                     { path: '/admin', Component: Admin },
+                    { path: '/station/:id', element: <p>Page of the station</p> },
                 ],
                 { initialEntries: ['/admin/stations/s1/edit'] }
             )}
@@ -105,6 +106,12 @@ describe('EditStationPage', () => {
         freeNow(3);
         URL.createObjectURL = vi.fn(() => 'blob:preview');
         URL.revokeObjectURL = vi.fn();
+    });
+
+    // The server would refuse whatever is changed here.
+    it('has no form for a station that is really there', async () => {
+        await show({ ...plaza, source: { id: 480111 }, status: 'UNKNOWN' });
+        expect(screen.getByText('Page of the station')).toBeInTheDocument();
     });
 
     it('starts with what is known about the station', async () => {

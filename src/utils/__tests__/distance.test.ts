@@ -262,6 +262,20 @@ describe('distance utils', () => {
              expect(result[1].name).toBe('Station A'); // A is closer
              expect(result[2].name).toBe('Far Station');
         });
+
+        // Nobody tells us which ports of a real station are taken.
+        it('puts a closed real station behind the ones that may be free', () => {
+            const real = { ...stations[0], source: { id: 1 }, isChargingHere: false };
+            const result = filterStations(
+                [
+                    { ...real, id: 'closed', status: 'OFFLINE' },
+                    { ...real, id: 'open', status: 'UNKNOWN', lat: 10.1 },
+                ],
+                all,
+                userCenter
+            );
+            expect(result.map((s) => s.id)).toEqual(['open', 'closed']);
+        });
     });
 
     describe('formatDistance', () => {

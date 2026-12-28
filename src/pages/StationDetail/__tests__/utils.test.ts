@@ -26,7 +26,7 @@ describe('StationDetail utils', () => {
             const result = getSharePayload(mockStation);
             expect(result).toEqual({
                 title: 'Test Station',
-                text: 'Test Station, 123 Test St',
+                text: 'Test Station, 123 Test St (sample station)',
                 url: `${window.location.origin}/station/st-001`,
             });
         });
@@ -41,7 +41,13 @@ describe('StationDetail utils', () => {
         });
 
         it('leaves out an empty address', () => {
-            expect(getSharePayload({ ...mockStation, address: '' }).text).toBe('Test Station');
+            expect(getSharePayload({ ...mockStation, address: '' }).text).toBe('Test Station (sample station)');
+        });
+
+        // Whoever gets it would drive there.
+        it('only calls a sample a sample', () => {
+            const real = { ...mockStation, source: { id: 7 } };
+            expect(getSharePayload(real).text).toBe('Test Station, 123 Test St');
         });
     });
 });

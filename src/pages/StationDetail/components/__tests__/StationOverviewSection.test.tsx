@@ -122,16 +122,7 @@ describe('StationOverviewSection', () => {
     });
 
     it('holds its place while the station loads', () => {
-        const { container } = render(
-            <StationOverviewSection
-                station={null}
-                isChargingHere={false}
-                cars={[]}
-                distanceKm={null}
-                onOpenMaps={vi.fn()}
-                onShare={vi.fn()}
-            />
-        );
+        const { container } = render(<StationOverviewSection station={null} />);
         expect(container.querySelectorAll('.MuiSkeleton-root').length).toBeGreaterThan(0);
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });

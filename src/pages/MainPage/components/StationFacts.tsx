@@ -2,12 +2,14 @@ import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { stationPorts } from "../../../utils/distance";
+import { isReal } from "../../../utils/stations";
 import type { Station } from "../types";
 import { stationPrice } from "../utils";
 import StatusDot from "./StatusDot";
 
 // The two things a driver compares stations by: is there a free port, and what does
-// it cost. Renders bare items so the caller decides what else shares the row.
+// it cost. Nobody knows the first of a real station, so there it is who runs it: that says
+// which app one needs. Renders bare items so the caller decides what else shares the row.
 export default function StationFacts({
   station,
 }: {
@@ -22,7 +24,13 @@ export default function StationFacts({
     <>
       {/* The counter keeps its last value when a station goes down, so an offline
           one would still promise free ports. */}
-      {total > 0 && station.status !== "OFFLINE" ? (
+      {isReal(station) ? (
+        station.operator ? (
+          <Typography variant="body2" sx={{ fontWeight: 800, color: UI.text }}>
+            {station.operator}
+          </Typography>
+        ) : null
+      ) : total > 0 && station.status !== "OFFLINE" ? (
         <Box
           sx={{
             display: "inline-flex",

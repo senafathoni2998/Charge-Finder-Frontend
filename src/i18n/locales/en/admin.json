@@ -5,9 +5,9 @@
   },
   "stats": {
     "title": "Overview",
-    "stations": "Stations",
+    "stations": "Sample stations",
     "available": "{{count}} available",
-    "offline": "Offline stations",
+    "offline": "Offline samples",
     "users": "Users",
     "suspended": "{{count}} suspended",
     "admins": "Admins"
@@ -15,11 +15,13 @@
   "issues": {
     "title": "Needs a look",
     "subtitle": "Data that is probably wrong. What harms drivers most comes first.",
-    "none_one": "Nothing odd about {{count}} station.",
-    "none_other": "Nothing odd about {{count}} stations.",
+    "none_one": "Nothing odd about {{count}} sample station. No real station is reported as broken.",
+    "none_other": "Nothing odd about {{count}} sample stations. No real station is reported as broken.",
     "worst_one": "This is the worst of {{count}} station.",
     "worst_other": "These are the worst of {{count}} stations.",
     "edit": "Edit {{name}}",
+    "open": "Open {{name}}",
+    "closed": "Closed",
     "reportedBroken_one": "This week {{bad}} of {{count}} driver found it broken or out of reach, the last one {{when}}.",
     "reportedBroken_other": "This week {{bad}} of {{count}} drivers found it broken or out of reach, the last one {{when}}.",
     "closedReserved_one": "Offline, but {{count}} reservation is still to come: {{when}}.",
@@ -37,7 +39,7 @@
   },
   "actionsFor": "Actions for {{name}}",
   "stationCard": {
-    "title": "Stations",
+    "title": "Sample stations",
     "add": "Add station",
     "search": "Search stations",
     "searchPlaceholder": "Name, address or ID",

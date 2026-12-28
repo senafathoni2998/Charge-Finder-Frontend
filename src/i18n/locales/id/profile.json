@@ -32,10 +32,11 @@
     "keep": "Kembali",
     "unknownStation": "Stasiun tidak diketahui",
     "unknownTime": "Waktu belum ditentukan",
-    "notGuaranteed": "Reservasi mencatat rencana Anda, tidak menahan port. Pengemudi lain mungkin masih mengisi daya saat Anda tiba.",
-    "offline": "Stasiun ini sedang nonaktif. Cek lagi sebelum berangkat, atau batalkan reservasinya.",
+    "notGuaranteed": "Ini di stasiun contoh, yang tidak ada di dunia nyata. Reservasi hanya mencatat rencana, tidak menahan port.",
+    "offline": "Stasiun ini sedang nonaktif. Cek lagi nanti, atau batalkan reservasinya.",
     "gone": "Stasiun ini sudah dihapus dari aplikasi, jadi reservasi ini tidak berlaku lagi.",
-    "empty": "Belum ada reservasi. Untuk merencanakan pengisian, buka stasiun lalu pilih Reservasi.",
+    "empty": "Belum ada reservasi. Anda bisa mencobanya di stasiun contoh.",
+    "samples": "Buka stasiun contoh",
     "showPast": "Lihat {{count}} sebelumnya",
     "hidePast": "Sembunyikan yang sebelumnya",
     "status": {
@@ -46,6 +47,7 @@
   },
   "history": {
     "title": "Riwayat pengisian daya",
+    "simulated": "Di stasiun contoh. Pembayarannya simulasi.",
     "empty": "Tidak ada pengisian daya pada {{month}}.",
     "previousMonth": "Bulan sebelumnya",
     "nextMonth": "Bulan berikutnya",

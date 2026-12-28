@@ -2,11 +2,11 @@ import { Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
+import { isReal } from "../../../utils/stations";
 import { formatTimeAgo } from "../../../utils/time";
 import type { StationWithDistance } from "../types";
 
-// How far the station is and how fresh its data is. Either half is left out when it
-// is not known.
+// How far the station is and how fresh its data is. Whatever is not known is left out.
 export default function StationFootnote({
   station,
 }: {
@@ -14,7 +14,9 @@ export default function StationFootnote({
 }) {
   const { t } = useTranslation("mainPage");
   const distance = formatDistance(station.distanceKm);
-  const updated = formatTimeAgo(station.lastUpdatedISO);
+  // The page of a real station says when somebody last made sure of it.
+  const updated = isReal(station) ? null : formatTimeAgo(station.lastUpdatedISO);
+  if (!distance && !updated) return null;
 
   return (
     <Stack

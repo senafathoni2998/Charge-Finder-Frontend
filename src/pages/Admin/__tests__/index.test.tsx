@@ -94,7 +94,7 @@ const show = async (state?: unknown) => {
 
 const card = (title: string) =>
     within(screen.getByRole('region', { name: title }) as HTMLElement);
-const stations = () => card('Stations');
+const stations = () => card('Sample stations');
 const users = () => card('Users');
 /** The names in a card, from top to bottom. */
 const rows = (inside: ReturnType<typeof card>) =>
@@ -149,7 +149,7 @@ describe('AdminPage', () => {
         api.fetchStationIssues.mockResolvedValue(odd());
         const question = await pick('Station b', 'Delete');
         fireEvent.click(question.getByRole('button', { name: 'Delete' }));
-        expect(await issues.findByText('Nothing odd about 3 stations.')).toBeInTheDocument();
+        expect(await issues.findByText(/^Nothing odd about 3 sample stations/)).toBeInTheDocument();
     });
 
     // "100 users" used to be the size of the first page, not the number of users.
@@ -157,8 +157,8 @@ describe('AdminPage', () => {
         usersLoaded([user('u1', 'Ana', { role: 'admin' }), user('u3', 'Citra')], 640);
         await show();
         expect(totals()).toEqual([
-            '3Stations1 available',
-            '1Offline stations',
+            '3Sample stations1 available',
+            '1Offline samples',
             '640Users',
             '1Admins',
         ]);

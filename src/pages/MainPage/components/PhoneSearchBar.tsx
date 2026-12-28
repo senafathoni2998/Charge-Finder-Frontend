@@ -1,11 +1,11 @@
-import { Badge, Box, Chip, IconButton, Stack } from "@mui/material";
+import { Badge, Box, Chip, IconButton, Stack, Typography } from "@mui/material";
 import BatteryAlertIcon from "@mui/icons-material/BatteryAlert";
 import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
 import TuneIcon from "@mui/icons-material/Tune";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
-import { statusColor } from "../../../utils/map";
+import { LEGEND, statusColor } from "../../../utils/map";
 import { CONNECTOR_OPTIONS, STATUS_OPTIONS } from "../constants";
 import type { FilterControlsProps } from "../types";
 import { countActiveFilters } from "../utils";
@@ -24,14 +24,17 @@ function QuickFilter({
   icon,
   active,
   onClick,
+  ref,
 }: {
   label: string;
   icon?: ReactElement;
   active?: boolean;
   onClick: () => void;
+  ref?: Ref<HTMLElement>;
 }) {
   return (
     <Chip
+      ref={ref as Ref<HTMLDivElement>}
       clickable
       label={label}
       icon={icon}
@@ -56,6 +59,41 @@ function QuickFilter({
   );
 }
 
+// What the colours of real stations mean. There is no filter that says it.
+function RealLegend() {
+  const { t } = useTranslation();
+  return (
+    <Stack
+      direction="row"
+      spacing={1.25}
+      sx={{
+        ...FLOATING_SX,
+        flexShrink: 0,
+        alignItems: "center",
+        px: 1.5,
+        borderRadius: 999,
+      }}
+    >
+      {LEGEND.real.map(({ label, color }) => (
+        <Stack
+          key={label}
+          direction="row"
+          spacing={0.75}
+          sx={{ alignItems: "center" }}
+        >
+          <StatusDot color={color} />
+          <Typography
+            variant="caption"
+            sx={{ color: UI.text2, fontWeight: 700, whiteSpace: "nowrap" }}
+          >
+            {t(label)}
+          </Typography>
+        </Stack>
+      ))}
+    </Stack>
+  );
+}
+
 type PhoneSearchBarProps = Pick<
   FilterControlsProps,
   "filterValues" | "filterActions" | "carState"
@@ -64,11 +102,16 @@ type PhoneSearchBarProps = Pick<
   /** What is left in the battery, when that is little. */
   batteryPercent?: number | null;
   onLowBattery?: () => void;
+  /** Goes below it, over the map. */
+  notice?: ReactNode;
+  /** The switch to the samples. */
+  samplesRef?: Ref<HTMLElement>;
 };
 
 /**
  * Search and the most used filters, floating over the top of the phone map. The
- * dots on the availability filters match the markers, so they are the legend too.
+ * dots on the availability filters match the markers, so they are the legend of the
+ * samples too.
  */
 export default function PhoneSearchBar({
   filterValues,
@@ -77,9 +120,11 @@ export default function PhoneSearchBar({
   onOpenFilters,
   batteryPercent = null,
   onLowBattery,
+  notice,
+  samplesRef,
 }: PhoneSearchBarProps) {
   const { t } = useTranslation("mainPage");
-  const { query, status, connectorSet, useCarFilter } = filterValues;
+  const { query, status, connectorSet, useCarFilter, samples } = filterValues;
   const { activeCar } = carState;
   const activeCount = countActiveFilters(filterValues);
 
@@ -119,7 +164,10 @@ export default function PhoneSearchBar({
           <Badge
             badgeContent={activeCount}
             sx={{
-              "& .MuiBadge-badge": { backgroundColor: UI.brand, color: "white" },
+              "& .MuiBadge-badge": {
+                backgroundColor: UI.brand,
+                color: "white",
+              },
             }}
           >
             <TuneIcon />
@@ -147,17 +195,19 @@ export default function PhoneSearchBar({
             onClick={onLowBattery}
           />
         ) : null}
-        {STATUS_OPTIONS.map(({ value, labelKey }) => (
-          <QuickFilter
-            key={value}
-            label={t(labelKey)}
-            icon={<StatusDot color={statusColor(value)} />}
-            active={status === value}
-            onClick={() =>
-              filterActions.onStatusChange(status === value ? "" : value)
-            }
-          />
-        ))}
+        {samples
+          ? STATUS_OPTIONS.map(({ value, labelKey }) => (
+              <QuickFilter
+                key={value}
+                label={t(labelKey)}
+                icon={<StatusDot color={statusColor(value)} />}
+                active={status === value}
+                onClick={() =>
+                  filterActions.onStatusChange(status === value ? "" : value)
+                }
+              />
+            ))
+          : null}
         {activeCar?.connectorTypes.length ? (
           <QuickFilter
             label={t("car.fits", { car: activeCar.name })}
@@ -177,7 +227,18 @@ export default function PhoneSearchBar({
                 onClick={() => filterActions.onToggleConnector(connector)}
               />
             ))}
+        <QuickFilter
+          ref={samplesRef}
+          label={t("samples.label")}
+          active={samples}
+          onClick={() => filterActions.onSamplesChange(!samples)}
+        />
+        {samples ? null : <RealLegend />}
       </Box>
+
+      <Stack spacing={1} sx={{ pb: 1, "&:empty": { display: "none" } }}>
+        {notice}
+      </Stack>
     </Stack>
   );
 }

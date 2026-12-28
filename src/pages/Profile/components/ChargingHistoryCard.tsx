@@ -41,7 +41,10 @@ export default function ChargingHistoryCard() {
   const [month, setMonth] = useState(() => monthOf(new Date()));
 
   return (
-    <SectionCard title={t("history.title")}>
+    <SectionCard
+      title={t("history.title")}
+      subtitle={t("history.simulated")}
+    >
       <Stack
         direction="row"
         sx={{ alignItems: "center", justifyContent: "space-between" }}

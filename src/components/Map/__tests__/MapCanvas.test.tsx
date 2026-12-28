@@ -47,6 +47,9 @@ vi.mock('react-leaflet', () => {
       );
     },
     TileLayer: () => <div data-testid="tile-layer" />,
+    LayerGroup: ({ attribution }: any) => (
+      <div data-testid="credit" dangerouslySetInnerHTML={{ __html: attribution }} />
+    ),
     CircleMarker: ({ children, eventHandlers, interactive = true }: any) => (
       <div data-testid="circle-marker" data-takes-taps={interactive} onClick={eventHandlers?.click}>
         {children}
@@ -268,6 +271,43 @@ describe('MapCanvas', () => {
     expect(screen.getByTestId('tooltip')).toHaveTextContent('Tunjungan • Available');
   });
 
+  describe('with real stations', () => {
+    const real = { ...surabaya, lat: 1, lng: 1, source: { id: 1 }, status: 'UNKNOWN' };
+    const show = (patch: object = {}) =>
+      render(<MapCanvas {...defaultProps} kind="real" stations={[{ ...real, ...patch }]} />);
+
+    it('explains its colours without a word about free ports', () => {
+      show();
+      for (const label of ['Station', 'Reported as not working', 'Offline', 'You']) {
+        expect(screen.getByText(label)).toBeInTheDocument();
+      }
+      expect(screen.queryByText('Available')).not.toBeInTheDocument();
+      expect(screen.queryByText('Busy')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['', {}],
+      [' • Reported as not working', { reportedBroken: true }],
+      [' • Offline', { status: 'OFFLINE', reportedBroken: true }],
+    ])('names a station with what is known of it: "%s"', (state, patch) => {
+      show(patch);
+      expect(screen.getByTestId('tooltip').textContent).toBe(`Tunjungan${state}`);
+    });
+
+    // Whoever uses the data has to say whose it is, where people see it.
+    it('says where they come from, and samples do not', () => {
+      const { unmount } = show();
+      expect(screen.getByRole('link', { name: 'Open Charge Map' })).toHaveAttribute(
+        'href',
+        'https://openchargemap.org'
+      );
+      expect(screen.getByTestId('credit')).toHaveTextContent('CC BY 4.0');
+      unmount();
+      render(<MapCanvas {...defaultProps} stations={[]} />);
+      expect(screen.queryByTestId('credit')).not.toBeInTheDocument();
+    });
+  });
+
   describe('moving the map', () => {
     const near: any = { id: '1', name: 'A', lat: 1, lng: 1, status: 'AVAILABLE' };
 
@@ -377,6 +417,13 @@ describe('MapCanvas', () => {
         paddingBottomRight: [36, 150],
       });
     });
+  });
+
+  it('keeps a station clear of a notice below the search bar', () => {
+    size = PHONE;
+    const near: any = { id: '1', name: 'A', lat: 1, lng: 1, status: 'AVAILABLE' };
+    render(<MapCanvas {...defaultProps} compact topInset={189} stations={[near]} />);
+    expect(mockMap.fitBounds.mock.lastCall![1].paddingTopLeft).toEqual([36, 217]);
   });
 
   // On a phone the coloured filter chips above the map double as the legend.

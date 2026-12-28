@@ -120,15 +120,19 @@ describe('map page: what the map shows', () => {
         };
         localStorage.clear();
         vi.mocked(fetchStations).mockReset();
-        vi.mocked(fetchStations).mockImplementation(async (params: any) => ({
-            ok: true,
-            stations: [
-                station('a', params.lat + 0.01, params.lng),
-                station('b', params.lat + 0.05, params.lng, {
-                    connectors: [{ type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 }],
-                }),
-            ],
-        }) as any);
+        vi.mocked(fetchStations).mockImplementation(async (params: any) => {
+            const kind = params.kind === 'real' ? { source: { id: 1 }, status: 'UNKNOWN' } : {};
+            return {
+                ok: true,
+                stations: [
+                    station('a', params.lat + 0.01, params.lng, kind),
+                    station('b', params.lat + 0.05, params.lng, {
+                        ...kind,
+                        connectors: [{ type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 }],
+                    }),
+                ],
+            } as any;
+        });
     });
 
     afterEach(() => {
@@ -151,7 +155,7 @@ describe('map page: what the map shows', () => {
             setup();
             await loaded();
             expect(screen.getByText(notice)).toBeInTheDocument();
-            expect(localStorage.getItem('cf_nearby_stations_v1')).toBeNull();
+            expect(localStorage.getItem('cf_real_stations_v1')).toBeNull();
         });
 
         it('looks again by itself until it can', async () => {
@@ -314,6 +318,164 @@ describe('map page: what the map shows', () => {
         });
     });
 
+    describe('two kinds of stations', () => {
+        const real = (id: string, patch = {}) =>
+            station(id, JAKARTA.lat, JAKARTA.lng, {
+                source: { id: 1 },
+                status: 'UNKNOWN',
+                connectors: [{ type: 'CCS2', powerKW: 120, ports: 2 }],
+                ...patch,
+            });
+        const answer = (stations: object[]) =>
+            vi.mocked(fetchStations).mockImplementation(async () => ({ ok: true, stations }) as any);
+        const switchTo = (samples: boolean) => act(() => panel.filterActions.onSamplesChange(samples));
+
+        it('looks for real ones, until somebody wants samples', async () => {
+            setup();
+            await loaded();
+            expect(lastSearch().kind).toBe('real');
+            expect(map.viewState.kind).toBe('real');
+            expect(screen.queryByText(/do not exist/)).not.toBeInTheDocument();
+
+            switchTo(true);
+            await waitFor(() => expect(lastSearch().kind).toBe('sample'));
+            expect(url()).toContain('samples=1');
+            expect(map.viewState.kind).toBe('sample');
+            expect(screen.getByText(/do not exist/)).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Real stations' }));
+            await waitFor(() => expect(lastSearch().kind).toBe('real'));
+            expect(url()).not.toContain('samples');
+        });
+
+        // A driver would take a sample for a place to go to.
+        it('never shows one kind as the other while it loads', async () => {
+            setup();
+            await loaded();
+            vi.mocked(fetchStations).mockImplementation(() => new Promise(() => {}));
+            switchTo(true);
+            expect(map.stationData.stations).toEqual([]);
+            expect(panel.stationsState.loading).toBe(true);
+        });
+
+        it('does not take a slow answer about the one for the other', async () => {
+            let slow = (_: unknown) => {};
+            vi.mocked(fetchStations).mockImplementation(({ kind }: any) =>
+                kind === 'sample'
+                    ? new Promise((resolve) => (slow = resolve as never))
+                    : (Promise.resolve({ ok: true, stations: [real('a')] }) as any)
+            );
+            setup({ path: '/?samples=1' });
+            switchTo(false);
+            await loaded();
+            await act(async () => slow({ ok: true, stations: [station('sample', 1, 1)] }));
+            expect(map.stationData.stations.map((s: any) => s.id)).toEqual(['a']);
+        });
+
+        // The message about the old list was over the map that was still empty.
+        it('forgets how old the one was when the other is asked for', async () => {
+            vi.mocked(fetchStations).mockResolvedValue({
+                ok: true,
+                stations: [real('a')],
+                savedAt: Date.now() - 2 * 3_600_000,
+            } as any);
+            setup();
+            await loaded();
+            expect(screen.getByText(/saved 2 hours ago/)).toBeInTheDocument();
+            vi.mocked(fetchStations).mockImplementation(() => new Promise(() => {}));
+            switchTo(true);
+            expect(screen.queryByText(/saved 2 hours ago/)).not.toBeInTheDocument();
+        });
+
+        // The button goes away with the notice, and the keyboard would start all over.
+        it('puts the keyboard on the switch after leaving the samples', async () => {
+            const switchRef = { focus: vi.fn() };
+            setup({ path: '/?samples=1' });
+            await loaded();
+            panel.samplesRef.current = switchRef;
+            fireEvent.click(screen.getByRole('button', { name: 'Real stations' }));
+            expect(switchRef.focus).toHaveBeenCalled();
+        });
+
+        it('shows real ones whatever availability an old link asks for', async () => {
+            answer([real('a')]);
+            setup({ path: '/?status=AVAILABLE' });
+            await loaded();
+            expect(panel.filterValues.status).toBe('');
+        });
+
+        it('starts afresh when the kind changes', async () => {
+            setup({ path: '/?samples=1&status=AVAILABLE&station=a&q=Station' });
+            await loaded();
+            switchTo(false);
+            await waitFor(() => expect(url()).toBe('/?q=Station'));
+        });
+
+        it('does not fall back on samples without a connection', async () => {
+            setup({ path: '/?samples=1' });
+            await loaded();
+            vi.mocked(fetchStations).mockImplementation(async () => ({ ok: false, stations: [], error: 'offline' }) as any);
+            switchTo(false);
+            await waitFor(() => expect(panel.stationsState.error).toBe('offline'));
+            expect(map.stationData.stations).toEqual([]);
+        });
+
+        describe('while a car is charging at a sample', () => {
+            const cars = [{ ...CAR, chargingStatus: 'CHARGING' }];
+            beforeEach(() => {
+                vi.mocked(fetchStations).mockImplementation(async (params: any) => ({
+                    ok: true,
+                    stations:
+                        params.kind === 'real'
+                            ? [real('a')]
+                            : [station('b', 1, 1), station('c', 1, 1, { isChargingHere: true })],
+                }) as any);
+            });
+            const line = /Your car is charging at Station c, a sample station/;
+
+            // Only the map ever led there.
+            it('leads back to it from the map of real ones', async () => {
+                setup({ cars });
+                await loaded();
+                expect(await screen.findByText(line)).toBeInTheDocument();
+                expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/station/c');
+            });
+
+            it('asks again when the server did not answer', async () => {
+                vi.useFakeTimers();
+                try {
+                    let asked = 0;
+                    vi.mocked(fetchStations).mockImplementation(async (params: any) => {
+                        if (params.kind === 'real') return { ok: true, stations: [real('a')] } as any;
+                        asked += 1;
+                        return asked === 1
+                            ? { ok: false, stations: [] }
+                            : { ok: true, stations: [station('c', 1, 1, { isChargingHere: true })] };
+                    });
+                    setup({ cars });
+                    await act(() => vi.advanceTimersByTimeAsync(1_000));
+                    expect(screen.queryByText(line)).not.toBeInTheDocument();
+                    await act(() => vi.advanceTimersByTimeAsync(30_000));
+                    expect(screen.getByText(line)).toBeInTheDocument();
+                } finally {
+                    vi.useRealTimers();
+                }
+            });
+
+            it('leaves it to the map of samples', async () => {
+                setup({ cars, path: '/?samples=1' });
+                await loaded();
+                expect(screen.queryByText(line)).not.toBeInTheDocument();
+            });
+
+            it('does not ask when no car is', async () => {
+                setup({ cars: [CAR] });
+                await loaded();
+                expect(vi.mocked(fetchStations).mock.calls.every(([params]) => params?.kind === 'real')).toBe(true);
+            });
+        });
+    });
+
     describe('match my car', () => {
         it('is on for a driver with a car, without touching their own filters', async () => {
             setup({ cars: [CAR] });
@@ -426,8 +588,44 @@ describe('map page: what the map shows', () => {
             await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         });
 
-        it('filters from the chips above the map', async () => {
+        it('changes the kind of stations above the map, and explains the colours there', async () => {
             setup();
+            await loaded();
+            expect(screen.queryByRole('button', { name: 'Busy' })).not.toBeInTheDocument();
+            expect(screen.getByText('Reported as not working')).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', { name: 'Sample stations' }));
+            await waitFor(() => expect(url()).toContain('samples=1'));
+            expect(screen.getByRole('button', { name: 'Busy' })).toBeInTheDocument();
+            expect(screen.queryByText('Reported as not working')).not.toBeInTheDocument();
+            expect(screen.getByText(/do not exist/)).toBeInTheDocument();
+        });
+
+        // It lay over it, and without that a sample looks like a place to go to.
+        it('says that the stations are old below the note about samples, not on top', async () => {
+            vi.mocked(fetchStations).mockResolvedValue({
+                ok: true,
+                stations: [station('a', JAKARTA.lat, JAKARTA.lng)],
+                savedAt: Date.now() - 2 * 3_600_000,
+            } as any);
+            setup({ path: '/?samples=1' });
+            await loaded();
+            const old = screen.getByText(/These were saved 2 hours ago/);
+            expect(old.closest('.MuiSnackbar-root')).toBeNull();
+            expect(screen.getByText(/do not exist/).compareDocumentPosition(old)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING
+            );
+        });
+
+        it('puts the keyboard on the chip after leaving the samples', async () => {
+            setup({ path: '/?samples=1' });
+            await loaded();
+            fireEvent.click(screen.getByRole('button', { name: 'Real stations' }));
+            expect(screen.getByRole('button', { name: 'Sample stations' })).toHaveFocus();
+        });
+
+        it('filters from the chips above the map', async () => {
+            setup({ path: '/?samples=1' });
             await loaded();
             fireEvent.click(screen.getByRole('button', { name: 'Busy' }));
             await waitFor(() => expect(url()).toContain('status=BUSY'));

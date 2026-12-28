@@ -16,7 +16,7 @@ import {
 import DirectionsIcon from "@mui/icons-material/Directions";
 import { useTranslation } from "react-i18next";
 import { fetchStations } from "../../../api/stations";
-import { StationLink, TrustBadge } from "../../../components";
+import { StationCredit, StationLink, TrustBadge } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import { useRequest } from "../../../hooks/useRequest";
 import type { ConnectorType, Station } from "../../../models/model";
@@ -28,7 +28,6 @@ import { formatTimeAgo } from "../../../utils/time";
 import { findReachable, type Reachable } from "../reach";
 import { buildMapsUrl } from "../utils";
 import StationFacts from "./StationFacts";
-import StatusChip from "./StatusChip";
 
 // Further than a driver with little left can go, so another number needs no new search.
 const SEARCH_RADIUS_KM = 100;
@@ -165,13 +164,14 @@ const loadStations = async (
 ) => {
   const { ok, stations, savedAt } = await fetchStations({
     ...from,
+    kind: "real",
     radiusKm: SEARCH_RADIUS_KM,
     connectorTypes,
     fresh: true,
     signal,
   });
   if (ok) return { ok, stations, savedAt };
-  const saved = loadNearbyStations();
+  const saved = loadNearbyStations("real");
   return {
     ok: saved !== null,
     stations: saved?.stations ?? [],
@@ -232,6 +232,11 @@ function Results({
               distance: `${formatAmount((closest && rangeKm) ?? SEARCH_RADIUS_KM)} km`,
             })}
       </Typography>
+      {closest ? (
+        <Typography variant="body2" sx={{ color: UI.text2 }}>
+          {t("lowBattery.portsUnknown")}
+        </Typography>
+      ) : null}
       {count && !nearest ? (
         <Typography variant="body2" sx={{ color: UI.text2 }}>
           {t("lowBattery.noneUsable")}
@@ -283,6 +288,7 @@ function Results({
           </Stack>
         </Box>
       ) : null}
+      {closest ? <StationCredit /> : null}
     </Stack>
   );
 }
@@ -301,10 +307,6 @@ const Facts = ({ children }: { children: ReactNode }) => (
 /** Whether somebody can charge there, as far as anybody knows. */
 const State = ({ station }: { station: Station }) => (
   <>
-    {/* Set by an admin. The ports of a busy station can still look free. */}
-    {station.status === "AVAILABLE" ? null : (
-      <StatusChip status={station.status} />
-    )}
     <StationFacts station={station} />
     <TrustBadge
       score={station.trustScore}

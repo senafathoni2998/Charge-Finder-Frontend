@@ -185,4 +185,13 @@ describe('main page search state', () => {
             }
         });
     });
+
+    // Someone who comes back from a sample should not end up among real stations.
+    it('remembers that the samples are on, and says nothing when they are not', () => {
+        expect(parse('samples=1').samples).toBe(true);
+        expect(parse('').samples).toBe(false);
+        expect(parse('samples=yes').samples).toBe(false);
+        expect(serializeSearchState({ ...DEFAULT_SEARCH_STATE, samples: true }).toString()).toBe('samples=1');
+        expect(serializeSearchState(DEFAULT_SEARCH_STATE).toString()).toBe('');
+    });
 });

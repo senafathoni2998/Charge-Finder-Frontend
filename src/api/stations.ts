@@ -1,5 +1,6 @@
 import type { Station, StationAvailability } from "../models/model";
 import i18n from "../i18n";
+import { isReal, type StationKind } from "../utils/stations";
 import { apiRequest } from "./client";
 
 type FetchStationsResult = {
@@ -23,6 +24,8 @@ type FetchStationsParams = {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  /** Real ones need a place. Left out, the server sends samples. */
+  kind?: StationKind;
   /** Only stations with one of these plugs, such as "CCS2,Type2". Needs a place. */
   connectorTypes?: string;
   signal?: AbortSignal;
@@ -40,11 +43,17 @@ type FetchStationResult = {
   error?: string;
 };
 
+// What a list of real stations leaves out, because they never have it.
+const complete = (station: Station): Station =>
+  station.source
+    ? { ...station, photos: [], amenities: [], lastUpdatedISO: "" }
+    : station;
+
 // Loads stations from the backend, returning an empty list on failures.
 export const fetchStations = async (
   params: FetchStationsParams = {}
 ): Promise<FetchStationsResult> => {
-  const { lat, lng, radiusKm, connectorTypes, signal, fresh } = params;
+  const { lat, lng, radiusKm, kind, connectorTypes, signal, fresh } = params;
   const query = new URLSearchParams();
   const hasLat = Number.isFinite(lat);
   const hasLng = Number.isFinite(lng);
@@ -58,6 +67,7 @@ export const fetchStations = async (
       query.set("connectorTypes", connectorTypes);
     }
   }
+  if (kind) query.set("kind", kind);
   const queryString = query.toString();
   const path = queryString ? `/stations?${queryString}` : `/stations`;
 
@@ -71,7 +81,15 @@ export const fetchStations = async (
     return { ok: false, stations: [], error: res.error };
   }
   const stations = Array.isArray(res.data?.stations) ? res.data.stations : [];
-  return { ok: true, stations, savedAt: res.data?.savedAt };
+  return {
+    ok: true,
+    // A server from before there were real stations does not know the kinds, and sends
+    // samples for each.
+    stations: stations
+      .filter((station) => !kind || isReal(station) === (kind === "real"))
+      .map(complete),
+    savedAt: res.data?.savedAt,
+  };
 };
 
 // Loads a single station by id.

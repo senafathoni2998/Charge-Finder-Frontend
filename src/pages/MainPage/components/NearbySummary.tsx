@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
+import { isReal } from "../../../utils/stations";
 import { isUnreliable } from "../../../utils/trust";
 import { MAX_RADIUS_KM } from "../constants";
 import { isFree } from "../reach";
@@ -72,8 +73,8 @@ type NearbySummaryProps = StationsState & {
 };
 
 /**
- * The bar at the bottom of the phone map. It answers "where can I charge now" and
- * opens the full list, so the map stays visible until the list is wanted.
+ * The bar at the bottom of the phone map. It answers "where can I charge now", as far as
+ * that is known, and opens the full list, so the map stays visible until that is wanted.
  */
 export default function NearbySummary({
   stations,
@@ -89,9 +90,19 @@ export default function NearbySummary({
   const { t } = useTranslation("mainPage");
 
   if (stations.length) {
-    const free = stations.filter(isFree);
-    const nearest = free.find((station) => !isUnreliable(station));
+    const real = stations.some(isReal);
+    // Nobody knows whether a real one is free, so all that are open count.
+    const open = stations.filter(
+      real ? ({ status }) => status !== "OFFLINE" : isFree,
+    );
+    const nearest = open.find((station) => !isUnreliable(station));
     const distance = formatDistance(nearest?.distanceKm);
+    const none = real
+      ? "noneUsable"
+      : open.length
+        ? "freeUnreliable"
+        : "noneFree";
+    const found = real ? "nearest" : "nearestFree";
     return (
       <ButtonBase
         onClick={onOpenList}
@@ -109,11 +120,11 @@ export default function NearbySummary({
           </Typography>
           <Typography variant="body2" noWrap sx={{ color: UI.text2 }}>
             {!nearest
-              ? t(free.length ? "stations.freeUnreliable" : "stations.noneFree")
+              ? t(`stations.${none}`)
               : distance
                 ? // Distance first, because a long name gets cut off at the end.
-                  t("stations.nearestFreeAt", { name: nearest.name, distance })
-                : t("stations.nearestFree", { name: nearest.name })}
+                  t(`stations.${found}At`, { name: nearest.name, distance })
+                : t(`stations.${found}`, { name: nearest.name })}
           </Typography>
         </Box>
         <Stack

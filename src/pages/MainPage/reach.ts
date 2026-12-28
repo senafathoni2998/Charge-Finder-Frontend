@@ -2,8 +2,8 @@ import type { UserCar } from "../../features/auth/authSlice";
 import type { ConnectorType, Station } from "../../models/model";
 import { isCarCharging } from "../../utils/cars";
 import { haversineKm, stationPorts } from "../../utils/distance";
+import { isReal } from "../../utils/stations";
 import { isUnreliable, trustLevel } from "../../utils/trust";
-import { isDemoStation } from "./utils";
 
 // A road is this much longer than the straight line. The same as ROAD_FACTOR in
 // trip-planner-service.ts on the server.
@@ -22,7 +22,7 @@ export const lowBatteryPercent = (car: UserCar | null): number | null =>
     ? null
     : Math.round(car.batteryPercent);
 
-/** Whether somebody can plug in here now, going by the ports it is given. */
+/** Whether somebody can plug in at a sample now, going by the ports it is given. */
 export const isFree = (
   station: Pick<Station, "status" | "connectors" | "isChargingHere">,
 ): boolean => {
@@ -39,7 +39,6 @@ export type Reachable = {
   /** Has only the connectors that fit the car. */
   station: Station;
   roadKm: number;
-  free: boolean;
 };
 
 export type Reach = {
@@ -48,20 +47,21 @@ export type Reach = {
   /** The closest one, whatever its state. */
   closest: Reachable | null;
   /**
-   * The closest one with a free port that drivers do not report as broken. When nothing
-   * is within reach, this one and `closest` are the only ones, and too far.
+   * The closest one that drivers do not report as broken. When nothing is within reach,
+   * this one and `closest` are the only ones, and too far.
    */
   nearest: Reachable | null;
   /** The closest of those that drivers report as working. Can be the same one. */
   proven: Reachable | null;
-  /** A few more, the ones that are full or broken last. */
+  /** A few more, the broken ones last. */
   others: Reachable[];
 };
 
 type LatLng = { lat: number; lng: number };
 
 /**
- * Where a driver with little left in the battery can still go.
+ * Where a driver with little left in the battery can still go. Only to stations that are
+ * really there, and nobody knows which of those have a free port.
  *
  * `rangeKm` is how far the car gets, or null while that is not known: then nothing is
  * too far. No `plugs` means that any plug will do.
@@ -75,8 +75,7 @@ export const findReachable = (
   }: { from: LatLng; rangeKm: number | null; plugs: ConnectorType[] },
 ): Reach => {
   const candidates = stations
-    // Nobody can charge at an example.
-    .filter((station) => station.status !== "OFFLINE" && !isDemoStation(station))
+    .filter((station) => isReal(station) && station.status !== "OFFLINE")
     .map((station) => ({
       ...station,
       connectors: station.connectors.filter(
@@ -87,12 +86,10 @@ export const findReachable = (
     .map((station) => ({
       station,
       roadKm: haversineKm(from, station) * ROAD_FACTOR,
-      free: isFree(station),
     }))
     .sort((a, b) => a.roadKm - b.roadKm);
 
-  const isBroken = (item: Reachable) => isUnreliable(item.station);
-  const isUsable = (item: Reachable) => item.free && !isBroken(item);
+  const isUsable = (item: Reachable) => !isUnreliable(item.station);
 
   const within = candidates.filter(
     ({ roadKm }) => rangeKm === null || roadKm <= rangeKm,
@@ -103,9 +100,6 @@ export const findReachable = (
     within.find(
       (item) => isUsable(item) && trustLevel(item.station.trustScore) === "good",
     ) ?? null;
-  // Sorting keeps the order by distance among equals.
-  const rank = (item: Reachable) =>
-    isUsable(item) ? 0 : isBroken(item) ? 2 : 1;
 
   return {
     count: within.length,
@@ -114,7 +108,8 @@ export const findReachable = (
     proven,
     others: within
       .filter((item) => item !== nearest && item !== proven)
-      .sort((a, b) => rank(a) - rank(b))
+      // Keeps the order by distance among equals.
+      .sort((a, b) => Number(isUsable(b)) - Number(isUsable(a)))
       .slice(0, MAX_OTHERS),
   };
 };

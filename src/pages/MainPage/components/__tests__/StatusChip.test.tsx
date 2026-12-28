@@ -49,7 +49,7 @@ describe('StatusChip', () => {
 
     describe('when status is unrecognized', () => {
         it('should default to Offline label', () => {
-            render(<StatusChip status={'UNKNOWN' as any} isChargingHere={false} />);
+            render(<StatusChip status={'MAINTENANCE' as any} isChargingHere={false} />);
             expect(screen.getByText('Offline')).toBeInTheDocument();
         });
     });
@@ -66,5 +66,11 @@ describe('StatusChip', () => {
             const chip = container.querySelector('.MuiChip-root');
             expect(chip).toHaveClass('MuiChip-outlined');
         });
+    });
+
+    // "Unknown" on every card would say the same thing hundreds of times.
+    it('says nothing about a real station that is not closed', () => {
+        const { container } = render(<StatusChip status="UNKNOWN" />);
+        expect(container).toBeEmptyDOMElement();
     });
 });

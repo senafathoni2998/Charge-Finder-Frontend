@@ -5,9 +5,9 @@
   },
   "stats": {
     "title": "Ringkasan",
-    "stations": "Stasiun",
+    "stations": "Stasiun contoh",
     "available": "{{count}} tersedia",
-    "offline": "Stasiun nonaktif",
+    "offline": "Contoh nonaktif",
     "users": "Pengguna",
     "suspended": "{{count}} ditangguhkan",
     "admins": "Admin"
@@ -15,9 +15,11 @@
   "issues": {
     "title": "Perlu diperiksa",
     "subtitle": "Data yang mungkin salah. Yang paling merugikan pengendara ada di atas.",
-    "none_other": "Tidak ada yang janggal di {{count}} stasiun.",
+    "none_other": "Tidak ada yang janggal di {{count}} stasiun contoh. Tidak ada stasiun asli yang dilaporkan rusak.",
     "worst_other": "Ini yang terparah dari {{count}} stasiun.",
     "edit": "Ubah {{name}}",
+    "open": "Buka {{name}}",
+    "closed": "Ditutup",
     "reportedBroken_other": "Minggu ini {{bad}} dari {{count}} pengendara menemukan charger rusak atau tidak bisa diakses, terakhir {{when}}.",
     "closedReserved_other": "Nonaktif, padahal {{count}} reservasi belum lewat. Yang pertama: {{when}}.",
     "closedInUse_other": "Nonaktif, padahal {{count}} mobil sedang mengisi di sini.",
@@ -32,7 +34,7 @@
   },
   "actionsFor": "Tindakan untuk {{name}}",
   "stationCard": {
-    "title": "Stasiun",
+    "title": "Stasiun contoh",
     "add": "Tambah stasiun",
     "search": "Cari stasiun",
     "searchPlaceholder": "Nama, alamat, atau ID",

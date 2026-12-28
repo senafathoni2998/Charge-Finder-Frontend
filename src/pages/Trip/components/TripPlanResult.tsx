@@ -14,7 +14,7 @@ import ErrorRoundedIcon from "@mui/icons-material/ErrorRounded";
 import { useTranslation } from "react-i18next";
 import { serverMessage } from "../../../api/messages";
 import type { TripPlan, TripPoint } from "../../../api/trips";
-import { StationLink, TrustBadge } from "../../../components";
+import { StationCredit, StationLink, TrustBadge } from "../../../components";
 import { CARD_SX, UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
 import type { SaveState } from "../hooks/useTripPlanner";
@@ -165,7 +165,13 @@ export default function TripPlanResult({
                   })}
                 </Detail>
                 <Detail>
-                  {stop.connectorType}, {stop.powerKW} kW
+                  {[
+                    stop.connectorType,
+                    `${stop.powerKW} kW`,
+                    stop.station.operator,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                 </Detail>
                 <TrustBadge
                   score={stop.station.trustScore}
@@ -208,6 +214,7 @@ export default function TripPlanResult({
             >
               {t("result.openMaps")}
             </Button>
+            {plan.stops.length ? <StationCredit /> : null}
           </Stack>
 
           {saveState.saved ? (

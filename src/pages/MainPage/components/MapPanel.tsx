@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import MapCanvas from "../../../components/Map/MapCanvas";
 import { useElementHeight } from "../../../hooks/useElementHeight";
+import type { StationKind } from "../../../utils/stations";
 import { UI } from "../../../theme/theme";
 import type { MapView, StationBounds, StationWithDistance } from "../types";
 import SelectedStationCard from "./SelectedStationCard";
@@ -30,6 +31,8 @@ export interface MapPanelActions {
 
 /** View state contains UI state and location services */
 export interface MapPanelViewState {
+  /** Which stations the map shows. */
+  kind: StationKind;
   isMdUp: boolean;
   /** A phone on its side: the search bar goes on the left half, the card on the right. */
   isSideways?: boolean;
@@ -68,13 +71,17 @@ export interface MapPanelProps {
 // ============================================================================
 
 const EDGE = 12;
+const CREDIT_LINE_PX = 17;
 
 /** Floating button to request the user's current location */
 function LocationButton({
   isLoading,
+  creditLines,
   onRequest,
 }: {
   isLoading: boolean;
+  /** The map credits run along the bottom edge, and have to be readable. */
+  creditLines: number;
   onRequest: () => void;
 }) {
   const { t } = useTranslation("mainPage");
@@ -86,8 +93,8 @@ function LocationButton({
       sx={{
         width: 44,
         height: 44,
-        // Room for the map credits, which run along the bottom edge.
-        mb: 1.25,
+        // The gap below it already has room for a part of them.
+        mb: `${creditLines * CREDIT_LINE_PX - 7}px`,
         border: `1px solid ${UI.border2}`,
         borderRadius: 3,
         backgroundColor: UI.surface,
@@ -126,6 +133,7 @@ export default function MapPanel({
   } = stationData;
   const { onViewDetails, onOpenMaps } = mapActions;
   const {
+    kind,
     isMdUp,
     isSideways = false,
     onRequestLocation,
@@ -137,6 +145,7 @@ export default function MapPanel({
     onInteract,
     onViewportChange,
   } = viewState;
+  const [searchRef, searchHeight] = useElementHeight();
   const [bottomRef, bottomHeight] = useElementHeight();
 
   const bottom = selectedStation ? (
@@ -159,6 +168,7 @@ export default function MapPanel({
         sx={{ position: "absolute", inset: 0 }}
       >
         <MapCanvas
+          kind={kind}
           stations={stations}
           bounds={bounds}
           selectedId={selectedId}
@@ -169,6 +179,7 @@ export default function MapPanel({
           focusUserToken={focusUserToken}
           compact={!isMdUp}
           sideways={isSideways}
+          topInset={searchHeight}
           // Keeps the map credits above the bar on a phone, where it spans the width.
           bottomInset={!isMdUp && !isSideways && bottom ? bottomHeight + EDGE : 0}
           onViewportChange={onViewportChange}
@@ -177,6 +188,7 @@ export default function MapPanel({
 
       {search ? (
         <Box
+          ref={searchRef}
           sx={{
             position: "absolute",
             top: EDGE,
@@ -209,6 +221,8 @@ export default function MapPanel({
       >
         <LocationButton
           isLoading={locationLoading}
+          // With whose data the stations are, they do not fit on one line of a phone.
+          creditLines={kind === "real" && !isMdUp ? 2 : 1}
           onRequest={onRequestLocation}
         />
         {bottom ? (

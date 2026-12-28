@@ -128,6 +128,24 @@ export const updateStation = async (
   return { ok: true, station };
 };
 
+// Closes a real station, or opens it again. The rest about it comes from Open Charge Map.
+export const setStationClosed = async (
+  stationId: string,
+  closed: boolean
+): Promise<StationMutationResult> => {
+  const res = await apiRequest<StationResponse>(
+    `/stations/${encodeURIComponent(stationId)}/closed`,
+    {
+      method: "PATCH",
+      body: { closed },
+      fallbackError: i18n.t("stations.updateFailed", { ns: "api" }),
+    }
+  );
+  return res.ok
+    ? { ok: true, station: res.data?.station ?? null }
+    : { ok: false, station: null, error: res.error };
+};
+
 // Deletes a station using admin credentials.
 export const deleteStation = async (
   stationId: string,
@@ -183,6 +201,10 @@ export type StationIssue =
 
 export type StationWithIssues = Pick<Station, "id" | "name" | "address"> & {
   issues: StationIssue[];
+  /** It is really there, so all that an admin can do is close it. */
+  real?: boolean;
+  /** Only said of a real one. */
+  closed?: boolean;
 };
 
 type StationIssues = {
