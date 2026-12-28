@@ -39,6 +39,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 **Admin**
 - Admin dashboard for station and user management plus stats, gated by both authentication and the `admin` role.
+- A list of stations with something that is probably wrong (reported broken, closed with people coming, odd prices or ports, not on the map), what harms drivers most first.
 - Add/edit stations (with a map location picker) and create users.
 
 **Cross-cutting**
@@ -175,7 +176,7 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 | `/profile` | Profile (uses react-router `loader`/`action`) | `RequireAuth` |
 | `/profile/cars/new` | Add car | `RequireAuth` |
 | `/profile/cars/:carId/edit` | Edit car | `RequireAuth` |
-| `/admin` | Admin dashboard — stations, users, stats | `RequireAuth` + `RequireAdmin` |
+| `/admin` | Admin dashboard — stats, stations that need a look, stations, users | `RequireAuth` + `RequireAdmin` |
 | `/admin/stations/new` | Add station (map location picker) | `RequireAuth` + `RequireAdmin` |
 | `/admin/stations/:stationId/edit` | Edit station | `RequireAuth` + `RequireAdmin` |
 | `/admin/users/new` | Add user | `RequireAuth` + `RequireAdmin` |
@@ -193,7 +194,7 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 ### How it talks to the backend
 
 - **REST base URL:** `VITE_APP_BACKEND_URL` (expected to already include `/api`).
-- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/reservations`, `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/users` (+ `/admin/users/:userId`).
+- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/reservations`, `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/station-issues`, `/admin/users` (+ `/admin/users/:userId`).
 - **WebSocket:** `${ws|wss}://<backend host>/ws/charging-progress?stationId=<id>` for live charging progress.
 
 ## Testing

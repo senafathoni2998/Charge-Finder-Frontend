@@ -12,6 +12,24 @@
     "suspended": "{{count}} ditangguhkan",
     "admins": "Admin"
   },
+  "issues": {
+    "title": "Perlu diperiksa",
+    "subtitle": "Data yang mungkin salah. Yang paling merugikan pengendara ada di atas.",
+    "none_other": "Tidak ada yang janggal di {{count}} stasiun.",
+    "worst_other": "Ini yang terparah dari {{count}} stasiun.",
+    "edit": "Ubah {{name}}",
+    "reportedBroken_other": "Minggu ini {{bad}} dari {{count}} pengendara menemukan charger rusak atau tidak bisa diakses, terakhir {{when}}.",
+    "closedReserved_other": "Nonaktif, padahal {{count}} reservasi belum lewat. Yang pertama: {{when}}.",
+    "closedInUse_other": "Nonaktif, padahal {{count}} mobil sedang mengisi di sini.",
+    "abroad": "Titiknya di luar Indonesia: {{place}}.",
+    "notOnMap": "Tidak ditemukan di peta. Buka formulirnya, periksa titiknya, lalu simpan.",
+    "price": "“{{field}}” tercatat {{amount}}.",
+    "serviceFee": "“{{field}}” tercatat {{amount}}, di atas batas pemerintah {{most}}.",
+    "freePorts": "{{type}} tercatat {{recorded}} port kosong. Tidak mungkin lebih dari {{possible}}.",
+    "looksFull": "Tampil penuh, terakhir diubah {{when}}, padahal tidak ada yang mengisi lewat aplikasi.",
+    "power": "{{type}} tercatat {{power}} kW.",
+    "twin": "Namanya sama dengan stasiun di {{address}}, {{distance}} dari sini."
+  },
   "actionsFor": "Tindakan untuk {{name}}",
   "stationCard": {
     "title": "Stasiun",

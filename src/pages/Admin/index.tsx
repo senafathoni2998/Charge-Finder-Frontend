@@ -6,11 +6,13 @@ import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { fetchStationIssues } from "../../api/adminStations";
 import { fetchStations } from "../../api/stations";
 import { fetchUsers } from "../../api/users";
 import { useRequest } from "../../hooks/useRequest";
 import { UI } from "../../theme/theme";
 import AdminLayout from "./components/AdminLayout";
+import StationIssuesCard from "./components/StationIssuesCard";
 import StationManagementCard from "./components/StationManagementCard";
 import StatsGrid from "./components/StatsGrid";
 import UserManagementCard from "./components/UserManagementCard";
@@ -29,6 +31,7 @@ export default function AdminPage() {
   const [saved] = useState<string | undefined>(state?.saved);
   const [noteOpen, setNoteOpen] = useState(Boolean(saved));
   const stationsRequest = useRequest(loadStations);
+  const issuesRequest = useRequest(fetchStationIssues);
   const usersRequest = useRequest(fetchUsers);
 
   // Reloading the page should not say it again.
@@ -94,6 +97,11 @@ export default function AdminPage() {
         ]}
       />
 
+      <StationIssuesCard
+        result={issuesRequest.result}
+        onRetry={() => void issuesRequest.reload()}
+      />
+
       <Box
         sx={{
           display: "grid",
@@ -108,7 +116,10 @@ export default function AdminPage() {
         <StationManagementCard
           stations={stations}
           error={stationsRequest.result?.error}
-          onReload={stationsRequest.reload}
+          onReload={() => {
+            void issuesRequest.reload();
+            return stationsRequest.reload();
+          }}
         />
         <UserManagementCard
           users={users}

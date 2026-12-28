@@ -148,3 +148,61 @@ export const deleteStation = async (
   }
   return { ok: true };
 };
+
+type PriceField =
+  | "perKwh"
+  | "fastPerKwh"
+  | "ultraFastPerKwh"
+  | "fastServiceFee"
+  | "ultraFastServiceFee";
+
+/** Something about a station that is probably wrong. The server decides what is. */
+export type StationIssue =
+  | {
+      kind: "reportedBroken";
+      bad: number;
+      people: number;
+      latest: string;
+      notes: string[];
+    }
+  | { kind: "closedReserved"; reservations: number; first: string }
+  | { kind: "closedInUse"; cars: number }
+  | { kind: "abroad"; lat: number; lng: number }
+  | { kind: "notOnMap" }
+  | { kind: "price"; field: PriceField; amount: number }
+  | { kind: "serviceFee"; field: PriceField; amount: number; most: number }
+  | {
+      kind: "freePorts";
+      connectorType: string;
+      recorded: number;
+      possible: number;
+    }
+  | { kind: "looksFull"; since: string }
+  | { kind: "power"; connectorType: string; powerKW: number }
+  | { kind: "twin"; address: string; distanceKm: number };
+
+export type StationWithIssues = Pick<Station, "id" | "name" | "address"> & {
+  issues: StationIssue[];
+};
+
+type StationIssues = {
+  /** How many stations were looked at, and how many of them have something odd. */
+  checked: number;
+  found: number;
+  /** The worst first, and not always all of them. */
+  stations: StationWithIssues[];
+};
+
+export type StationIssuesResult = StationIssues & { ok: boolean; error?: string };
+
+export const fetchStationIssues = async (
+  signal?: AbortSignal
+): Promise<StationIssuesResult> => {
+  const res = await apiRequest<StationIssues>("/admin/station-issues", {
+    signal,
+    fallbackError: i18n.t("stations.issuesFailed", { ns: "api" }),
+  });
+  return res.ok
+    ? { ok: true, ...res.data }
+    : { ok: false, checked: 0, found: 0, stations: [], error: res.error };
+};

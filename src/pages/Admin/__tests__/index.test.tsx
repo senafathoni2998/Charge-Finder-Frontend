@@ -8,6 +8,7 @@ import authReducer, { type AuthState } from '../../../features/auth/authSlice';
 const api = {
     fetchStations: vi.fn(),
     deleteStation: vi.fn(),
+    fetchStationIssues: vi.fn(),
     fetchUsers: vi.fn(),
     patchUser: vi.fn(),
     deleteUser: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock('../../../api/stations', () => ({
 }));
 vi.mock('../../../api/adminStations', () => ({
     deleteStation: (...args: unknown[]) => api.deleteStation(...args),
+    fetchStationIssues: (...args: unknown[]) => api.fetchStationIssues(...args),
 }));
 vi.mock('../../../api/users', () => ({
     fetchUsers: (...args: unknown[]) => api.fetchUsers(...args),
@@ -50,6 +52,18 @@ const stationsLoaded = (stations: unknown[]) =>
     api.fetchStations.mockResolvedValue({ ok: true, stations });
 const usersLoaded = (users: unknown[], total = users.length) =>
     api.fetchUsers.mockResolvedValue({ ok: true, users, total });
+
+const odd = (...ids: string[]) => ({
+    ok: true,
+    checked: 3,
+    found: ids.length,
+    stations: ids.map((id) => ({
+        id,
+        name: `Station ${id}`,
+        address: `Street ${id}`,
+        issues: [{ kind: 'notOnMap' }],
+    })),
+});
 
 const show = async (state?: unknown) => {
     const store = configureStore({
@@ -118,8 +132,24 @@ describe('AdminPage', () => {
             user('u3', 'Citra'),
         ]);
         api.deleteStation.mockResolvedValue({ ok: true });
+        api.fetchStationIssues.mockResolvedValue(odd());
         api.patchUser.mockResolvedValue({ ok: true });
         api.deleteUser.mockResolvedValue({ ok: true });
+    });
+
+    it('starts with the stations that need a look, and looks again after a change', async () => {
+        api.fetchStationIssues.mockResolvedValueOnce({ ...odd(), ok: false, error: 'Busy.' });
+        api.fetchStationIssues.mockResolvedValue(odd('b'));
+        await show();
+        const issues = card('Needs a look');
+        fireEvent.click(issues.getByRole('button', { name: 'Retry' }));
+        await issues.findByText('Station b');
+        expect(rows(issues)).toEqual(['Station b']);
+
+        api.fetchStationIssues.mockResolvedValue(odd());
+        const question = await pick('Station b', 'Delete');
+        fireEvent.click(question.getByRole('button', { name: 'Delete' }));
+        expect(await issues.findByText('Nothing odd about 3 stations.')).toBeInTheDocument();
     });
 
     // "100 users" used to be the size of the first page, not the number of users.

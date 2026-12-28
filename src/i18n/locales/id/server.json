@@ -132,6 +132,7 @@
   "There is a station with this name at this address already.": "Sudah ada stasiun dengan nama dan alamat itu.",
   "Deleting user failed, please try again.": "Pengguna gagal dihapus. Coba lagi.",
   "Fetching users failed, please try again.": "Daftar pengguna gagal dimuat. Coba lagi.",
+  "Checking the stations failed, please try again.": "Pemeriksaan stasiun gagal. Coba lagi.",
   "Updating station failed, please try again.": "Stasiun gagal disimpan. Coba lagi.",
   "Updating user failed, please try again.": "Pengguna gagal disimpan. Coba lagi.",
   "User exists already.": "Pengguna dengan email itu sudah ada.",
