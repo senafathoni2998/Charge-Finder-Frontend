@@ -136,9 +136,20 @@
     "buy": "Buy ticket",
     "buying": "Processing…",
     "pay": "Pay",
-    "toPayment": "Opening the payment page…",
     "replacesCurrent": "This replaces your current ticket, which hasn't been used.",
     "priceFailed": "We couldn't get the price."
+  },
+  "testCard": {
+    "title": "Pay for your ticket",
+    "intro": "This is a test, so no real money is taken. Pay with this test card, and don't use your own.",
+    "number": "Card number",
+    "copy": "Copy card number",
+    "copied": "Copied",
+    "expires": "Expires",
+    "cvv": "CVV",
+    "code": "One-time code, if asked",
+    "later": "Later",
+    "go": "Go to Midtrans"
   },
   "cancelTicket": {
     "title": "Cancel this ticket?",
@@ -258,7 +269,7 @@
   "constants": {
     "payment": {
       "simulatedHelper": "No payment is taken — this session is a demonstration.",
-      "midtransHelper": "You are taken to a page of Midtrans to pay. This is its test mode, so no real money is taken."
+      "midtransHelper": "You pay on a page of Midtrans, with a test card that we give you. No real money is taken."
     }
   },
   "reserveDialog": {

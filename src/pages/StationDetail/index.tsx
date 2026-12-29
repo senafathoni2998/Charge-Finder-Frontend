@@ -39,6 +39,7 @@ import ShareDialog from "./components/ShareDialog";
 import StartChargingDialog from "./components/StartChargingDialog";
 import StationColumns from "./components/StationColumns";
 import StationOverviewSection from "./components/StationOverviewSection";
+import TestCardDialog from "./components/TestCardDialog";
 import { useChargingSession } from "./hooks/useChargingSession";
 import { useStationAvailability } from "./hooks/useStationAvailability";
 import { useStationPage, type StationPageData } from "./hooks/useStationPage";
@@ -49,6 +50,7 @@ import { shareStation } from "./utils";
 
 type DialogName =
   | "ticket"
+  | "pay"
   | "cancelTicket"
   | "start"
   | "charging"
@@ -213,6 +215,7 @@ function SampleStation({
   });
   const isChargingHere = session.session.status === "charging";
   const { ticket } = session.session;
+  const payAt = ticket?.payment?.isPaid === false ? ticket.payment.url : null;
 
   const step = nextStep({
     station,
@@ -245,7 +248,7 @@ function SampleStation({
         openDialog("ticket");
         break;
       case "pay":
-        if (ticket?.payment?.url) goTo(ticket.payment.url);
+        openDialog("pay");
         break;
       case "start":
         openDialog("start");
@@ -372,10 +375,18 @@ function SampleStation({
         onBuy={async (order) => {
           const result = await session.buy(order);
           if (result.ok) {
-            if (result.payAt) goTo(result.payAt);
+            if (result.payAt) openDialog("pay");
             else show({ severity: "success", text: t("page.ticketReady") });
           }
           return result;
+        }}
+      />
+      <TestCardDialog
+        // Gone once it is paid, also when that was in another tab.
+        open={dialog === "pay" && payAt !== null}
+        onClose={() => close("pay")}
+        onPay={() => {
+          if (payAt) goTo(payAt);
         }}
       />
       <ConfirmDialog

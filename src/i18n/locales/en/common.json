@@ -84,7 +84,6 @@
     "ticket": "Ticket, {{kwh}} × {{rate}}",
     "serviceFee": "Service fee",
     "total": "Total",
-    "paidWith": "Paid with {{method}} through Midtrans, in test mode. No real money was taken.",
     "paidByCard": "Paid with a card through Midtrans, in test mode. No real money was taken.",
     "paid": "Paid through Midtrans, in test mode. No real money was taken."
   },

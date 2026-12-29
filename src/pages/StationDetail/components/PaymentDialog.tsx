@@ -357,12 +357,10 @@ function PaymentDialogBody({
           disabled={!price || busy}
         >
           {t(
-            payable
-              ? busy
-                ? "ticketDialog.toPayment"
-                : "ticketDialog.pay"
-              : busy
-                ? "ticketDialog.buying"
+            busy
+              ? "ticketDialog.buying"
+              : payable
+                ? "ticketDialog.pay"
                 : "ticketDialog.buy",
           )}
         </Button>

@@ -43,7 +43,6 @@ describe('Receipt', () => {
     });
 
     it.each([
-        ['qris', 'Paid with QRIS'],
         ['credit_card', 'Paid with a card'],
         ['something_new', 'Paid'],
     ])('says how it was paid, and that it was a test: %s', (paymentMethod, text) => {

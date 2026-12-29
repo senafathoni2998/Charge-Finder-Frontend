@@ -106,7 +106,7 @@ describe('PaymentDialog', () => {
         fetchTicketQuote.mockResolvedValue({ ok: true, quote });
         const { onBuy } = setup();
         const pay = await screen.findByRole('button', { name: 'Pay' });
-        expect(screen.getByText(/taken to a page of Midtrans/)).toBeInTheDocument();
+        expect(screen.getByText(/on a page of Midtrans, with a test card/)).toBeInTheDocument();
         expect(screen.queryByText(/No payment is taken/)).not.toBeInTheDocument();
         fireEvent.click(pay);
         expect(onBuy).toHaveBeenCalledTimes(1);

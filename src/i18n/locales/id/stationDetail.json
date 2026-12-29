@@ -134,9 +134,20 @@
     "buy": "Beli tiket",
     "buying": "Memproses…",
     "pay": "Bayar",
-    "toPayment": "Membuka halaman pembayaran…",
     "replacesCurrent": "Tiket ini menggantikan tiket Anda yang belum dipakai.",
     "priceFailed": "Harga gagal diambil."
+  },
+  "testCard": {
+    "title": "Bayar tiket",
+    "intro": "Ini hanya percobaan, jadi tidak ada uang sungguhan yang ditarik. Bayar dengan kartu uji ini, jangan dengan kartu asli Anda.",
+    "number": "Nomor kartu",
+    "copy": "Salin nomor kartu",
+    "copied": "Disalin",
+    "expires": "Berlaku sampai",
+    "cvv": "CVV",
+    "code": "Kode OTP, kalau diminta",
+    "later": "Nanti saja",
+    "go": "Ke halaman Midtrans"
   },
   "cancelTicket": {
     "title": "Batalkan tiket ini?",
@@ -255,7 +266,7 @@
   "constants": {
     "payment": {
       "simulatedHelper": "Tidak ada uang yang ditarik, sesi ini hanya demonstrasi.",
-      "midtransHelper": "Anda dibawa ke halaman Midtrans untuk membayar. Ini mode uji, jadi tidak ada uang sungguhan yang ditarik."
+      "midtransHelper": "Anda membayar di halaman Midtrans, dengan kartu uji yang kami berikan. Tidak ada uang sungguhan yang ditarik."
     }
   },
   "reserveDialog": {
