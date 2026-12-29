@@ -46,7 +46,11 @@ const isMadeFor = (subscription: PushSubscription, key: Uint8Array) => {
 
 const connect = async (): Promise<PushState> => {
   const { ok, key } = await fetchPushKey();
-  if (!key) return ok ? "off" : "failed";
+  if (!key) {
+    // None for this account. Those of the last one here are nobody's business either.
+    if (ok) await turnOffPush();
+    return ok ? "off" : "failed";
+  }
   try {
     const worker = await within(WORKER_WITHIN_MS, navigator.serviceWorker.ready);
     if (!worker) return "failed";
@@ -89,7 +93,7 @@ export const syncPush = async (): Promise<void> => {
   }
 };
 
-/** Ends them on this browser. Never holds up signing out. */
+/** Ends them on this browser, whoever they were for. Never holds up signing out. */
 export const turnOffPush = async (): Promise<void> => {
   if (!("serviceWorker" in navigator)) return;
   const goodbye = async () => {

@@ -5,6 +5,9 @@ import { login, logout } from '../../features/auth/authSlice';
 import i18n from '../../i18n';
 import { checkSession, watchSession } from '../session';
 
+const turnOffPush = vi.hoisted(() => vi.fn());
+vi.mock('../push', () => ({ turnOffPush }));
+
 const answer = (status: number, body: unknown) =>
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
 const signedIn = (role = 'user', id = 'u1') => ({ isLoggedIn: true, user: { id, role } });
@@ -40,6 +43,7 @@ describe('checking whether somebody is still signed in', () => {
         vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test');
         vi.stubGlobal('fetch', vi.fn());
         window.localStorage.clear();
+        turnOffPush.mockClear();
         signInAs('u1');
     });
     afterEach(() => {
@@ -70,6 +74,16 @@ describe('checking whether somebody is still signed in', () => {
         });
         expect(window.localStorage.getItem('cf_auth_token')).toBeNull();
         expect(window.localStorage.getItem('cf_auth_id')).toBeNull();
+    });
+
+    // Whoever uses this browser next went on hearing about their car.
+    it('ends the notifications of this browser with the session', async () => {
+        answer(200, signedIn());
+        await checkSession();
+        expect(turnOffPush).not.toHaveBeenCalled();
+        answer(200, NOBODY);
+        await checkSession();
+        expect(turnOffPush).toHaveBeenCalledTimes(1);
     });
 
     // "Log in again" sent a suspended driver round in circles.
@@ -112,6 +126,8 @@ describe('checking whether somebody is still signed in', () => {
         await checkSession();
         expect(auth().isAuthenticated).toBe(false);
         expect(window.localStorage.getItem('cf_auth_token')).toBe('token-u2');
+        // They go to that account by now.
+        expect(turnOffPush).not.toHaveBeenCalled();
     });
 
     // The answer is about the session before that. It also threw away what the browser

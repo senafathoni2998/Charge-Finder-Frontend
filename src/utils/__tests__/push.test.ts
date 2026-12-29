@@ -107,6 +107,20 @@ describe("notifications while the app is closed", () => {
     expect(manager.subscribe).not.toHaveBeenCalled();
   });
 
+  // Somebody signs in on the example account, on the computer of somebody whose session has
+  // ended. That account gets none, so those of the other one went on.
+  it("ends those of the last account when this one gets none", async () => {
+    const theirs = makeSubscription(KEY);
+    current = theirs;
+    permission.now = "granted";
+    api.fetchPushKey.mockResolvedValue({ ok: false, key: null });
+    await syncPush();
+    expect(theirs.unsubscribe).not.toHaveBeenCalled();
+    api.fetchPushKey.mockResolvedValue({ ok: true, key: null });
+    await syncPush();
+    expect(theirs.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
   // Not "the server sends none": it could not be asked.
   it("says that it did not work without a connection", async () => {
     api.fetchPushKey.mockResolvedValue({ ok: false, key: null });
