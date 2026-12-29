@@ -6,11 +6,18 @@
 // URL-keyed cache would miss.
 
 import type { Station } from "../models/model";
+import type { StationKind } from "./stations";
 
-const STORAGE_KEY = "cf_nearby_stations_v1";
-// The nearby endpoint already caps results (~300); mirror that so a snapshot can't
-// blow the localStorage quota.
-const MAX_STATIONS = 300;
+// Each kind has a place of its own. Without a connection, somebody who is looking for a
+// station would otherwise be sent to a sample.
+//
+// The numbers keep a copy out of trouble with the browser's quota of some 5 MB. The server
+// never sends more than 300 samples. A real one takes 400 bytes, and there are some 600 of
+// them within 20 km of Jakarta.
+const COPIES: Record<StationKind, { key: string; most: number }> = {
+  sample: { key: "cf_nearby_stations_v1", most: 300 },
+  real: { key: "cf_real_stations_v1", most: 1000 },
+};
 // Beyond a day, "last-known" stations are too stale to present as current.
 const DEFAULT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -44,6 +51,7 @@ const isSnapshot = (value: unknown): value is NearbyStationsSnapshot => {
  * "nothing nearby" or a failed request can never clobber a good prior snapshot.
  */
 export const saveNearbyStations = (
+  kind: StationKind,
   center: LatLng,
   radiusKm: number,
   stations: Station[],
@@ -59,7 +67,7 @@ export const saveNearbyStations = (
     // lives in one shared, unpartitioned localStorage key, so keeping an account's
     // live charging state would leak it into the next session on a shared device —
     // and "am I charging here" is meaningless for offline last-known data anyway.
-    stations: stations.slice(0, MAX_STATIONS).map((station) => {
+    stations: stations.slice(0, COPIES[kind].most).map((station) => {
       const { isChargingHere: _omit, ...rest } = station;
       void _omit;
       return rest as Station;
@@ -70,7 +78,7 @@ export const saveNearbyStations = (
   };
 
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    window.localStorage.setItem(COPIES[kind].key, JSON.stringify(snapshot));
   } catch {
     // Quota exceeded or storage disabled — the offline cache is best-effort.
   }
@@ -81,13 +89,14 @@ export const saveNearbyStations = (
  * or older than `maxAgeMs` (pass 0 to ignore age).
  */
 export const loadNearbyStations = (
+  kind: StationKind,
   maxAgeMs: number = DEFAULT_MAX_AGE_MS,
 ): NearbyStationsSnapshot | null => {
   if (typeof window === "undefined") return null;
 
   let raw: string | null;
   try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
+    raw = window.localStorage.getItem(COPIES[kind].key);
   } catch {
     return null;
   }
@@ -107,7 +116,9 @@ export const loadNearbyStations = (
 export const clearNearbyStations = (): void => {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    for (const { key } of Object.values(COPIES)) {
+      window.localStorage.removeItem(key);
+    }
   } catch {
     // ignore
   }

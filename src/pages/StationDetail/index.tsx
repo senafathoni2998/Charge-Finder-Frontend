@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -14,46 +8,43 @@ import {
   Snackbar,
   Stack,
   Typography,
-  useMediaQuery,
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
-import { createStationCheckIn, fetchStationReports } from "../../api/checkIns";
 import { createReservation } from "../../api/reservations";
 import { useAppSelector } from "../../app/hooks";
-import { SEO } from "../../components";
-import { useGeoLocation } from "../../hooks/geolocation-hook";
+import { NoticeBar, SEO } from "../../components";
 import { useDetour } from "../../hooks/useDetour";
-import { useCars } from "../../hooks/useCars";
 import { useElementHeight } from "../../hooks/useElementHeight";
-import { useRequest } from "../../hooks/useRequest";
 import { UI } from "../../theme/theme";
-import { haversineKm } from "../../utils/distance";
 import {
   requestNotificationPermission,
   showBrowserNotification,
 } from "../../utils/notifications";
+import { isReal } from "../../utils/stations";
 import { buildMapsUrl } from "../MainPage/utils";
 import AmenitiesSection from "./components/AmenitiesSection";
 import ChargePanel from "./components/ChargePanel";
 import ChargingDialog from "./components/ChargingDialog";
-import CheckInDialog from "./components/CheckInDialog";
 import ConnectorsSection from "./components/ConnectorsSection";
 import PaymentDialog from "./components/PaymentDialog";
 import PricingSection from "./components/PricingSection";
+import ReportDialog from "./components/ReportDialog";
 import ReportsSection from "./components/ReportsSection";
 import ReserveDialog from "./components/ReserveDialog";
 import ReviewsSection from "./components/ReviewsSection";
 import ShareDialog from "./components/ShareDialog";
 import StartChargingDialog from "./components/StartChargingDialog";
+import StationColumns from "./components/StationColumns";
 import StationOverviewSection from "./components/StationOverviewSection";
 import { useChargingSession } from "./hooks/useChargingSession";
 import { useStationAvailability } from "./hooks/useStationAvailability";
-import { useStationData } from "./hooks/useStationData";
+import { useStationPage, type StationPageData } from "./hooks/useStationPage";
 import { nextStep } from "./nextStep";
+import RealStation from "./RealStation";
 import type { Station } from "./types";
-import { getSharePayload } from "./utils";
+import { shareStation } from "./utils";
 
 type DialogName =
   | "ticket"
@@ -69,20 +60,69 @@ type Notice = { severity: "success" | "info" | "warning"; text: string };
 export default function StationDetailPage() {
   const { id } = useParams();
   // Another station is another page. Nothing of the previous one carries over.
-  return <StationDetail key={id} stationId={id} />;
+  return <StationPage key={id} stationId={id} />;
 }
 
-function StationDetail({ stationId }: { stationId: string | undefined }) {
+function StationPage({ stationId }: { stationId: string | undefined }) {
+  const navigate = useNavigate();
+  const page = useStationPage(stationId);
+  const { station, problem, retry } = page.data;
+
+  if (problem) {
+    return (
+      <Unavailable
+        problem={problem}
+        onRetry={retry}
+        onBack={() => navigate("/")}
+      />
+    );
+  }
+  // What only one kind of station has waits until it is known which kind this is.
+  if (!station) return <Loading isWide={page.isWide} />;
+  return isReal(station) ? (
+    <RealStation station={station} page={page} />
+  ) : (
+    <SampleStation station={station} page={page} />
+  );
+}
+
+/** The outline of the page. */
+function Loading({ isWide }: { isWide: boolean }) {
+  const rates = <PricingSection station={null} />;
+  return (
+    <Box sx={{ px: { xs: 2, md: 3 }, py: { xs: 2, md: 3 } }}>
+      <StationColumns
+        side={
+          isWide ? (
+            <>
+              <Skeleton variant="rounded" height={150} />
+              {rates}
+            </>
+          ) : null
+        }
+      >
+        <StationOverviewSection station={null} />
+        <ConnectorsSection station={null} live={false} cars={[]} />
+        {isWide ? null : rates}
+      </StationColumns>
+    </Box>
+  );
+}
+
+/** A station to try charging with: tickets, sessions, reservations and reviews. */
+function SampleStation({
+  station: loaded,
+  page: { isWide, data, garage, reports, geo, distanceKm },
+}: {
+  station: Station;
+  page: StationPageData;
+}) {
   const { t } = useTranslation("stationDetail");
   const navigate = useNavigate();
   const detour = useDetour();
   const signedIn = useAppSelector((state) => state.auth.isAuthenticated);
   const userId = useAppSelector((state) => state.auth.userId);
   const isAdmin = useAppSelector((state) => state.auth.role === "admin");
-  const isWide = useMediaQuery("(min-width:900px)", {
-    noSsr: true,
-    defaultMatches: true,
-  });
 
   const [opened, setDialog] = useState<DialogName | null>(null);
   // Sharing is for everybody. The others close when the driver's session ends.
@@ -92,36 +132,21 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
   const [panelRef, panelHeight] = useElementHeight();
   const reviewsRef = useRef<HTMLDivElement>(null);
 
-  const data = useStationData(stationId);
+  const stationId = loaded.id;
   const live = useStationAvailability(stationId);
-  const reports = useRequest(
-    useCallback(
-      (signal?: AbortSignal) => fetchStationReports(stationId ?? "", signal),
-      [stationId],
-    ),
-  );
-  const station: Station | null =
-    data.station && live.connectors
-      ? {
-          ...data.station,
-          connectors: live.connectors,
-          status: live.status ?? data.station.status,
-          lastUpdatedISO: live.lastUpdatedISO ?? data.station.lastUpdatedISO,
-        }
-      : data.station;
+  const station: Station = live.connectors
+    ? {
+        ...loaded,
+        connectors: live.connectors,
+        status: live.status ?? loaded.status,
+        lastUpdatedISO: live.lastUpdatedISO ?? loaded.lastUpdatedISO,
+      }
+    : loaded;
 
-  const { cars, activeCar, loading: carsLoading, refresh: refreshCars } = useCars();
+  const { cars, activeCar, loading: carsLoading, refresh: refreshCars } = garage;
   // For this visit only. It does not change the driver's active car.
   const [chosenCarId, setChosenCarId] = useState<string | null>(null);
   const carId = chosenCarId ?? activeCar?.id ?? null;
-
-  const geo = useGeoLocation();
-  const { requestIfAllowed } = geo;
-  useEffect(() => {
-    void requestIfAllowed();
-  }, [requestIfAllowed]);
-  // Only from where the person really is. A guess would be shown as a fact.
-  const distanceKm = geo.loc && station ? haversineKm(geo.loc, station) : null;
 
   const openDialog = (name: DialogName) => {
     // On a phone it would lie over the dialog's buttons.
@@ -139,7 +164,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
     void refreshCars();
   };
 
-  const stationName = station?.name ?? "";
+  const stationName = station.name;
   const session = useChargingSession({
     stationId,
     signedIn,
@@ -178,26 +203,14 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
   });
   const isChargingHere = session.session.status === "charging";
 
-  if (data.problem) {
-    return (
-      <Unavailable
-        problem={data.problem}
-        onRetry={data.retry}
-        onBack={() => navigate("/")}
-      />
-    );
-  }
-
-  const step = station
-    ? nextStep({
-        station,
-        signedIn,
-        checking: session.checking || carsLoading,
-        charging: isChargingHere,
-        cars,
-        hasTicket: Boolean(session.session.ticket),
-      })
-    : "checking";
+  const step = nextStep({
+    station,
+    signedIn,
+    checking: session.checking || carsLoading,
+    charging: isChargingHere,
+    cars,
+    hasTicket: Boolean(session.session.ticket),
+  });
 
   // Leaves another dialog alone: starting to charge replaces the start dialog by the
   // charging one before the first has asked to be closed.
@@ -214,7 +227,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
         break;
       case "offline":
       case "noFit":
-        navigate("/");
+        navigate("/?samples=1");
         break;
       case "buy":
         openDialog("ticket");
@@ -230,21 +243,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
     }
   };
 
-  const handleShare = async () => {
-    if (!station) return;
-    if (!navigator.share) {
-      openDialog("share");
-      return;
-    }
-    try {
-      await navigator.share(getSharePayload(station));
-    } catch (error) {
-      // Closing the share menu ends up here too, and needs no second one.
-      if ((error as Error)?.name !== "AbortError") openDialog("share");
-    }
-  };
-
-  const panel = station ? (
+  const panel = (
     <ChargePanel
       ref={panelRef}
       docked={!isWide}
@@ -254,7 +253,7 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
       onAction={handleAction}
       onAnotherTicket={() => openDialog("ticket")}
     />
-  ) : null;
+  );
 
   return (
     <Box
@@ -265,170 +264,146 @@ function StationDetail({ stationId }: { stationId: string | undefined }) {
         pb: isWide ? 3 : `${panelHeight + 16}px`,
       }}
     >
-      <Box
-        sx={{
-          maxWidth: 1200,
-          mx: "auto",
-          display: "grid",
-          gap: 2,
-          gridTemplateColumns: isWide
-            ? "minmax(0, 1.6fr) minmax(300px, 1fr)"
-            : "minmax(0, 1fr)",
-          alignItems: "start",
-        }}
+      <StationColumns
+        side={
+          isWide ? (
+            <>
+              {panel}
+              <PricingSection station={station} />
+            </>
+          ) : null
+        }
       >
-        <Stack spacing={2}>
-          <StationOverviewSection
-            station={station}
-            // The station was only asked about once, when the page opened.
-            isChargingHere={
-              isChargingHere ||
-              (session.checking && Boolean(station?.isChargingHere))
-            }
-            cars={cars}
-            distanceKm={distanceKm}
-            onOpenMaps={() => {
-              if (!station) return;
-              window.open(
-                buildMapsUrl(station.lat, station.lng),
-                "_blank",
-                "noopener,noreferrer",
-              );
-            }}
-            onShare={() => void handleShare()}
-            onReserve={
-              signedIn &&
-              step !== "offline" &&
-              step !== "noFit" &&
-              station?.connectors.length
-                ? () => openDialog("reserve")
-                : undefined
-            }
-            onReport={
-              signedIn
-                ? () => {
-                    // Read again each time: people open the page at home and report
-                    // at the station.
-                    geo.request();
-                    openDialog("report");
-                  }
-                : undefined
-            }
+        {/* Somebody can also come here by a link that was shared. */}
+        <NoticeBar action={{ label: t("mainPage:samples.leave"), to: "/" }}>
+          {t("mainPage:samples.notice")}
+        </NoticeBar>
+        <StationOverviewSection
+          station={station}
+          // The station was only asked about once, when the page opened.
+          isChargingHere={
+            isChargingHere ||
+            (session.checking && Boolean(station.isChargingHere))
+          }
+          cars={cars}
+          distanceKm={distanceKm}
+          onOpenMaps={() =>
+            window.open(
+              buildMapsUrl(station.lat, station.lng),
+              "_blank",
+              "noopener,noreferrer",
+            )
+          }
+          onShare={() => void shareStation(station, () => openDialog("share"))}
+          onReserve={
+            signedIn &&
+            step !== "offline" &&
+            step !== "noFit" &&
+            station.connectors.length
+              ? () => openDialog("reserve")
+              : undefined
+          }
+          onReport={
+            signedIn
+              ? () => {
+                  // Read again each time: people open the page at home and report
+                  // at the station.
+                  geo.request();
+                  openDialog("report");
+                }
+              : undefined
+          }
+        />
+        <ConnectorsSection station={station} live={live.live} cars={cars} />
+        <ReportsSection
+          result={reports.result}
+          onRetry={() => void reports.reload()}
+        />
+        <AmenitiesSection station={station} />
+        {isWide ? null : <PricingSection station={station} />}
+        <Box ref={reviewsRef} sx={{ scrollMarginTop: "80px" }}>
+          <ReviewsSection
+            stationId={stationId}
+            isAuthenticated={signedIn}
+            currentUserId={userId}
+            isAdmin={isAdmin}
+            onReviewsChanged={data.refresh}
           />
-          <ConnectorsSection station={station} live={live.live} cars={cars} />
-          <ReportsSection
-            result={reports.result}
-            onRetry={() => void reports.reload()}
-          />
-          <AmenitiesSection station={station} />
-          {isWide ? null : <PricingSection station={station} />}
-          <Box ref={reviewsRef} sx={{ scrollMarginTop: "80px" }}>
-            <ReviewsSection
-              stationId={stationId}
-              isAuthenticated={signedIn}
-              currentUserId={userId}
-              isAdmin={isAdmin}
-              onReviewsChanged={data.refresh}
-            />
-          </Box>
-        </Stack>
-
-        {isWide ? (
-          <Stack spacing={2} sx={{ position: "sticky", top: 80 }}>
-            {panel ?? <Skeleton variant="rounded" height={150} />}
-            <PricingSection station={station} />
-          </Stack>
-        ) : null}
-      </Box>
+        </Box>
+      </StationColumns>
       {isWide ? null : panel}
 
-      {station ? (
-        <>
-          <SEO title={station.name} />
-          <PaymentDialog
-            open={dialog === "ticket"}
-            station={station}
-            cars={cars}
-            carId={carId}
-            onCarChange={setChosenCarId}
-            ticket={session.session.ticket}
-            onClose={() => close("ticket")}
-            onBuy={async (order) => {
-              const result = await session.buy(order);
-              if (result.ok) {
-                show({ severity: "success", text: t("page.ticketReady") });
-              }
-              return result;
-            }}
-          />
-          <StartChargingDialog
-            open={dialog === "start"}
-            cars={cars}
-            carId={carId}
-            onCarChange={setChosenCarId}
-            connectors={station.connectors}
-            ticket={session.session.ticket}
-            onClose={() => close("start")}
-            onStart={async (choice) => {
-              // From this tap, so that the browser allows asking. Also without a
-              // reminder: the end of the session is always announced.
-              void requestNotificationPermission();
-              const result = await session.start(choice);
-              if (result.ok) {
-                refreshNumbers();
-                openDialog("charging");
-              }
-              return result;
-            }}
-          />
-          <ReserveDialog
-            open={dialog === "reserve"}
-            station={station}
-            cars={cars}
-            carId={carId}
-            onClose={() => close("reserve")}
-            onConfirm={async (request) => {
-              const result = await createReservation({
-                stationId: station.id,
-                ...request,
-              });
-              if (!result.ok) return { ok: false, error: result.error };
-              show({ severity: "success", text: t("reserveDialog.confirmed") });
-              return { ok: true };
-            }}
-          />
-          <CheckInDialog
-            open={dialog === "report"}
-            connectorTypes={[
-              ...new Set(station.connectors.map((connector) => connector.type)),
-            ]}
-            userLocation={geo.loc}
-            locating={geo.loading}
-            distanceKm={distanceKm}
-            onRetryLocation={geo.request}
-            onClose={() => close("report")}
-            onSubmit={async (report) => {
-              if (!geo.loc) return { ok: false };
-              const result = await createStationCheckIn({
-                stationId: station.id,
-                ...report,
-                ...geo.loc,
-              });
-              if (!result.ok) return { ok: false, error: result.error };
-              show({ severity: "success", text: t("checkInDialog.thanks") });
-              // It counts towards the trust score on this page.
-              void data.refresh();
-              void reports.reload();
-              return { ok: true };
-            }}
-          />
-          <ShareDialog
-            open={dialog === "share"}
-            station={station}
-            onClose={() => close("share")}
-          />
-        </>
-      ) : null}
+      <SEO title={station.name} />
+      <PaymentDialog
+        open={dialog === "ticket"}
+        station={station}
+        cars={cars}
+        carId={carId}
+        onCarChange={setChosenCarId}
+        ticket={session.session.ticket}
+        onClose={() => close("ticket")}
+        onBuy={async (order) => {
+          const result = await session.buy(order);
+          if (result.ok) {
+            show({ severity: "success", text: t("page.ticketReady") });
+          }
+          return result;
+        }}
+      />
+      <StartChargingDialog
+        open={dialog === "start"}
+        cars={cars}
+        carId={carId}
+        onCarChange={setChosenCarId}
+        connectors={station.connectors}
+        ticket={session.session.ticket}
+        onClose={() => close("start")}
+        onStart={async (choice) => {
+          // From this tap, so that the browser allows asking. Also without a
+          // reminder: the end of the session is always announced.
+          void requestNotificationPermission();
+          const result = await session.start(choice);
+          if (result.ok) {
+            refreshNumbers();
+            openDialog("charging");
+          }
+          return result;
+        }}
+      />
+      <ReserveDialog
+        open={dialog === "reserve"}
+        station={station}
+        cars={cars}
+        carId={carId}
+        onClose={() => close("reserve")}
+        onConfirm={async (request) => {
+          const result = await createReservation({
+            stationId: station.id,
+            ...request,
+          });
+          if (!result.ok) return { ok: false, error: result.error };
+          show({ severity: "success", text: t("reserveDialog.confirmed") });
+          return { ok: true };
+        }}
+      />
+      <ReportDialog
+        open={dialog === "report"}
+        station={station}
+        geo={geo}
+        distanceKm={distanceKm}
+        onClose={() => close("report")}
+        onSent={() => {
+          show({ severity: "success", text: t("checkInDialog.thanks") });
+          // It counts towards the trust score on this page.
+          void data.refresh();
+          void reports.reload();
+        }}
+      />
+      <ShareDialog
+        open={dialog === "share"}
+        station={station}
+        onClose={() => close("share")}
+      />
       <ChargingDialog
         open={dialog === "charging"}
         session={session.session}

@@ -2,6 +2,7 @@ import { Skeleton, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatCurrency } from "../../../utils/distance";
+import { isReal } from "../../../utils/stations";
 import type { Station } from "../types";
 import { InfoRow, SectionCard } from "../../../components";
 
@@ -24,6 +25,7 @@ export default function PricingSection({
     );
   }
 
+  const real = isReal(station);
   const { currency, parkingFee, ...rates } = station.pricing;
   const money = (value: number | undefined) =>
     value ? formatCurrency(currency, value) : undefined;
@@ -47,9 +49,14 @@ export default function PricingSection({
         </Stack>
       ) : (
         <Typography variant="body2" sx={{ color: UI.text2 }}>
-          {t("pricing.none")}
+          {t(real ? "pricing.unknown" : "pricing.none")}
         </Typography>
       )}
+      {real && rows.length ? (
+        <Typography variant="body2" sx={{ color: UI.text2 }}>
+          {t("pricing.source")}
+        </Typography>
+      ) : null}
     </SectionCard>
   );
 }

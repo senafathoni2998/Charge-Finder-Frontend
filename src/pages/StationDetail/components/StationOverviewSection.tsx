@@ -26,14 +26,14 @@ import StatusChip from "../../MainPage/components/StatusChip";
 import type { Station } from "../types";
 import CopyCoordinates from "./CopyCoordinates";
 
-type StationOverviewSectionProps = {
-  /** Null while the station is loading. */
-  station: Station | null;
+type OverviewProps = {
+  station: Station;
   isChargingHere: boolean;
   cars: UserCar[];
   /** Null when we do not know where the driver is. */
   distanceKm: number | null;
-  onOpenMaps: () => void;
+  /** Left out when there is nothing to drive to. */
+  onOpenMaps?: () => void;
   onShare: () => void;
   /** Left out for visitors: both are done in someone's name. */
   onReserve?: () => void;
@@ -42,7 +42,7 @@ type StationOverviewSectionProps = {
 
 /** Which station this is, and whether it is worth driving to. */
 export default function StationOverviewSection(
-  props: StationOverviewSectionProps,
+  props: OverviewProps | { /** Still loading. */ station: null },
 ) {
   const { station } = props;
   const { t } = useTranslation("stationDetail");
@@ -75,7 +75,7 @@ export default function StationOverviewSection(
       )}
       <Box sx={{ p: 2.25 }}>
         {station ? (
-          <Overview {...props} station={station} />
+          <Overview {...(props as OverviewProps)} />
         ) : (
           <Stack spacing={1.25}>
             <Skeleton variant="rounded" height={26} width="70%" />
@@ -98,7 +98,7 @@ function Overview({
   onShare,
   onReserve,
   onReport,
-}: StationOverviewSectionProps & { station: Station }) {
+}: OverviewProps) {
   const { t } = useTranslation("stationDetail");
   const listed = { ...station, distanceKm };
 
@@ -128,7 +128,11 @@ function Overview({
         direction="row"
         spacing={1}
         useFlexGap
-        sx={{ alignItems: "center", flexWrap: "wrap" }}
+        sx={{
+          alignItems: "center",
+          flexWrap: "wrap",
+          "&:empty": { display: "none" },
+        }}
       >
         <StationFacts station={listed} />
         {station.ratingCount ? (
@@ -151,11 +155,13 @@ function Overview({
       <StationFootnote station={listed} />
 
       <Stack direction="row" spacing={1}>
-        <SideAction
-          icon={<DirectionsIcon />}
-          label={t("overview.directions")}
-          onClick={onOpenMaps}
-        />
+        {onOpenMaps ? (
+          <SideAction
+            icon={<DirectionsIcon />}
+            label={t("overview.directions")}
+            onClick={onOpenMaps}
+          />
+        ) : null}
         {onReserve ? (
           <SideAction
             icon={<EventAvailableIcon />}

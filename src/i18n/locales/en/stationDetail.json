@@ -49,7 +49,9 @@
     "full": "Full",
     "live": "Live",
     "fits": "Fits your car",
-    "none": "No connector information yet."
+    "none": "No connector information yet.",
+    "ports_one": "{{count}} port",
+    "ports_other": "{{count}} ports"
   },
   "amenities": {
     "title": "Amenities"
@@ -63,7 +65,9 @@
     "ultraFastServiceFee": "Service fee per session, ultra fast",
     "perMinute": "Per minute",
     "parking": "Parking",
-    "none": "No rates for this station yet."
+    "none": "No rates for this station yet.",
+    "source": "According to Open Charge Map. A service fee can come on top.",
+    "unknown": "Nobody has written down what it costs."
   },
   "reports": {
     "title": "Driver reports",
@@ -192,7 +196,8 @@
     "link": "Link",
     "copy": "Copy link",
     "copied": "Link copied",
-    "close": "Close"
+    "close": "Close",
+    "sample": "{{place}} (sample station)"
   },
   "page": {
     "ticketReady": "Your ticket is ready. Plug in, then start charging.",
@@ -204,7 +209,8 @@
     "loadFailedTitle": "We couldn't load this station",
     "loadFailed": "Check your connection, then try again.",
     "retry": "Try again",
-    "backToMap": "Back to map"
+    "backToMap": "Back to map",
+    "couldNotChange": "We couldn't change it. Try again."
   },
   "constants": {
     "payment": {
@@ -261,5 +267,30 @@
     "retryLocation": "Check again",
     "question": "What did you find?",
     "failed": "We couldn't send your report. Try again."
+  },
+  "operator": {
+    "how": "Start and pay in {{app}}.",
+    "howAndPorts": "Start, pay and see which ports are free in {{app}}.",
+    "open": "Open {{app}}",
+    "android": "{{app}} for Android",
+    "ios": "{{app}} for iPhone",
+    "noApp": "Run by {{operator}}. Follow the instructions on the charger.",
+    "unknown": "Nobody knows who runs it. Follow the instructions on the charger.",
+    "closed": "This station is closed for now.",
+    "gone": "This station is no longer there, according to Open Charge Map.",
+    "tryIt": "Only want to try charging?",
+    "samples": "Open the sample stations"
+  },
+  "source": {
+    "from": "Data from",
+    "checked": "Last checked there on {{date}}.",
+    "correct": "Correct this data"
+  },
+  "admin": {
+    "title": "Admin",
+    "about": "If it cannot be used, you can close it. Its other data is corrected at Open Charge Map.",
+    "closed": "Closed by an admin. It stays on the map as offline, and routes do not use it.",
+    "close": "Close this station",
+    "open": "Open again"
   }
 }

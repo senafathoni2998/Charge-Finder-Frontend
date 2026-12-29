@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createStation, updateStation, deleteStation } from '../adminStations';
+import {
+  createStation,
+  deleteStation,
+  setStationClosed,
+  updateStation,
+} from '../adminStations';
 
 describe('adminStations API', () => {
   const baseUrl = 'http://localhost:3000';
@@ -242,6 +247,32 @@ describe('adminStations API', () => {
       const form = init.body as FormData;
       expect(form.get('removeFeaturedImage')).toBe('true');
       expect(form.get('stationId')).toBe(stationId);
+    });
+  });
+
+  describe('setStationClosed', () => {
+    it('closes a station, and answers with how it is now', async () => {
+      const station = { id: '123', status: 'OFFLINE', closedByAdmin: true };
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ station }) });
+
+      expect(await setStationClosed('123', true)).toEqual({ ok: true, station });
+      const [url, init] = (global.fetch as any).mock.lastCall;
+      expect(url).toBe(`${baseUrl}/stations/123/closed`);
+      expect(init.method).toBe('PATCH');
+      expect(JSON.parse(init.body)).toEqual({ closed: true });
+    });
+
+    it('says why it did not work', async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => ({ message: 'Station not found.' }),
+      });
+      expect(await setStationClosed('123', false)).toEqual({
+        ok: false,
+        station: null,
+        error: 'Station not found.',
+      });
     });
   });
 

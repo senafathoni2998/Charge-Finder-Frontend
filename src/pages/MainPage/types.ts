@@ -41,6 +41,8 @@ export interface FiltersPanelValues {
   minKW: number;
   radiusKm: number;
   useCarFilter: boolean;
+  /** Samples instead of real stations. Only those can be chosen by availability. */
+  samples: boolean;
 }
 
 /** Callback functions for handling filter changes */
@@ -51,6 +53,7 @@ export interface FiltersPanelActions {
   onMinKWChange: (value: number) => void;
   onRadiusKmChange: (value: number) => void;
   onToggleUseCarFilter: (value: boolean) => void;
+  onSamplesChange: (value: boolean) => void;
 }
 
 /** Authentication state and auth-related actions */

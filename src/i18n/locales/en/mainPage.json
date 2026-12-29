@@ -54,7 +54,10 @@
     "freeUnreliable": "The free ones are reported as not working",
     "openList": "List",
     "widen": "Search up to {{radius}} km",
-    "nearestFreeAt": "Nearest free, {{distance}}: {{name}}"
+    "nearestFreeAt": "Nearest free, {{distance}}: {{name}}",
+    "nearest": "Nearest: {{name}}",
+    "nearestAt": "Nearest, {{distance}}: {{name}}",
+    "noneUsable": "All of them are closed or reported as not working"
   },
   "station": {
     "distanceAway": "{{distance}} away",
@@ -72,6 +75,7 @@
     "useMyLocation": "Use my location",
     "clusterStations": "{{total}} stations",
     "legend": {
+      "station": "Station",
       "you": "You"
     }
   },
@@ -80,7 +84,6 @@
     "offlineCached": "You're offline — showing stations saved {{time}}.",
     "cached": "Could not load the latest stations. These were saved {{time}}."
   },
-  "demoHint": "There are no real stations around you yet, so these are examples to try the app with.",
   "lowBattery": {
     "entry": "Battery almost empty?",
     "entryLow": "Battery at {{percent}}%",
@@ -93,13 +96,13 @@
     "locating": "Finding out where you are…",
     "needsLocation": "For this the app has to know where you are.",
     "oldLocation": "Your location could not be read again, so this starts from where you were before.",
-    "saved": "The latest data could not be loaded. This list was saved {{time}}. The free ports may have changed, and it may not have every station around here.",
+    "saved": "The latest data could not be loaded. This list was saved {{time}}, and it may not have every station around here.",
     "count_one": "{{count}} station within reach",
     "count_other": "{{count}} stations within reach",
     "countAll_one": "{{count}} station that fits. Whether it is within reach is not known yet.",
     "countAll_other": "{{count}} stations that fit. Which ones are within reach is not known yet.",
     "nearest": "Closest",
-    "nearestUsable": "Closest, apart from what is full or reported as not working",
+    "nearestUsable": "Closest, apart from what is reported as not working",
     "proven": "Closest that drivers report as working",
     "nearestProven": "Closest, and drivers report it as working",
     "others": "Also within reach",
@@ -108,8 +111,19 @@
     "roadLeft": "About {{distance}} by road, {{left}} left on arrival",
     "roadShort": "About {{distance}} by road, {{short}} more than you have left",
     "noReports": "Nobody has reported yet whether it works.",
-    "noneUsable": "None of them can be used right away: full, busy, or reported as not working.",
+    "noneUsable": "All of them are reported as not working.",
     "none": "No station that fits is within {{distance}}.",
-    "noneSaved": "The saved list has no station that fits within {{distance}}."
+    "noneSaved": "The saved list has no station that fits within {{distance}}.",
+    "portsUnknown": "Which ports are free is not known here. The app of the operator usually shows it."
+  },
+  "samples": {
+    "label": "Sample stations",
+    "hint": "Try buying a ticket and charging",
+    "notice": "Sample stations do not exist. Their tickets and charging are simulated.",
+    "leave": "Real stations"
+  },
+  "charging": {
+    "notice": "Your car is charging at {{name}}, a sample station.",
+    "view": "View"
   }
 }

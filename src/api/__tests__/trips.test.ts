@@ -44,6 +44,8 @@ describe("trips API", () => {
         destination: { lat: -6.9, lng: 107.6 },
         vehicleId: "veh1",
         startBatteryPercent: 90,
+        // Nobody can charge at a sample on the way.
+        kind: "real",
       });
       // Blank optionals must not be sent (so backend/vehicle defaults apply).
       expect(body).not.toHaveProperty("rangeKm");

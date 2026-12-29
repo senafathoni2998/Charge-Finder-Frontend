@@ -98,7 +98,11 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
             direction="row"
             spacing={1}
             useFlexGap
-            sx={{ alignItems: "center", flexWrap: "wrap" }}
+            sx={{
+              alignItems: "center",
+              flexWrap: "wrap",
+              "&:empty": { display: "none" },
+            }}
           >
             <StationFacts station={s} />
           </Stack>

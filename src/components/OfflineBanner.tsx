@@ -10,15 +10,17 @@ type OfflineBannerProps = {
   usingCachedData: boolean;
   /** When the shown cache snapshot was saved (epoch ms), if any. */
   savedAt?: number | null;
+  /** Over the page, below the app bar. Otherwise it stays where it is put. */
+  floating?: boolean;
 };
 
 // Persistent, non-blocking banner shown while the user is offline and/or the map
-// is showing last-known (cached) stations. Anchored below the app bar, and on a
-// phone below the search bar too, so it never covers the controls.
+// is showing last-known (cached) stations.
 export default function OfflineBanner({
   isOnline,
   usingCachedData,
   savedAt,
+  floating = true,
 }: OfflineBannerProps) {
   const { t } = useTranslation("mainPage");
 
@@ -32,20 +34,25 @@ export default function OfflineBanner({
     ? t("offline.offline")
     : t(isOnline ? "offline.cached" : "offline.offlineCached", { time });
 
-  return (
+  const alert = (
+    <Alert
+      severity={severity}
+      variant="filled"
+      icon={<CloudOffIcon fontSize="inherit" />}
+      sx={{ maxWidth: 520, boxShadow: 3 }}
+    >
+      {message}
+    </Alert>
+  );
+  return floating ? (
     <Snackbar
       open
       anchorOrigin={{ vertical: "top", horizontal: "center" }}
-      sx={{ top: { xs: 172, md: 76 } }}
+      sx={{ top: { xs: 76 } }}
     >
-      <Alert
-        severity={severity}
-        variant="filled"
-        icon={<CloudOffIcon fontSize="inherit" />}
-        sx={{ maxWidth: 520, boxShadow: 3 }}
-      >
-        {message}
-      </Alert>
+      {alert}
     </Snackbar>
+  ) : (
+    alert
   );
 }

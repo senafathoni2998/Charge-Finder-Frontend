@@ -3,10 +3,12 @@ import {
   Alert,
   Box,
   Button,
+  Link,
   Skeleton,
   Stack,
   Typography,
 } from "@mui/material";
+import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   cancelReservation,
@@ -143,7 +145,14 @@ export default function ReservationsCard() {
             </>
           ) : (
             <Typography variant="body2" sx={{ color: UI.text2 }}>
-              {t("reservations.empty")}
+              {t("reservations.empty")}{" "}
+              <Link
+                component={RouterLink}
+                to="/?samples=1"
+                sx={{ fontWeight: 700 }}
+              >
+                {t("reservations.samples")}
+              </Link>
             </Typography>
           )}
 

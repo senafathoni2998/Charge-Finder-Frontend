@@ -47,7 +47,7 @@ describe("SignupFormCard", () => {
     renderCard();
     expect(screen.getByText("Create your account")).toBeInTheDocument();
     expect(
-      screen.getByText("Save your cars, book a slot and buy charging tickets."),
+      screen.getByText("Save your cars, report how a station is doing, and try charging at the sample stations."),
     ).toBeInTheDocument();
   });
 

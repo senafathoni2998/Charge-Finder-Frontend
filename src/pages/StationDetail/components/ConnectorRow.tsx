@@ -20,6 +20,8 @@ type ConnectorRowProps = {
 export default function ConnectorRow({ c, fits, offline }: ConnectorRowProps) {
   const { t } = useTranslation("stationDetail");
   const { free, total } = stationPorts([c]);
+  // Nobody tells us which ports of a real station are taken.
+  const known = c.availablePorts != null;
   const accent = free > 0 ? FREE_COLOR : FULL_COLOR;
 
   return (
@@ -45,16 +47,20 @@ export default function ConnectorRow({ c, fits, offline }: ConnectorRowProps) {
               {c.powerKW} kW
             </Typography>
           </Stack>
-          {offline || !total ? null : (
+          {offline || !total ? null : known ? (
             <Typography variant="body2" sx={{ color: accent, fontWeight: 800 }}>
               {free > 0
                 ? t("connectors.free", { free, total })
                 : t("connectors.full")}
             </Typography>
+          ) : (
+            <Typography variant="body2" sx={{ color: UI.text2, fontWeight: 700 }}>
+              {t("connectors.ports", { count: total })}
+            </Typography>
           )}
         </Stack>
 
-        {offline || !total ? null : (
+        {offline || !total || !known ? null : (
           <Box
             aria-hidden
             sx={{

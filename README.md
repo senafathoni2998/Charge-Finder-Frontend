@@ -13,16 +13,21 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 ## Features
 
+**Real stations and samples**
+- The map shows the charging stations that are really there in Indonesia, from [Open Charge Map](https://openchargemap.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited wherever they are shown). They are information only: where they are, who runs them, plugs, power, the price when somebody wrote it down, and what drivers report. Nobody tells this app which ports are free, so it does not say so, and it leads to the operator's own app to charge.
+- The switch "Sample stations" (`/?samples=1`) shows made-up stations instead. That is where tickets, charging, reservations and reviews can be tried, all simulated.
+- A station is a real one when it has a `source` (`isReal` in `src/utils/stations.ts`). The app asks the server for one kind at a time (`?kind=real` or `?kind=sample`).
+
 **Map & discovery**
 - Interactive Leaflet map with a canvas renderer (`preferCanvas`), rendering all station markers to a single `<canvas>` instead of one SVG node each (SVG fallback under jsdom for tests).
 - Marker clustering via `supercluster` (cluster radius 64, max zoom 17); cluster bubbles are sized by point count and expand-on-click via `getClusterExpansionZoom`.
 - Viewport-driven station fetching — panning the map emits a debounced (400 ms) `onViewportChange(lat, lng, radiusKm)` that refetches nearby stations, with pan-distance thresholding to prevent refetch loops.
-- Station status color coding on markers and chips: available (cyan), busy (amber), offline (red), charging-here (green).
+- Color coding on markers: a real station is purple, amber when drivers report it as broken, and red when it is closed. A sample shows its status: available (cyan), busy (amber), offline (red), charging-here (green).
 - Auto-fit-to-bounds, focus-on-selected-station, and a legend.
-- "Battery almost empty": from how far the car still gets, the closest station with a free port and the closest that drivers report as working, by road (estimated). Works on the last saved stations without a connection.
+- "Battery almost empty": from how far the car still gets, the closest real station that is not reported as broken and the closest that drivers report as working, by road (estimated). Works on the last saved stations without a connection.
 - MapTiler raster tiles (`streets-v2`, 512 px, zoom offset −1) when `VITE_MAPTILER_KEY` is set, with public OpenStreetMap tiles as a dev fallback; attribution always rendered.
 
-**Charging**
+**Charging (at sample stations)**
 - Station screen with connectors, prices per charging speed, amenities, reviews, a trust score made of recent drivers' check-ins ("did it work?"), and what they found in the last 7 days.
 - Dialogs to buy a ticket (always with the price the server quotes), start charging, reserve a slot, check in, and share the station.
 - Live charging progress over a WebSocket (`/ws/charging-progress?stationId=…`) — handles `initial` / `started` / `progress` / `completed` / `cancelled` frames (camelCase and snake_case tolerant), driving progress %, battery %, and estimated completion in component state.
@@ -30,7 +35,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 - The cars, and the battery of the one that charges, are asked for again every 60 s while a session is running.
 
 **Trips**
-- Plan a trip between two places, found by name or put on the map: the quickest way along stations that fit the car's plugs and range, with the charging stops, the time, and the distance by road (estimated). Trips can be saved.
+- Plan a trip between two places, found by name or put on the map: the quickest way along real stations that fit the car's plugs and range, with the charging stops and who runs them, the time, and the distance by road (estimated). Trips can be saved.
 
 **Accounts & profile**
 - Email/password login and signup with cookie-based sessions.
@@ -40,7 +45,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 **Admin**
 - Admin dashboard for station and user management plus stats, gated by both authentication and the `admin` role.
 - A list of stations with something that is probably wrong (reported broken, closed with people coming, odd prices or ports, not on the map), what harms drivers most first.
-- Add/edit stations (with a map location picker) and create users.
+- Add/edit sample stations (with a map location picker) and create users. A real station can only be closed and opened again, on its own page; the rest is corrected at Open Charge Map.
 
 **Cross-cutting**
 - Forms built on react-hook-form + zod with a single validation source of truth (`src/forms/schemas.ts`).
@@ -48,7 +53,6 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 - Responsive shell: a fixed filters sidebar on desktop; a search bar above the map, with a sheet that slides up from below, on phones.
 - Installable, and usable without a connection (see [Offline and updates](#architecture)).
 - Vercel Analytics + Speed Insights, and imperative SEO/OG meta management.
-- One-time demo-station hint for first-time users.
 
 ## Tech Stack
 
@@ -170,15 +174,15 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 
 | Path | Screen | Auth |
 |---|---|---|
-| `/` | Map / home — Leaflet map, station list, filters | Public |
-| `/station/:id` | Station detail — live charging, tickets, reservations, check-ins, reviews, share | Public |
+| `/` | Map / home — Leaflet map, station list, filters; `?samples=1` for the sample stations | Public |
+| `/station/:id` | Station detail — a real one: plugs, price, reports, the operator's app; a sample: live charging, tickets, reservations, reviews | Public |
 | `/trip` | Trip planner and saved trips | `RequireAuth` |
 | `/profile` | Profile (uses react-router `loader`/`action`) | `RequireAuth` |
 | `/profile/cars/new` | Add car | `RequireAuth` |
 | `/profile/cars/:carId/edit` | Edit car | `RequireAuth` |
 | `/admin` | Admin dashboard — stats, stations that need a look, stations, users | `RequireAuth` + `RequireAdmin` |
 | `/admin/stations/new` | Add station (map location picker) | `RequireAuth` + `RequireAdmin` |
-| `/admin/stations/:stationId/edit` | Edit station | `RequireAuth` + `RequireAdmin` |
+| `/admin/stations/:stationId/edit` | Edit a sample station | `RequireAuth` + `RequireAdmin` |
 | `/admin/users/new` | Add user | `RequireAuth` + `RequireAdmin` |
 | `*` | Not found (404) inside the shell | Public |
 
@@ -194,7 +198,7 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 ### How it talks to the backend
 
 - **REST base URL:** `VITE_APP_BACKEND_URL` (expected to already include `/api`).
-- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/reservations`, `/stations` (list, `?lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/admin/station-issues`, `/admin/users` (+ `/admin/users/:userId`).
+- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/reservations`, `/stations` (list, `?kind=&lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/stations/:id/closed`, `/admin/station-issues`, `/admin/users` (+ `/admin/users/:userId`).
 - **WebSocket:** `${ws|wss}://<backend host>/ws/charging-progress?stationId=<id>` for live charging progress.
 
 ## Testing

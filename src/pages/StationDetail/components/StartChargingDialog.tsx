@@ -22,6 +22,7 @@ import { carFits, isCarCharging } from "../../../utils/cars";
 import { stationPorts } from "../../../utils/distance";
 import { formatKwh, parseAmount } from "../../../utils/energy";
 import {
+  hasFreePort,
   kwhToFull,
   pickConnector,
   usableConnectors,
@@ -99,10 +100,10 @@ function StartChargingDialogBody({
   // A choice that has since become impossible, because the car changed or the last
   // port was taken, falls back to the suggestion.
   const connectorType = usable.some(
-    (item) => item.type === chosenType && item.availablePorts > 0,
+    (item) => item.type === chosenType && hasFreePort(item),
   )
     ? chosenType
-    : usable.some((item) => item.availablePorts > 0)
+    : usable.some(hasFreePort)
       ? (pickConnector(connectors, carTypes, speed) ?? null)
       : null;
 

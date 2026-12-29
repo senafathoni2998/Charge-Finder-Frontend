@@ -29,6 +29,8 @@ export type MainPageSearchState = {
   view: MapView | null;
   /** "Match my car". Null until the person decides, so the page can default it. */
   matchCar: boolean | null;
+  /** Samples instead of the stations that are really there. */
+  samples: boolean;
 };
 
 export const DEFAULT_SEARCH_STATE: MainPageSearchState = {
@@ -40,6 +42,7 @@ export const DEFAULT_SEARCH_STATE: MainPageSearchState = {
   selectedId: null,
   view: null,
   matchCar: null,
+  samples: false,
 };
 
 const parseNumber = (raw: string | null, fallback: number, min: number) => {
@@ -90,6 +93,7 @@ export const parseSearchState = (
     selectedId: params.get("station") || null,
     view: parseView(params.get("map")),
     matchCar: parseMatchCar(params.get("car")),
+    samples: params.get("samples") === "1",
   };
 };
 
@@ -123,6 +127,7 @@ export const serializeSearchState = (
     params.set("radiusKm", String(state.radiusKm));
   }
   if (state.matchCar !== null) params.set("car", state.matchCar ? "1" : "0");
+  if (state.samples) params.set("samples", "1");
   if (state.selectedId) params.set("station", state.selectedId);
   if (state.view) {
     const { zoom, lat, lng } = state.view;

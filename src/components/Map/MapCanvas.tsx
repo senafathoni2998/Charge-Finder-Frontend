@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   CircleMarker,
+  LayerGroup,
   MapContainer,
   Marker,
   Tooltip,
@@ -31,8 +32,20 @@ import LegendRow from "./LegendRow";
 import type { Station as StationModel } from "../../models/model";
 import type { MapView, StationBounds } from "../../pages/MainPage/types";
 import { UI } from "../../theme/theme";
-import { CHARGING_COLOR, USER_COLOR, statusColor } from "../../utils/map";
+import {
+  CHARGING_COLOR,
+  LEGEND,
+  USER_COLOR,
+  markerColor,
+} from "../../utils/map";
 import { haversineKm, statusLabel } from "../../utils/distance";
+import {
+  DATA_LICENCE,
+  isReal,
+  OPEN_CHARGE_MAP,
+  type StationKind,
+} from "../../utils/stations";
+import { isUnreliable } from "../../utils/trust";
 import "leaflet/dist/leaflet.css";
 
 // Use Leaflet's canvas renderer in real browsers (one <canvas> instead of an SVG
@@ -69,7 +82,10 @@ const TAP_TOLERANCE_PX = 8;
 // anything into less than nothing, and used to end up somewhere without any stations.
 const MIN_CLEAR_PX = 80;
 
-type MapLayout = Pick<MapCanvasProps, "compact" | "sideways">;
+// The search bar of a phone with the filters below it. Something else can come under that.
+const SEARCH_BAR_PX = 100;
+
+type MapLayout = Pick<MapCanvasProps, "compact" | "sideways" | "topInset">;
 
 /**
  * Space the floating controls take from the map, so that what it moves to is not hidden
@@ -79,14 +95,15 @@ type MapLayout = Pick<MapCanvasProps, "compact" | "sideways">;
  */
 function clearOfControls(
   map: LeafletMap,
-  { compact, sideways }: MapLayout,
+  { compact, sideways, topInset }: MapLayout,
   withCard = false
 ): FitBoundsOptions {
   const { x, y } = map.getSize();
+  const bar = Math.max(SEARCH_BAR_PX, topInset ?? 0) + 28;
   const [left, top, right, bottom] = sideways
-    ? [36, 128, x / 2 + 36, 24]
+    ? [36, bar, x / 2 + 36, 24]
     : compact
-      ? [36, 128, 36, withCard ? 330 : 150]
+      ? [36, bar, 36, withCard ? 330 : 150]
       : withCard
         ? [60, 60, 60, 260]
         : [70, 70, 160, 50];
@@ -170,6 +187,7 @@ function FitBounds({
   token,
   compact,
   sideways,
+  topInset,
 }: FitBoundsProps) {
   const map = useMap();
   const fittedTokenRef = useRef<number | null>(null);
@@ -194,10 +212,13 @@ function FitBounds({
         [bounds.minLat, bounds.minLng],
         [bounds.maxLat, bounds.maxLng],
       ],
-      { ...clearOfControls(map, { compact, sideways }), maxZoom: MAX_FIT_ZOOM }
+      {
+        ...clearOfControls(map, { compact, sideways, topInset }),
+        maxZoom: MAX_FIT_ZOOM,
+      }
     );
     fittedTokenRef.current = token;
-  }, [map, bounds, hasStations, token, compact, sideways]);
+  }, [map, bounds, hasStations, token, compact, sideways, topInset]);
 
   return null;
 }
@@ -242,6 +263,7 @@ function FocusStation({
   onScreenIdRef,
   compact,
   sideways,
+  topInset,
   zoom = 15,
 }: FocusStationProps) {
   const map = useMap();
@@ -266,8 +288,20 @@ function FocusStation({
     }
     onScreenIdRef.current = null;
     // Then slide it out from under the card that is about to open.
-    map.panInside(target, clearOfControls(map, { compact, sideways }, true));
-  }, [map, selectedId, stations, onScreenIdRef, compact, sideways, zoom]);
+    map.panInside(
+      target,
+      clearOfControls(map, { compact, sideways, topInset }, true)
+    );
+  }, [
+    map,
+    selectedId,
+    stations,
+    onScreenIdRef,
+    compact,
+    sideways,
+    topInset,
+    zoom,
+  ]);
 
   return null;
 }
@@ -283,7 +317,15 @@ function StationMarkers({ station, isActive, onSelect }: StationMarkersProps) {
   const { t } = useTranslation("mainPage");
   const s = station;
   const isCharging = Boolean(s.isChargingHere);
-  const color = statusColor(s.status, isCharging);
+  const color = markerColor(s);
+  // Of most real stations nobody knows more than that they are there.
+  const state = isCharging
+    ? t("status.charging")
+    : !isReal(s) || s.status === "OFFLINE"
+      ? statusLabel(s.status)
+      : isUnreliable(s)
+        ? t("common:trust.broken")
+        : null;
   return (
     <Fragment>
       {isCharging ? (
@@ -327,7 +369,7 @@ function StationMarkers({ station, isActive, onSelect }: StationMarkersProps) {
         }}
       >
         <Tooltip direction="top" offset={[0, -6]} opacity={0.9}>
-          {s.name} • {isCharging ? t("status.charging") : statusLabel(s.status)}
+          {[s.name, state].filter(Boolean).join(" • ")}
         </Tooltip>
       </CircleMarker>
     </Fragment>
@@ -478,6 +520,8 @@ function StationLayer({
 
 type MapCanvasProps = {
   stations?: MapStation[];
+  /** Which kind they are. The colours mean something else for each. */
+  kind?: StationKind;
   bounds?: StationBounds | null;
   selectedId: string | null;
   onSelect?: (id: string) => void;
@@ -493,6 +537,8 @@ type MapCanvasProps = {
   compact?: boolean;
   /** The phone layout on its side, where the station card is on the right half. */
   sideways?: boolean;
+  /** Height covered at the top of a phone. The zoom buttons stay below it. */
+  topInset?: number;
   /** Height covered at the bottom of the map. The credits stay above it. */
   bottomInset?: number;
   onViewportChange?: (
@@ -503,8 +549,12 @@ type MapCanvasProps = {
   ) => void;
 };
 
+// Open Charge Map asks for this wherever its data is shown.
+const STATION_CREDIT = `<a href="${OPEN_CHARGE_MAP}" target="_blank" rel="noreferrer">Open Charge Map</a> (<a href="${DATA_LICENCE}" target="_blank" rel="noreferrer">CC BY 4.0</a>)`;
+
 export default function MapCanvas({
   stations = NO_STATIONS,
+  kind = "sample",
   bounds,
   selectedId,
   onSelect,
@@ -514,6 +564,7 @@ export default function MapCanvas({
   focusUserToken = 0,
   compact = false,
   sideways = false,
+  topInset = 0,
   bottomInset = 0,
   onViewportChange,
 }: MapCanvasProps) {
@@ -559,8 +610,9 @@ export default function MapCanvas({
           width: "100%",
           fontFamily: "inherit",
         },
-        // Below the search bar and the quick filters on a phone.
-        ...(compact ? { "& .leaflet-top": { top: 100 } } : null),
+        ...(compact
+          ? { "& .leaflet-top": { top: Math.max(SEARCH_BAR_PX, topInset) } }
+          : null),
         "& .leaflet-bottom": { bottom: bottomInset },
         ...(sideways ? { "& .leaflet-right": { right: "50%" } } : null),
         "& .cf-cluster": {
@@ -632,12 +684,18 @@ export default function MapCanvas({
         renderer={renderer}
       >
         <BaseTiles />
+        {kind === "real" ? (
+          <LayerGroup
+            attribution={`${t("common:stationCredit.label")}: ${STATION_CREDIT}, ${t("common:stationCredit.adapted")}`}
+          />
+        ) : null}
         <FitBounds
           bounds={bounds}
           hasStations={stations.length > 0}
           token={fitToken}
           compact={compact}
           sideways={sideways}
+          topInset={topInset}
         />
         <FocusUser token={focusUserToken} userLoc={userLoc} />
         <FocusStation
@@ -646,6 +704,7 @@ export default function MapCanvas({
           onScreenIdRef={onScreenIdRef}
           compact={compact}
           sideways={sideways}
+          topInset={topInset}
         />
 
         <StationLayer
@@ -708,16 +767,9 @@ export default function MapCanvas({
             }}
           >
             <Stack spacing={0.75}>
-              <LegendRow
-                label={t("common:status.available")}
-                color={statusColor("AVAILABLE")}
-              />
-              <LegendRow label={t("common:status.busy")} color={statusColor("BUSY")} />
-              <LegendRow
-                label={t("common:status.offline")}
-                color={statusColor("OFFLINE")}
-              />
-              <LegendRow label={t("status.charging")} color={CHARGING_COLOR} />
+              {LEGEND[kind].map(({ label, color }) => (
+                <LegendRow key={label} label={t(label)} color={color} />
+              ))}
               <LegendRow label={t("map.legend.you")} color={USER_COLOR} />
             </Stack>
           </Box>

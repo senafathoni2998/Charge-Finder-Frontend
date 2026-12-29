@@ -51,7 +51,10 @@
     "freeUnreliable": "Yang kosong dilaporkan bermasalah",
     "openList": "Daftar",
     "widen": "Cari sampai {{radius}} km",
-    "nearestFreeAt": "Kosong terdekat {{distance}}: {{name}}"
+    "nearestFreeAt": "Kosong terdekat {{distance}}: {{name}}",
+    "nearest": "Terdekat: {{name}}",
+    "nearestAt": "Terdekat, {{distance}}: {{name}}",
+    "noneUsable": "Semuanya nonaktif atau dilaporkan bermasalah"
   },
   "station": {
     "distanceAway": "{{distance}} dari sini",
@@ -69,6 +72,7 @@
     "useMyLocation": "Gunakan lokasi saya",
     "clusterStations": "{{total}} stasiun",
     "legend": {
+      "station": "Stasiun",
       "you": "Anda"
     }
   },
@@ -77,7 +81,6 @@
     "offlineCached": "Anda sedang offline — menampilkan stasiun yang disimpan {{time}}.",
     "cached": "Stasiun terbaru belum bisa dimuat. Ini yang disimpan {{time}}."
   },
-  "demoHint": "Belum ada stasiun asli di sekitar Anda, jadi kami tampilkan beberapa stasiun contoh untuk dicoba.",
   "lowBattery": {
     "entry": "Baterai hampir habis?",
     "entryLow": "Baterai {{percent}}%",
@@ -90,11 +93,11 @@
     "locating": "Mencari lokasi Anda…",
     "needsLocation": "Untuk ini aplikasi perlu tahu lokasi Anda.",
     "oldLocation": "Lokasi Anda belum bisa dibaca lagi, jadi ini dihitung dari lokasi sebelumnya.",
-    "saved": "Data terbaru belum bisa dimuat. Daftar ini disimpan {{time}}. Port kosongnya mungkin sudah berubah, dan belum tentu semua stasiun di sekitar sini ada di dalamnya.",
+    "saved": "Data terbaru belum bisa dimuat. Daftar ini disimpan {{time}}, dan belum tentu semua stasiun di sekitar sini ada di dalamnya.",
     "count_other": "{{count}} stasiun masih terjangkau",
     "countAll_other": "{{count}} stasiun yang cocok. Belum diketahui mana yang terjangkau.",
     "nearest": "Paling dekat",
-    "nearestUsable": "Paling dekat, selain yang penuh atau bermasalah",
+    "nearestUsable": "Paling dekat, selain yang dilaporkan bermasalah",
     "proven": "Paling dekat yang dilaporkan berfungsi",
     "nearestProven": "Paling dekat, dan dilaporkan berfungsi",
     "others": "Terjangkau juga",
@@ -103,8 +106,19 @@
     "roadLeft": "Kira-kira {{distance}} lewat jalan, sisa {{left}} saat sampai",
     "roadShort": "Kira-kira {{distance}} lewat jalan, {{short}} lebih jauh dari sisa jarak Anda",
     "noReports": "Belum ada laporan apakah stasiun ini berfungsi.",
-    "noneUsable": "Tidak ada yang bisa langsung dipakai: penuh, sibuk, atau dilaporkan bermasalah.",
+    "noneUsable": "Semuanya dilaporkan bermasalah.",
     "none": "Tidak ada stasiun yang cocok dalam {{distance}}.",
-    "noneSaved": "Di daftar yang tersimpan tidak ada stasiun yang cocok dalam {{distance}}."
+    "noneSaved": "Di daftar yang tersimpan tidak ada stasiun yang cocok dalam {{distance}}.",
+    "portsUnknown": "Port yang kosong tidak diketahui di sini. Biasanya terlihat di aplikasi operatornya."
+  },
+  "samples": {
+    "label": "Stasiun contoh",
+    "hint": "Coba beli tiket dan mengisi daya",
+    "notice": "Stasiun contoh tidak ada di dunia nyata. Tiket dan pengisian dayanya simulasi.",
+    "leave": "Stasiun asli"
+  },
+  "charging": {
+    "notice": "Mobil Anda sedang mengisi daya di {{name}}, stasiun contoh.",
+    "view": "Lihat"
   }
 }

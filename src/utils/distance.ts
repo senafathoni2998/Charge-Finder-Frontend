@@ -209,12 +209,13 @@ export function filterStations(
       return matchesQ && matchesStatus && matchesConnector && matchesDistance;
     })
     .sort((a, b) => {
-      // Priority: charging > available > busy > offline
+      // Priority: charging > available, or not known > busy > offline
       const getStatusPriority = (station: StationWithDistance) => {
         if (station.isChargingHere) return 0;
         if (station.status === "AVAILABLE") return 1;
+        if (station.status === "UNKNOWN") return 1;
         if (station.status === "BUSY") return 2;
-        return 3; // OFFLINE or unknown
+        return 3; // OFFLINE
       };
 
       const priorityDelta =

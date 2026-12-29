@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import MainPage from '../index';
-import * as mainPageStorage from '../mainPageStorage';
 import type { Station } from '../types';
 import authReducer from '../../../features/auth/authSlice';
 
@@ -49,11 +48,6 @@ vi.mock('../../utils/distance', () => ({
         latSpan: 1,
         lngSpan: 1,
     })),
-}));
-
-// Mock localStorage
-vi.mock('../mainPageStorage', () => ({
-    persistActiveCarId: vi.fn(),
 }));
 
 // Mock child components

@@ -84,6 +84,8 @@ describe('ReservationsCard', () => {
     it('says plainly that a reservation does not hold the port', async () => {
         await show([build()]);
         expect(screen.getByText(/does not hold a port/i)).toBeInTheDocument();
+        // Somebody would drive there.
+        expect(screen.getByText(/sample stations, which do not exist/)).toBeInTheDocument();
     });
 
     // Somebody would have driven to a station that closed after they booked.
@@ -94,7 +96,7 @@ describe('ReservationsCard', () => {
         const [closed, open, over] = screen.getAllByRole('listitem');
         expect(
             within(closed).getByText(
-                'This station is offline right now. Check again before you go, or cancel the reservation.'
+                'This station is offline right now. Check again later, or cancel the reservation.'
             )
         ).toBeInTheDocument();
         expect(within(open).queryByText(/offline/)).not.toBeInTheDocument();
@@ -194,5 +196,10 @@ describe('ReservationsCard', () => {
     it('explains where reservations come from when there are none', async () => {
         await show([]);
         expect(screen.getByText(/No reservations yet/)).toBeInTheDocument();
+        // The usual map has none that can be reserved.
+        expect(screen.getByRole('link', { name: 'Open the sample stations' })).toHaveAttribute(
+            'href',
+            '/?samples=1'
+        );
     });
 });

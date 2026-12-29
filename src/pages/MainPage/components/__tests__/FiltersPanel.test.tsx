@@ -54,6 +54,7 @@ describe('FiltersPanel', () => {
         minKW: 0,
         radiusKm: 5,
         useCarFilter: false,
+        samples: false,
         ...overrides,
     });
 
@@ -64,6 +65,7 @@ describe('FiltersPanel', () => {
         onMinKWChange: vi.fn(),
         onRadiusKmChange: vi.fn(),
         onToggleUseCarFilter: vi.fn(),
+        onSamplesChange: vi.fn(),
         ...overrides,
     });
 
@@ -123,6 +125,39 @@ describe('FiltersPanel', () => {
         );
     });
 
+    describe('the switch for samples', () => {
+        const show = (samples: boolean) => {
+            const onSamplesChange = vi.fn();
+            render(
+                <FiltersPanel
+                    {...defaultProps}
+                    filterValues={createFilterValues({ samples })}
+                    filterActions={createFilterActions({ onSamplesChange })}
+                />
+            );
+            const toggle = screen.getByRole('switch', { name: /Sample stations/ });
+            return { toggle, onSamplesChange };
+        };
+        const availability = () => screen.queryByRole('group', { name: 'Availability' });
+
+        // Nobody knows which real stations have a free port.
+        it('is off to begin with, and then there is no choice by availability', () => {
+            const { toggle, onSamplesChange } = show(false);
+            expect(toggle).not.toBeChecked();
+            expect(availability()).not.toBeInTheDocument();
+            fireEvent.click(toggle);
+            expect(onSamplesChange).toHaveBeenCalledWith(true);
+        });
+
+        it('brings that choice back', () => {
+            const { toggle, onSamplesChange } = show(true);
+            expect(toggle).toBeChecked();
+            expect(availability()).toBeInTheDocument();
+            fireEvent.click(toggle);
+            expect(onSamplesChange).toHaveBeenCalledWith(false);
+        });
+    });
+
     it('should render Filters accordion', () => {
         render(<FiltersPanel {...defaultProps} />);
         expect(screen.getByText('Filters')).toBeInTheDocument();
@@ -168,7 +203,7 @@ describe('FiltersPanel', () => {
     });
 
     it('should render availability filter buttons', () => {
-        render(<FiltersPanel {...defaultProps} />);
+        render(<FiltersPanel {...defaultProps} filterValues={createFilterValues({ samples: true })} />);
         expect(screen.getByText('All')).toBeInTheDocument();
         expect(screen.getByText('Available')).toBeInTheDocument();
         expect(screen.getByText('Busy')).toBeInTheDocument();
@@ -343,6 +378,7 @@ describe('FiltersPanel', () => {
         render(
             <FiltersPanel
                 {...defaultProps}
+                filterValues={createFilterValues({ samples: true })}
                 filterActions={createFilterActions({ onStatusChange })}
             />
         );

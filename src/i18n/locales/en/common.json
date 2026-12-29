@@ -11,6 +11,7 @@
     "close": "Close",
     "delete": "Delete",
     "edit": "Edit",
+    "open": "Open",
     "add": "Add",
     "back": "Back",
     "confirm": "Confirm",
@@ -77,5 +78,9 @@
     "ticket": "Ticket, {{kwh}} × {{rate}}",
     "serviceFee": "Service fee",
     "total": "Total"
+  },
+  "stationCredit": {
+    "label": "Stations",
+    "adapted": "adapted"
   }
 }

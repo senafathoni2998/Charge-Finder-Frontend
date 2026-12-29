@@ -11,6 +11,7 @@
     "close": "Tutup",
     "delete": "Hapus",
     "edit": "Ubah",
+    "open": "Buka",
     "add": "Tambah",
     "back": "Kembali",
     "confirm": "Konfirmasi",
@@ -73,5 +74,9 @@
     "ticket": "Tiket, {{kwh}} × {{rate}}",
     "serviceFee": "Biaya layanan",
     "total": "Total"
+  },
+  "stationCredit": {
+    "label": "Data stasiun",
+    "adapted": "diolah"
   }
 }

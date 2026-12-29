@@ -75,7 +75,11 @@ export default function SelectedStationCard({
             direction="row"
             spacing={1}
             useFlexGap
-            sx={{ alignItems: "center", flexWrap: "wrap" }}
+            sx={{
+              alignItems: "center",
+              flexWrap: "wrap",
+              "&:empty": { display: "none" },
+            }}
           >
             <StationFacts station={station} />
           </Stack>

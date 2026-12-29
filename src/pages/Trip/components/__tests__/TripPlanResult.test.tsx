@@ -71,6 +71,26 @@ describe("TripPlanResult", () => {
     expect(screen.getByRole("link", { name: "Midway Charge" })).toHaveAttribute("href", "/station/s1");
   });
 
+  it("says whose data the stations are, when there are any", () => {
+    show();
+    expect(screen.getByRole("link", { name: "Open Charge Map" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "CC BY 4.0" })).toBeInTheDocument();
+  });
+
+  it("does not when there is no stop", () => {
+    show({ plan: { ...plan, stops: [], totalStops: 0 } });
+    expect(screen.queryByRole("link", { name: "Open Charge Map" })).not.toBeInTheDocument();
+  });
+
+  // Which app to have on the phone before leaving.
+  it("says who runs a station", () => {
+    const [stop] = plan.stops;
+    show({
+      plan: { ...plan, stops: [{ ...stop, station: { ...stop.station, operator: "PLN" } }] },
+    });
+    expect(screen.getByText("CCS2, 120 kW, PLN")).toBeInTheDocument();
+  });
+
   describe("a stop that drivers reported on", () => {
     const [stop] = plan.stops;
     const showStop = (found: object) => {

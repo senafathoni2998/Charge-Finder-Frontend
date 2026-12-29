@@ -17,12 +17,13 @@ export const buildEditStationDefaults = (
     value == null ? "" : formatPrice(value);
   // A faster price that is no different says nothing, and would stay behind when the
   // normal price changes.
-  const faster = (value: number | null | undefined, slower: number) =>
+  const faster = (value: number | null | undefined, slower?: number) =>
     value === slower ? "" : price(value);
 
   return {
     name: station.name,
-    status: station.status,
+    // Only a real station can be UNKNOWN, and those have no form.
+    status: station.status === "UNKNOWN" ? "OFFLINE" : station.status,
     place: { lat: station.lat, lng: station.lng },
     address: station.address,
     connectors: station.connectors.length
@@ -66,7 +67,7 @@ export const withFreePorts = (
     if (!before || !current || Number(availablePorts) !== before.availablePorts) {
       return connector;
     }
-    const free = Math.min(current.availablePorts, Number(ports));
+    const free = Math.min(current.availablePorts ?? 0, Number(ports));
     return { ...connector, availablePorts: String(free) };
   }),
 });

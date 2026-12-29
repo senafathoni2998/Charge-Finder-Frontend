@@ -32,10 +32,11 @@
     "keep": "Back",
     "unknownStation": "Unknown station",
     "unknownTime": "Time not set",
-    "notGuaranteed": "A reservation records your plan and does not hold a port. Someone else may still be charging when you arrive.",
-    "offline": "This station is offline right now. Check again before you go, or cancel the reservation.",
+    "notGuaranteed": "These are at sample stations, which do not exist. A reservation records a plan and does not hold a port.",
+    "offline": "This station is offline right now. Check again later, or cancel the reservation.",
     "gone": "This station was removed from the app, so this reservation no longer counts.",
-    "empty": "No reservations yet. To plan ahead, open a station and choose Reserve.",
+    "empty": "No reservations yet. You can try one at a sample station.",
+    "samples": "Open the sample stations",
     "showPast": "Show {{count}} earlier",
     "hidePast": "Hide earlier",
     "status": {
@@ -46,6 +47,7 @@
   },
   "history": {
     "title": "Charging history",
+    "simulated": "At sample stations. The payments are simulated.",
     "empty": "No charging in {{month}}.",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",

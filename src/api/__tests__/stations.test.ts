@@ -67,6 +67,43 @@ describe('stations API', () => {
       );
     });
 
+    // A server from before there were real stations takes no notice of the kind, and sends
+    // samples. The map would show those as places to go to.
+    it.each([
+      ['real', ['1']],
+      ['sample', ['2']],
+    ] as const)('only takes %s ones when it asks for those', async (kind, ids) => {
+      const stations = [{ id: '1', source: { id: 7 } }, { id: '2' }];
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ stations }) });
+      const result = await fetchStations({ lat: 10, lng: 20, kind });
+      expect(result.stations.map(({ id }) => id)).toEqual(ids);
+    });
+
+    it('asks for the kind of station that is wanted', async () => {
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ stations: [] }) });
+      const asked = async (params: Parameters<typeof fetchStations>[0]) => {
+        await fetchStations(params);
+        return new URL((fetch as any).mock.lastCall[0]).searchParams.get('kind');
+      };
+      expect(await asked({ lat: 10, lng: 20, kind: 'real' })).toBe('real');
+      expect(await asked({ lat: 10, lng: 20, kind: 'sample' })).toBe('sample');
+      expect(await asked({ lat: 10, lng: 20 })).toBeNull();
+    });
+
+    // The list has hundreds of them, so the server leaves out what they do not have.
+    it('fills in what the list of real stations leaves out', async () => {
+      const real = { id: '1', name: 'SPKLU', source: { id: 7 }, pricing: { currency: 'IDR' } };
+      const sample = { id: '2', name: 'Sample' };
+      (global.fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ stations: [real, sample] }),
+      });
+      expect((await fetchStations()).stations).toEqual([
+        { ...real, photos: [], amenities: [], lastUpdatedISO: '' },
+        sample,
+      ]);
+    });
+
     it('can ask for the nearest ones with a plug that fits', async () => {
       (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ stations: [] }) });
       const asked = async (connectorTypes: string) => {

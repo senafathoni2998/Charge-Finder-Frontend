@@ -6,23 +6,19 @@ import { findReachable, lowBatteryPercent } from '../reach';
 const HERE = { lat: -6.2, lng: 106.8 };
 const KM_PER_DEGREE = 111.195;
 
-const plug = (type: ConnectorType, availablePorts: number, ports = 2) => ({
-    type,
-    powerKW: 50,
-    ports,
-    availablePorts,
-});
+const plug = (type: ConnectorType) => ({ type, powerKW: 50, ports: 2 });
 
-/** A station this many km to the north, in a straight line. */
+/** A real station this many km to the north, in a straight line. */
 const at = (id: string, km: number, patch: Partial<Station> = {}) =>
     ({
         id,
         name: id,
         address: 'Jl. Uji',
-        status: 'AVAILABLE',
+        source: { id: 1 },
+        status: 'UNKNOWN',
         lat: HERE.lat + km / KM_PER_DEGREE,
         lng: HERE.lng,
-        connectors: [plug('CCS2', 1)],
+        connectors: [plug('CCS2')],
         trustScore: null,
         trustSampleCount: 0,
         ...patch,
@@ -95,11 +91,12 @@ describe('the stations within reach', () => {
         expect(find([at('in', 28)], { rangeKm: nearest!.roadKm })).toMatchObject({ count: 1 });
     });
 
-    it('do not include a closed one, one without a plug for this car, or an example', () => {
+    // An older server sends samples, whatever it is asked for.
+    it('do not include a closed one, one without a plug for this car, or a sample', () => {
         const stations = [
             at('closed', 1, { status: 'OFFLINE' }),
-            at('other plug', 2, { connectors: [plug('Type2', 2)] }),
-            at('Example (Demo · AVAILABLE)', 3),
+            at('other plug', 2, { connectors: [plug('Type2')] }),
+            at('sample', 3, { source: undefined, status: 'AVAILABLE' }),
             at('fits', 9),
         ];
         expect(find(stations)).toMatchObject({ nearest: 'fits', count: 1 });
@@ -107,19 +104,15 @@ describe('the stations within reach', () => {
         expect(find(stations, { plugs: [] })).toMatchObject({ nearest: 'other plug', count: 2 });
     });
 
-    it('come with the ports for this car only', () => {
-        const mixed = at('mixed', 3, { connectors: [plug('CCS2', 0), plug('Type2', 2)] });
-        expect(find([mixed])).toMatchObject({ nearest: null, others: ['mixed'] });
-        const { others } = findReachable([mixed], { from: HERE, rangeKm: 40, plugs: ['CCS2'] });
-        expect(others[0].station.connectors).toEqual([plug('CCS2', 0)]);
-        expect(others[0].free).toBe(false);
+    it('come with the plugs for this car only', () => {
+        const mixed = at('mixed', 3, { connectors: [plug('CCS2'), plug('Type2')] });
+        const { nearest } = findReachable([mixed], { from: HERE, rangeKm: 40, plugs: ['CCS2'] });
+        expect(nearest?.station.connectors).toEqual([plug('CCS2')]);
     });
 
-    it('do not send anybody to a full one or one that drivers report as broken', () => {
+    it('do not send anybody to one that drivers report as broken', () => {
         const stations = [
             at('broken', 1, { trustScore: 39 }),
-            at('full', 2, { connectors: [plug('CCS2', 0)] }),
-            at('busy', 3, { status: 'BUSY' }),
             at('good enough', 9, { trustScore: 40 }),
             at('second', 10),
         ];
@@ -127,14 +120,10 @@ describe('the stations within reach', () => {
             closest: 'broken',
             nearest: 'good enough',
             proven: null,
-            // Better a full one than a broken one, but both can be all there is.
-            others: ['second', 'full', 'busy'],
-            count: 5,
+            others: ['second', 'broken'],
+            count: 3,
         });
-        expect(find(stations.slice(0, 2))).toMatchObject({ nearest: null, others: ['full', 'broken'] });
-        // Working is not enough when there is no room.
-        const popular = at('works, but full', 1, { trustScore: 95, connectors: [plug('CCS2', 0)] });
-        expect(find([popular, at('works', 12, { trustScore: 80 })])).toMatchObject({ proven: 'works' });
+        expect(find(stations.slice(0, 1))).toMatchObject({ nearest: null, others: ['broken'] });
     });
 
     // A score takes four people, and one from the last two months says little about today.
@@ -143,11 +132,10 @@ describe('the stations within reach', () => {
         ['against a good score', { trustScore: 90, trustSampleCount: 12 }],
     ])('do not send anybody to one that failed drivers this week, even if %s', (_, trust) => {
         const failing = at('failing', 1, { reportedBroken: true, ...trust });
-        const full = at('full', 2, { connectors: [plug('CCS2', 0)] });
-        expect(find([failing, full, at('free', 9)])).toMatchObject({
-            nearest: 'free',
+        expect(find([failing, at('other', 9)])).toMatchObject({
+            nearest: 'other',
             proven: null,
-            others: ['full', 'failing'],
+            others: ['failing'],
         });
     });
 
@@ -157,20 +145,21 @@ describe('the stations within reach', () => {
 
     it('can be none, and then the closest one is still worth knowing', () => {
         const stations = [
-            at('full', 31, { connectors: [plug('CCS2', 0)] }),
-            at('free', 35),
-            at('free, further', 50),
+            at('broken', 31, { reportedBroken: true }),
+            at('nobody knows', 35),
+            at('further', 50),
         ];
         expect(find(stations)).toEqual({
-            // Full now, but not for ever. Only the driver knows whether it is worth the wait.
-            closest: 'full',
-            nearest: 'free',
+            // Drivers can be wrong, or it may work again. With nothing else within reach only
+            // this driver can tell whether it is worth it.
+            closest: 'broken',
+            nearest: 'nobody knows',
             proven: null,
             others: [],
             count: 0,
         });
-        expect(find(stations.slice(1))).toMatchObject({ closest: 'free', nearest: 'free' });
-        expect(find(stations.slice(0, 1))).toMatchObject({ closest: 'full', nearest: null });
+        expect(find(stations.slice(1))).toMatchObject({ closest: 'nobody knows', nearest: 'nobody knows' });
+        expect(find(stations.slice(0, 1))).toMatchObject({ closest: 'broken', nearest: null });
         expect(find([])).toMatchObject({ closest: null, nearest: null, count: 0 });
     });
 });

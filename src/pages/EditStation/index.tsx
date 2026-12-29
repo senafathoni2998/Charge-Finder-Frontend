@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { fetchStationById } from "../../api/stations";
 import { LoadError } from "../../components";
 import type { StationFormValues } from "../../forms/schemas";
 import { useRequest } from "../../hooks/useRequest";
 import type { Station } from "../../models/model";
 import { resolveAssetUrl } from "../../utils/assets";
+import { isReal } from "../../utils/stations";
 import StationFormCard from "../AddStation/components/StationFormCard";
 import type { StationPhotoChange } from "../AddStation/components/StationPhoto";
 import EditStationHeader from "./components/EditStationHeader";
@@ -54,6 +55,10 @@ export default function EditStationPage() {
   }
 
   const { station, notFound, error } = result;
+  // Its data comes from Open Charge Map. What an admin can do is on its own page.
+  if (station && isReal(station)) {
+    return <Navigate to={`/station/${station.id}`} replace />;
+  }
   if (station) {
     return (
       <EditStationLayout>

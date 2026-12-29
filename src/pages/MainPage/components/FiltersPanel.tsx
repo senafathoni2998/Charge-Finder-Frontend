@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import {
   Accordion,
   AccordionDetails,
@@ -22,6 +22,7 @@ import type {
 } from "../types";
 import { filterSummary } from "../utils";
 import FilterControls from "./FilterControls";
+import SamplesSwitch from "./SamplesSwitch";
 import SearchField from "./SearchField";
 import StationsList from "./StationsList";
 import StatusDot from "./StatusDot";
@@ -40,6 +41,8 @@ export interface FiltersPanelProps extends FilterControlsProps {
   stationsState?: StationsState;
   /** Goes above the stations. */
   notice?: ReactNode;
+  /** The switch to the samples. */
+  samplesRef?: Ref<HTMLElement>;
 }
 
 const ACCORDION_SX = {
@@ -60,8 +63,8 @@ const ACCORDION_SUMMARY_SX = {
 const ACCORDION_DETAILS_SX = { px: 1.5, pb: 1.5, pt: 0 };
 
 /**
- * The sidebar on wide screens: search, availability, the other filters folded into
- * one line, and the stations.
+ * The sidebar on wide screens: search, availability as far as that is known, the other
+ * filters folded into one line, and the stations.
  */
 export default function FiltersPanel({
   stations,
@@ -69,6 +72,7 @@ export default function FiltersPanel({
   onFocusStation,
   stationsState,
   notice,
+  samplesRef,
   ...filters
 }: FiltersPanelProps) {
   const { t } = useTranslation("mainPage");
@@ -84,31 +88,33 @@ export default function FiltersPanel({
           onChange={filterActions.onQueryChange}
         />
 
-        <ToggleButtonGroup
-          exclusive
-          fullWidth
-          size="small"
-          aria-label={t("filters.availability")}
-          value={filterValues.status}
-          onChange={(_, value) =>
-            filterActions.onStatusChange((value ?? "") as FilterStatus)
-          }
-          sx={{
-            "& .MuiToggleButton-root": {
-              gap: 0.75,
-              px: 0.5,
-              whiteSpace: "nowrap",
-            },
-          }}
-        >
-          <ToggleButton value="">{t("filters.all")}</ToggleButton>
-          {STATUS_OPTIONS.map(({ value, labelKey }) => (
-            <ToggleButton key={value} value={value}>
-              <StatusDot color={statusColor(value)} />
-              {t(labelKey)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+        {filterValues.samples ? (
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            size="small"
+            aria-label={t("filters.availability")}
+            value={filterValues.status}
+            onChange={(_, value) =>
+              filterActions.onStatusChange((value ?? "") as FilterStatus)
+            }
+            sx={{
+              "& .MuiToggleButton-root": {
+                gap: 0.75,
+                px: 0.5,
+                whiteSpace: "nowrap",
+              },
+            }}
+          >
+            <ToggleButton value="">{t("filters.all")}</ToggleButton>
+            {STATUS_OPTIONS.map(({ value, labelKey }) => (
+              <ToggleButton key={value} value={value}>
+                <StatusDot color={statusColor(value)} />
+                {t(labelKey)}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        ) : null}
 
         <Accordion
           disableGutters
@@ -138,6 +144,12 @@ export default function FiltersPanel({
             <FilterControls {...filters} />
           </AccordionDetails>
         </Accordion>
+
+        <SamplesSwitch
+          inputRef={samplesRef}
+          checked={filterValues.samples}
+          onChange={filterActions.onSamplesChange}
+        />
 
         {notice}
 

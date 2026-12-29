@@ -38,6 +38,9 @@ export const speedsFor = (
     (speed) => usableConnectors(connectors, carTypes, speed).length > 0,
   );
 
+export const hasFreePort = ({ availablePorts = 0 }: Connector): boolean =>
+  availablePorts > 0;
+
 /** The plug to suggest: one with a free port if there is any, then the strongest. */
 export const pickConnector = (
   connectors: Connector[],
@@ -46,7 +49,7 @@ export const pickConnector = (
 ): ConnectorType | undefined =>
   usableConnectors(connectors, carTypes, speed).sort(
     (a, b) =>
-      Number(b.availablePorts > 0) - Number(a.availablePorts > 0) ||
+      Number(hasFreePort(b)) - Number(hasFreePort(a)) ||
       b.powerKW - a.powerKW,
   )[0]?.type;
 

@@ -53,6 +53,17 @@ const toDate = (value: string | null | undefined): Date | null => {
   return date && !Number.isNaN(date.getTime()) ? date : null;
 };
 
+/** A day somebody wrote down, wherever this is read: "12 November 2026". */
+export const formatDay = (day: string | null | undefined): string => {
+  const date = toDate(day);
+  return date
+    ? new Intl.DateTimeFormat(i18n.language || "id", {
+        dateStyle: "long",
+        timeZone: "UTC",
+      }).format(date)
+    : "";
+};
+
 /** A month to look at: "Desember 2026". */
 export const formatMonth = (month: Date): string =>
   new Intl.DateTimeFormat(i18n.language || "id", {

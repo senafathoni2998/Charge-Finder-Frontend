@@ -12,13 +12,16 @@ import {
 } from "../../utils/distance";
 import { useGeoLocation } from "../../hooks/geolocation-hook";
 import { useCars } from "../../hooks/useCars";
+import { useChargingStation } from "../../hooks/useChargingStation";
 import { useDetour } from "../../hooks/useDetour";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
 import {
   loadNearbyStations,
   saveNearbyStations,
 } from "../../utils/nearbyStationsCache";
-import { OfflineBanner } from "../../components";
+import type { StationKind } from "../../utils/stations";
+import { isCarCharging } from "../../utils/cars";
+import { NoticeBar, OfflineBanner } from "../../components";
 import type { ConnectorType } from "../../models/model";
 import type {
   FilterControlsProps,
@@ -27,9 +30,8 @@ import type {
   StationsState,
   StationWithDistance,
 } from "./types";
-import { hasSeenDemoHint, markDemoHintSeen } from "./mainPageStorage";
 import { lowBatteryPercent } from "./reach";
-import { buildMapsUrl, isDemoStation, pointsToFrame } from "./utils";
+import { buildMapsUrl, pointsToFrame } from "./utils";
 import { DRAWER_WIDTH, MAX_RADIUS_KM } from "./constants";
 import { useMainPageSearchState } from "./useSearchState";
 import FilterControls from "./components/FilterControls";
@@ -54,6 +56,14 @@ type LatLng = { lat: number; lng: number };
 // Where to look until the person's location is known, or if they don't share it.
 const DEFAULT_CENTER: LatLng = { lat: -6.2, lng: 106.8167 };
 
+type Answer = {
+  kind: StationKind;
+  stations: Station[];
+  /** When these stations were like this. Null when that is now. */
+  savedAt: number | null;
+};
+const NOTHING = { stations: [] as Station[], savedAt: null };
+
 export default function MainPage() {
   const navigate = useNavigate();
   const detour = useDetour();
@@ -64,21 +74,23 @@ export default function MainPage() {
   // and comparing options against each other is the core loop of this product.
   // It also makes a search linkable and shareable.
   const [search, updateSearch] = useMainPageSearchState();
-  const { q, status, radiusKm, selectedId, view, matchCar } = search;
-  const [stations, setStations] = useState<Station[]>([]);
+  const { q, radiusKm, selectedId, view, matchCar, samples } = search;
+  const kind: StationKind = samples ? "sample" : "real";
+  // Nobody knows which real stations have a free port. An older link may still ask.
+  const status = samples ? search.status : "";
+  // What came back last, and for which kind. A driver would take a sample that is still
+  // there while the real ones load for a place to go to.
+  const [answer, setAnswer] = useState<Answer>({ kind, ...NOTHING });
+  const { stations, savedAt } = answer.kind === kind ? answer : NOTHING;
   // Load status for the station list. Without these, an empty `stations` meant
   // "your filters matched nothing" whether the first request was still in flight,
   // had failed, or had genuinely returned nothing.
-  const [stationsLoading, setStationsLoading] = useState(true);
+  const [asking, setAsking] = useState(true);
+  const stationsLoading = asking || answer.kind !== kind;
   const [stationsError, setStationsError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   // Counts finished loads, so the map can be framed again once new stations are in.
   const [loadCount, setLoadCount] = useState(0);
-  const [showDemoHint, setShowDemoHint] = useState(false);
-  // Offline UX: whether the shown stations came from the last-known cache, and
-  // when that snapshot was saved (drives the OfflineBanner's "saved N min ago").
-  const [usingCachedData, setUsingCachedData] = useState(false);
-  const [cachedSavedAt, setCachedSavedAt] = useState<number | null>(null);
   const isOnline = useOnlineStatus();
 
   const [openSheet, setOpenSheet] = useState<"filters" | "stations" | null>(
@@ -90,6 +102,8 @@ export default function MainPage() {
 
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const { cars, activeCar, setActive } = useCars();
+  // The map of samples shows it by itself.
+  const chargingAt = useChargingStation(!samples && cars.some(isCarCharging));
   const [carError, setCarError] = useState<string | null>(null);
   const [lowBatteryOpen, setLowBatteryOpen] = useState(false);
 
@@ -125,54 +139,44 @@ export default function MainPage() {
     let active = true;
 
     const loadStations = async () => {
-      setStationsLoading(true);
+      setAsking(true);
       setStationsError(null);
       const result = await fetchStations({
         signal: controller.signal,
         lat: center.lat,
         lng: center.lng,
         radiusKm,
+        kind,
       });
       // Aborted requests (deps changed / unmount) leave `active` false; bail so a
       // cancelled fetch never wipes or overwrites what a newer fetch is loading.
       if (!active) return;
 
       if (result.ok) {
-        setStations(result.stations);
-        setStationsLoading(false);
+        const { stations, savedAt = null } = result;
+        setAnswer({ kind, stations, savedAt });
+        setAsking(false);
         setLoadCount((count) => count + 1);
-        const { savedAt = null } = result;
-        setUsingCachedData(savedAt !== null);
-        setCachedSavedAt(savedAt);
         if (savedAt !== null) return;
 
         // Fresh from the network — persist as the offline "last-known" snapshot
         // (no-ops on an empty list, so a barren area can't clobber good data).
-        saveNearbyStations(center, radiusKm, result.stations);
-        // First-time UX: if the backend seeded demo stations near a user with
-        // nothing nearby, tell them once so (Demo) markers aren't mistaken for real.
-        if (result.stations.some(isDemoStation) && !hasSeenDemoHint()) {
-          markDemoHintSeen();
-          setShowDemoHint(true);
-        }
+        saveNearbyStations(kind, center, radiusKm, stations);
         return;
       }
 
       // The request failed (offline / server unreachable). Fall back to the last
       // stations we saved so the map isn't left empty.
-      const snapshot = loadNearbyStations();
-      setStationsLoading(false);
+      const snapshot = loadNearbyStations(kind);
+      setAsking(false);
       if (snapshot && snapshot.stations.length > 0) {
         // A usable cache is not an error state — show the data and let the
         // OfflineBanner explain how old it is.
-        setStations(snapshot.stations);
+        const { stations, savedAt } = snapshot;
+        setAnswer({ kind, stations, savedAt });
         setLoadCount((count) => count + 1);
-        setUsingCachedData(true);
-        setCachedSavedAt(snapshot.savedAt);
       } else {
-        setStations([]);
-        setUsingCachedData(false);
-        setCachedSavedAt(null);
+        setAnswer({ kind, ...NOTHING });
         setStationsError(result.error ?? "unknown");
       }
     };
@@ -182,18 +186,18 @@ export default function MainPage() {
       active = false;
       controller.abort();
     };
-  }, [center, radiusKm, isOnline, reloadToken]);
+  }, [center, radiusKm, kind, isOnline, reloadToken]);
 
   // The browser is online, so it is the server that did not answer. It may do so again
   // any moment.
   useEffect(() => {
-    if (!usingCachedData || !isOnline) return;
+    if (savedAt === null || !isOnline) return;
     const timer = setTimeout(
       () => setReloadToken((token) => token + 1),
       STATIONS_RETRY_MS,
     );
     return () => clearTimeout(timer);
-  }, [usingCachedData, isOnline, loadCount]);
+  }, [savedAt, isOnline, loadCount]);
 
   // On for anyone with a car until they switch it off. Worked out here rather than
   // copied into the other filters, where it used to stay behind after switching off.
@@ -252,11 +256,13 @@ export default function MainPage() {
       });
       if (!active) return;
       if (result.ok && result.station) {
-        setStations((prev) =>
-          prev.map((station) =>
-            station.id === result.station?.id ? result.station : station,
+        const fresh = result.station;
+        setAnswer(({ stations, ...answer }) => ({
+          ...answer,
+          stations: stations.map((station) =>
+            station.id === fresh.id ? fresh : station,
           ),
-        );
+        }));
       }
       isLoading = false;
     };
@@ -288,6 +294,16 @@ export default function MainPage() {
     if (next.has(connector)) next.delete(connector);
     else next.add(connector);
     updateSearch({ connectorSet: next });
+  };
+
+  // Neither the chosen station nor its availability means anything among the others.
+  const handleSamplesChange = (next: boolean) =>
+    updateSearch({ samples: next, status: "", selectedId: null });
+  const samplesRef = useRef<HTMLElement>(null);
+  const handleLeaveSamples = () => {
+    handleSamplesChange(false);
+    // The button that does it goes away. This one stays, and says how it is now.
+    samplesRef.current?.focus();
   };
 
   // Re-runs the station fetch without re-prompting for geolocation, which
@@ -348,6 +364,32 @@ export default function MainPage() {
   const lowBatteryEntry = (
     <LowBatteryEntry percent={batteryPercent} onOpen={handleLowBattery} />
   );
+  const notice = samples ? (
+    <NoticeBar
+      action={{
+        label: t("samples.leave"),
+        onClick: handleLeaveSamples,
+      }}
+    >
+      {t("samples.notice")}
+    </NoticeBar>
+  ) : chargingAt ? (
+    <NoticeBar
+      action={{ label: t("charging.view"), to: `/station/${chargingAt.id}` }}
+    >
+      {t("charging.notice", { name: chargingAt.name })}
+    </NoticeBar>
+  ) : null;
+
+  // The window about the battery says so itself, and this would lie on top of it.
+  const offline = lowBatteryOpen ? null : (
+    <OfflineBanner
+      isOnline={isOnline}
+      usingCachedData={savedAt !== null}
+      savedAt={savedAt}
+      floating={isMdUp}
+    />
+  );
 
   const filters: FilterControlsProps = {
     filterValues: {
@@ -357,6 +399,7 @@ export default function MainPage() {
       minKW,
       radiusKm,
       useCarFilter,
+      samples,
     },
     filterActions: {
       onQueryChange: (next) => updateSearch({ q: next }),
@@ -365,6 +408,7 @@ export default function MainPage() {
       onMinKWChange: (next) => updateSearch({ minKW: next }),
       onRadiusKmChange: (next) => updateSearch({ radiusKm: next }),
       onToggleUseCarFilter: (next) => updateSearch({ matchCar: next }),
+      onSamplesChange: handleSamplesChange,
     },
     authState: {
       isAuthenticated,
@@ -409,7 +453,14 @@ export default function MainPage() {
             stationsState={stationsState}
             selectedId={selectedId}
             onFocusStation={(station) => handleSelectStation(station.id)}
-            notice={lowBatteryEntry}
+            samplesRef={samplesRef}
+            // It only knows real stations.
+            notice={
+              <>
+                {notice}
+                {samples ? null : lowBatteryEntry}
+              </>
+            }
           />
         </Box>
       ) : null}
@@ -428,6 +479,7 @@ export default function MainPage() {
           onOpenMaps: openGoogleMaps,
         }}
         viewState={{
+          kind,
           isMdUp,
           isSideways,
           onRequestLocation: handleRequestLocation,
@@ -444,8 +496,15 @@ export default function MainPage() {
             <PhoneSearchBar
               {...filters}
               onOpenFilters={() => setOpenSheet("filters")}
-              batteryPercent={batteryPercent}
+              samplesRef={samplesRef}
+              batteryPercent={samples ? null : batteryPercent}
               onLowBattery={handleLowBattery}
+              notice={
+                <>
+                  {notice}
+                  {offline}
+                </>
+              }
             />
           )
         }
@@ -511,7 +570,7 @@ export default function MainPage() {
             onClose={() => setOpenSheet(null)}
           >
             <Stack spacing={1.5}>
-              {lowBatteryEntry}
+              {samples ? null : lowBatteryEntry}
               <StationsList
                 {...stationsState}
                 hideHeading
@@ -532,40 +591,7 @@ export default function MainPage() {
         onLocate={locate}
       />
 
-      {/* That window says so itself, and this would lie on top of it. */}
-      {lowBatteryOpen ? null : (
-        <OfflineBanner
-          isOnline={isOnline}
-          usingCachedData={usingCachedData}
-          savedAt={cachedSavedAt}
-        />
-      )}
-
-      <Snackbar
-        open={showDemoHint}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-        onClose={(_, reason) => {
-          if (reason === "clickaway") return;
-          setShowDemoHint(false);
-        }}
-        sx={NOTICE_SX}
-      >
-        <Alert
-          severity="info"
-          onClose={() => setShowDemoHint(false)}
-          sx={{
-            maxWidth: 460,
-            borderRadius: 3,
-            backgroundColor: UI.surface,
-            color: UI.text,
-            border: `1px solid ${UI.border}`,
-            boxShadow: UI.shadow,
-            "& .MuiAlert-icon": { color: UI.brand },
-          }}
-        >
-          {t("demoHint")}
-        </Alert>
-      </Snackbar>
+      {isMdUp ? offline : null}
 
       <Snackbar
         open={Boolean(carError)}
