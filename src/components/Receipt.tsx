@@ -6,13 +6,6 @@ import { formatKwh } from "../utils/energy";
 import type { SessionReceipt } from "../utils/receipt";
 import InfoRow from "./InfoRow";
 
-// Names of their own, the same in every language.
-const METHODS: Record<string, string> = {
-  qris: "QRIS",
-  gopay: "GoPay",
-  shopeepay: "ShopeePay",
-};
-
 /** What a session delivered, and how its price is made up. */
 export default function Receipt({ receipt }: { receipt: SessionReceipt }) {
   const { t } = useTranslation("common");
@@ -69,9 +62,7 @@ export default function Receipt({ receipt }: { receipt: SessionReceipt }) {
           ? t("constants.payment.simulatedHelper", { ns: "stationDetail" })
           : method === "credit_card"
             ? t("receipt.paidByCard")
-            : METHODS[method]
-              ? t("receipt.paidWith", { method: METHODS[method] })
-              : t("receipt.paid")}
+            : t("receipt.paid")}
       </Typography>
     </Stack>
   );

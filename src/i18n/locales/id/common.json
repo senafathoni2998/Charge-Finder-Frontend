@@ -78,7 +78,6 @@
     "ticket": "Tiket, {{kwh}} × {{rate}}",
     "serviceFee": "Biaya layanan",
     "total": "Total",
-    "paidWith": "Dibayar dengan {{method}} lewat Midtrans, mode uji. Tidak ada uang sungguhan yang ditarik.",
     "paidByCard": "Dibayar dengan kartu lewat Midtrans, mode uji. Tidak ada uang sungguhan yang ditarik.",
     "paid": "Dibayar lewat Midtrans, mode uji. Tidak ada uang sungguhan yang ditarik."
   },

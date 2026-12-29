@@ -244,9 +244,10 @@ describe('StationDetailPage', () => {
                 expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
             },
         });
-        const paid = ticket({ payment: { status: 'PAID', method: 'qris' } });
+        const paid = ticket({ payment: { status: 'PAID', method: 'credit_card' } });
 
-        it('leads to the page where it is paid', async () => {
+        // Nobody knows the one card that works there, and could only have tried their own.
+        it('gives a card to pay with, and leads to the page where it is paid', async () => {
             const quote = { amountIdr: 97200, pricePerKwhIdr: 2700, payable: true };
             api.fetchTicketQuote.mockResolvedValue({ ok: true, quote });
             api.requestChargingTicket.mockResolvedValue({ ok: true, ticket: unpaid });
@@ -255,7 +256,11 @@ describe('StationDetailPage', () => {
             const buying = dialog('Buy a ticket');
             await waitFor(() => expect(buying.getByRole('button', { name: 'Pay' })).toBeEnabled());
             click('Pay', buying);
-            await waitFor(() => expect(goTo).toHaveBeenCalledWith('https://pay.test/1'));
+            const paying = within(await screen.findByRole('dialog', { name: 'Pay for your ticket' }));
+            expect(paying.getByText('4811 1111 1111 1114')).toBeInTheDocument();
+            expect(goTo).not.toHaveBeenCalled();
+            click('Go to Midtrans', paying);
+            expect(goTo).toHaveBeenCalledWith('https://pay.test/1');
             expect(screen.queryByText(/Your ticket is ready/)).not.toBeInTheDocument();
         });
 
@@ -263,7 +268,26 @@ describe('StationDetailPage', () => {
             api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
             await openPage();
             click('Pay now');
+            click('Later', dialog('Pay for your ticket'));
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+            expect(goTo).not.toHaveBeenCalled();
+            click('Pay now');
+            click('Go to Midtrans', dialog('Pay for your ticket'));
             expect(goTo).toHaveBeenCalledWith('https://pay.test/1');
+        });
+
+        it('does not ask for money any more once it is paid', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            click('Pay now');
+            expect(dialog('Pay for your ticket')).toBeTruthy();
+            // In another tab.
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: paid });
+            await act(() => vi.advanceTimersByTimeAsync(5000));
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+            expect(screen.getByRole('button', { name: 'Start charging' })).toBeEnabled();
+            vi.useRealTimers();
         });
 
         it.each([
