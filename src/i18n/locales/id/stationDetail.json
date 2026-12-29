@@ -150,6 +150,16 @@
       "NONE": "Tiket dibatalkan."
     }
   },
+  "push": {
+    "asking": "Izinkan notifikasi di browser, supaya Anda dikabari juga kalau aplikasinya ditutup.",
+    "connecting": "Menyiapkan notifikasi. Biarkan aplikasinya terbuka sampai siap.",
+    "on": "Notifikasi siap. Anda dikabari saat pengisian selesai, juga kalau aplikasinya ditutup.",
+    "denied": "Notifikasi tidak diizinkan di browser ini, jadi kabarnya hanya tampil di halaman ini.",
+    "needsInstall": "Di iPhone, kabarnya hanya tampil di halaman ini. Tambahkan aplikasinya ke Layar Utama supaya dikabari juga kalau ditutup.",
+    "unsupported": "Browser ini tidak bisa menampilkan notifikasi, jadi kabarnya hanya tampil di halaman ini.",
+    "off": "Anda dikabari saat pengisian selesai, selama Charge Finder tetap terbuka di browser ini.",
+    "failed": "Notifikasi belum menyala. Anda dikabari saat pengisian selesai, selama Charge Finder tetap terbuka di browser ini."
+  },
   "watch": {
     "start": "Kabari saya kalau ada port kosong",
     "on": "Kami kabari sampai {{time}}, begitu ada port yang cocok, juga kalau aplikasinya ditutup. Portnya tidak dipesankan.",

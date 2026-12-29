@@ -46,6 +46,42 @@ describe("PortWatch", () => {
     expect(screen.queryByRole("button", { name: "Tell me when a port is free" })).not.toBeInTheDocument();
   });
 
+  // Half a minute, the first time ever in a browser. The button did nothing that long.
+  it("says that it is busy", async () => {
+    let finish = (_state: string) => {};
+    api.turnOnPush.mockImplementation((say: (progress: string) => void) => {
+      say("connecting");
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    });
+    await show({ available: true, until: null });
+    await tap("Tell me when a port is free");
+    expect(screen.getByRole("status")).toHaveTextContent(/^Getting notifications ready/);
+
+    let accept = (_answer: object) => {};
+    api.startWatch.mockReturnValue(
+      new Promise((resolve) => {
+        accept = resolve;
+      }),
+    );
+    await act(async () => finish("on"));
+    // Not empty in between, while the server still has to answer.
+    expect(screen.getByRole("status")).toHaveTextContent(/^Getting notifications ready/);
+    await act(async () => accept({ ok: true, until: UNTIL }));
+    expect(screen.getByRole("status")).toHaveTextContent(/^You'll hear until/);
+  });
+
+  it("is not busy any more when that did not work", async () => {
+    api.turnOnPush.mockImplementation(async (say: (progress: string) => void) => {
+      say("asking");
+      return "denied";
+    });
+    await show({ available: true, until: null });
+    await tap("Tell me when a port is free");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
   it("still knows that somebody asked for it", async () => {
     await show({ available: true, until: UNTIL });
     expect(screen.getByText(/^You'll hear until/)).toBeInTheDocument();

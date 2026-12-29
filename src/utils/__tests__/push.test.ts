@@ -79,6 +79,24 @@ describe("notifications while the app is closed", () => {
     });
   });
 
+  // The first time ever in a browser this takes half a minute, and whoever closes the app
+  // before that hears nothing.
+  it("says how far it is", async () => {
+    const say = vi.fn();
+    await turnOnPush(say);
+    expect(say.mock.calls).toEqual([["asking"], ["connecting"]]);
+    say.mockClear();
+    await turnOnPush(say);
+    expect(say.mock.calls).toEqual([["connecting"]]);
+  });
+
+  it("does not say that it goes on after a no", async () => {
+    permission.answer = "denied";
+    const say = vi.fn();
+    await turnOnPush(say);
+    expect(say.mock.calls).toEqual([["asking"]]);
+  });
+
   it("goes on with the subscription there is", async () => {
     current = makeSubscription(KEY);
     expect(await turnOnPush()).toBe("on");

@@ -21,7 +21,7 @@ import { UI } from "../../theme/theme";
 import { formatCurrency } from "../../utils/distance";
 import { goTo } from "../../utils/goTo";
 import { showBrowserNotification } from "../../utils/notifications";
-import { turnOnPush } from "../../utils/push";
+import { turnOnPush, type PushProgress, type PushState } from "../../utils/push";
 import { isReal } from "../../utils/stations";
 import { buildMapsUrl } from "../MainPage/utils";
 import AmenitiesSection from "./components/AmenitiesSection";
@@ -131,6 +131,7 @@ function SampleStation({
   const dialog = signedIn || opened === "share" ? opened : null;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [push, setPush] = useState<PushProgress | PushState | null>(null);
   const [panelRef, panelHeight] = useElementHeight();
   const reviewsRef = useRef<HTMLDivElement>(null);
 
@@ -159,6 +160,12 @@ function SampleStation({
     setNotice(next);
     setNoticeOpen(true);
   };
+
+  // Asked again each time, but what is on does not go back to "not yet" for a moment.
+  const askForPush = () =>
+    void turnOnPush((progress) =>
+      setPush((now) => (now === "on" ? now : progress)),
+    ).then(setPush);
 
   // Starting and ending a session changes the free ports and the car's status.
   const refreshNumbers = () => {
@@ -245,7 +252,7 @@ function SampleStation({
         break;
       case "viewCharging":
         // Covers a session that was started elsewhere, where nobody was asked yet.
-        void turnOnPush();
+        askForPush();
         openDialog("charging");
         break;
     }
@@ -404,7 +411,7 @@ function SampleStation({
         onStart={async (choice) => {
           // From this tap, so that the browser allows asking. Also without a
           // reminder: the end of the session is always announced.
-          void turnOnPush();
+          askForPush();
           const result = await session.start(choice);
           if (result.ok) {
             refreshNumbers();
@@ -451,6 +458,7 @@ function SampleStation({
         open={dialog === "charging"}
         session={session.session}
         stale={session.stale}
+        push={push}
         onClose={() => close("charging")}
         onStop={async () => {
           const result = await session.stop();
