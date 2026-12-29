@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { applyMessage, sessionFromHistory, sessionFromTicket } from '../../chargingSession';
@@ -31,6 +31,7 @@ const setup = (over: Partial<ComponentProps<typeof ChargingDialog>> = {}) => {
         open: true,
         session: running,
         stale: false,
+        push: null,
         onClose: vi.fn(),
         onStop: vi.fn().mockResolvedValue({ ok: true }),
         onReview: vi.fn(),
@@ -63,6 +64,29 @@ describe('ChargingDialog', () => {
         expect(live).toHaveAttribute('aria-live', 'polite');
     });
 
+    // The app said that it may be closed, before this browser could get any notification.
+    it.each([
+        ['asking', /^Allow notifications/],
+        ['connecting', /^Getting notifications ready. Keep the app open/],
+        ['on', /^Notifications are ready.*also when the app is closed/],
+        ['denied', /aren't allowed.*only see it on this page/],
+        ['needsInstall', /Home Screen/],
+        ['unsupported', /can't show notifications.*only see it on this page/],
+        ['off', /as long as Charge Finder stays open/],
+        ['failed', /didn't work.*as long as Charge Finder stays open/],
+    ] as const)('says what to expect of notifications: %s', (push, text) => {
+        setup({ push });
+        expect(screen.getByText(text)).toHaveAttribute('role', 'status');
+    });
+
+    it('is quiet about notifications when nobody asked for them, or nothing is left to hear', () => {
+        setup();
+        expect(screen.queryByText(/notifications|app is closed/i)).not.toBeInTheDocument();
+        cleanup();
+        setup({ session: completed, push: 'on' });
+        expect(screen.queryByText(/notifications|app is closed/i)).not.toBeInTheDocument();
+    });
+
     it('stops only after confirming', async () => {
         const { onStop } = setup();
         fireEvent.click(screen.getByRole('button', { name: 'Stop charging' }));
@@ -90,6 +114,7 @@ describe('ChargingDialog', () => {
         const props = {
             open: true,
             stale: false,
+            push: null,
             onClose: vi.fn(),
             onStop: vi.fn(),
             onReview: vi.fn(),

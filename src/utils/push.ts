@@ -18,6 +18,9 @@ export type PushState =
   | "off"
   | "failed";
 
+/** What turning them on is waiting for: somebody's yes, or the server of the browser. */
+export type PushProgress = "asking" | "connecting";
+
 // The worker is there within a moment, or not at all, as during development.
 const WORKER_WITHIN_MS = 4000;
 const GOODBYE_WITHIN_MS = 2000;
@@ -77,13 +80,23 @@ const isApplePhoneOrTablet = () =>
   /iPhone|iPad/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-/** Asks for them and turns them on. From a tap, or a browser does not ask anybody. */
-export const turnOnPush = async (): Promise<PushState> => {
+/**
+ * Asks for them and turns them on. From a tap, or a browser does not ask anybody.
+ *
+ * The first time ever in a browser that can take half a minute. Only when this says "on"
+ * does anything arrive with the app closed, so the page has to say how far it is.
+ */
+export const turnOnPush = async (
+  onProgress?: (progress: PushProgress) => void,
+): Promise<PushState> => {
   if (!isPushPossible()) {
     return isApplePhoneOrTablet() ? "needsInstall" : "unsupported";
   }
+  if (getNotificationPermission() === "default") onProgress?.("asking");
   const permission = await requestNotificationPermission();
-  return permission === "granted" ? connect() : "denied";
+  if (permission !== "granted") return "denied";
+  onProgress?.("connecting");
+  return connect();
 };
 
 /** Keeps them on for whoever allowed them before, without asking anything. */

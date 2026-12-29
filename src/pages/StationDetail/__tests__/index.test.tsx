@@ -444,6 +444,33 @@ describe('StationDetailPage', () => {
         await waitFor(() => dialog('Charging'));
     });
 
+    // Whoever closed the app too early heard nothing, although it said that it may be closed.
+    it('says when the app may be closed', async () => {
+        let finish = (_state: string) => {};
+        push.turnOnPush.mockImplementation((say: (progress: string) => void) => {
+            say('connecting');
+            return new Promise((resolve) => {
+                finish = resolve;
+            });
+        });
+        api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
+        api.startChargingSession.mockResolvedValue({ ok: true, ticket: running });
+        await openPage();
+        click('Start charging');
+        click('Start charging', dialog('Start charging'));
+        await waitFor(() => dialog('Charging'));
+        expect(dialog('Charging').getByText(/Keep the app open/)).toBeInTheDocument();
+        await act(async () => finish('on'));
+        expect(dialog('Charging').getByText(/also when the app is closed/)).toBeInTheDocument();
+
+        // Looking again asks again, without going back to "not yet".
+        click('Close', dialog('Charging'));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        click('View charging');
+        expect(push.turnOnPush).toHaveBeenCalledTimes(2);
+        expect(dialog('Charging').getByText(/also when the app is closed/)).toBeInTheDocument();
+    });
+
     describe('hearing about a free port', () => {
         const ports = (ccs2: number, chademo: number) => ({
             ok: true,

@@ -152,6 +152,16 @@
       "NONE": "Your ticket is cancelled."
     }
   },
+  "push": {
+    "asking": "Allow notifications in your browser, so that you also hear it when the app is closed.",
+    "connecting": "Getting notifications ready. Keep the app open until then.",
+    "on": "Notifications are ready. You'll hear when charging is done, also when the app is closed.",
+    "denied": "Notifications aren't allowed in this browser, so you only see it on this page.",
+    "needsInstall": "On an iPhone you only see it on this page. Add the app to your Home Screen to hear it when the app is closed too.",
+    "unsupported": "This browser can't show notifications, so you only see it on this page.",
+    "off": "You'll hear when charging is done, as long as Charge Finder stays open in this browser.",
+    "failed": "Notifications didn't work. You'll hear when charging is done, as long as Charge Finder stays open in this browser."
+  },
   "watch": {
     "start": "Tell me when a port is free",
     "on": "You'll hear until {{time}}, as soon as a port that fits is free, also with the app closed. It is not reserved for you.",

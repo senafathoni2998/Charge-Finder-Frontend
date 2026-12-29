@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog, Receipt } from "../../../components";
 import { UI, VISUALLY_HIDDEN_SX } from "../../../theme/theme";
 import { formatKwh } from "../../../utils/energy";
+import type { PushProgress, PushState } from "../../../utils/push";
 import type { ChargingSession } from "../chargingSession";
 import type { Result } from "../hooks/useChargingSession";
 
@@ -23,6 +24,8 @@ type ChargingDialogProps = {
   session: ChargingSession;
   /** The numbers have stopped coming in. */
   stale: boolean;
+  /** Notifications with the app closed, or how far that is. Null when nobody asked. */
+  push: PushProgress | PushState | null;
   onClose: () => void;
   onStop: () => Promise<Result>;
   onReview: () => void;
@@ -33,6 +36,7 @@ export default function ChargingDialog({
   open,
   session,
   stale,
+  push,
   onClose,
   onStop,
   onReview,
@@ -144,9 +148,15 @@ export default function ChargingDialog({
               : t(`charging.title.${phase}`)}
           </Box>
 
-          <Typography variant="body2" sx={{ color: UI.text2 }}>
-            {t(`charging.message.${phase}`)}
-          </Typography>
+          <Box sx={{ display: "grid", gap: 1, color: UI.text2 }}>
+            <Typography variant="body2">
+              {t(`charging.message.${phase}`)}
+            </Typography>
+            {/* Always there, or a screen reader does not say what appears in it. */}
+            <Typography role="status" variant="body2">
+              {charging && push ? t(`push.${push}`) : null}
+            </Typography>
+          </Box>
 
           {receipt ? <Receipt receipt={receipt} /> : null}
         </Stack>

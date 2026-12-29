@@ -4,7 +4,7 @@ import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import { useTranslation } from "react-i18next";
 import { fetchWatch, startWatch, stopWatch } from "../../../api/push";
 import { UI } from "../../../theme/theme";
-import { turnOnPush } from "../../../utils/push";
+import { turnOnPush, type PushProgress } from "../../../utils/push";
 import { formatClock } from "../../../utils/time";
 
 /** For a station that is full: says when a port is free, also when the app is closed. */
@@ -20,6 +20,7 @@ export default function PortWatch({
   // Null until the server says that it can do this.
   const [watch, setWatch] = useState<{ until: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<PushProgress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function PortWatch({
   }, [until]);
 
   const start = async (): Promise<string | null> => {
-    const state = await turnOnPush();
+    const state = await turnOnPush(setProgress);
     if (state !== "on") return t(`watch.${state}`);
     const result = await startWatch(stationId, carId);
     if (!result.ok) return result.error ?? t("watch.failed");
@@ -56,6 +57,7 @@ export default function PortWatch({
     setBusy(true);
     setProblem(null);
     setProblem(await action());
+    setProgress(null);
     setBusy(false);
   };
 
@@ -64,7 +66,11 @@ export default function PortWatch({
     <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
       {/* Always there, or a screen reader does not say what appears in it. */}
       <Typography role="status" variant="body2" sx={{ color: UI.text2 }}>
-        {until ? t("watch.on", { time: formatClock(until) }) : null}
+        {until
+          ? t("watch.on", { time: formatClock(until) })
+          : progress
+            ? t(`push.${progress}`)
+            : null}
       </Typography>
       {/* One button, so that the keyboard stays where it is. */}
       <Button
