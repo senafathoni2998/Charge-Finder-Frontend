@@ -5,6 +5,7 @@
  *  - Make the app installable + launchable offline by caching the SPA shell.
  *  - Serve the last-known "nearby stations" response when the network is down.
  *  - Cache hashed build assets and map tiles so repeat/offline loads are fast.
+ *  - Show what the server says while the app is closed (Web Push).
  *
  * Strategy per request kind:
  *  - navigations      -> network-first, fall back to cached shell, then offline.html
@@ -254,6 +255,48 @@ self.addEventListener("message", (event) => {
             (await cache.match(file)) || keepAsset(cache, file, await fetch(file)),
         ),
       );
+    })(),
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Notifications from the server: src/services/push in the backend
+// ---------------------------------------------------------------------------
+
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let news;
+      try {
+        news = event.data?.json();
+      } catch {
+        // Something has to be shown all the same, or the browser does it for us.
+      }
+      const { title = "Charge Finder", body, tag, url = "/" } = news ?? {};
+      // Always, also for somebody who is looking at the page: Safari takes the permission
+      // away from an app that gets a message and shows nothing. Where the page shows the
+      // same, the tag makes one out of two.
+      await self.registration.showNotification(title, {
+        body,
+        tag,
+        icon: "/icon-192.png",
+        data: { url },
+      });
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const { href, pathname } = new URL(
+        event.notification.data?.url || "/",
+        self.location.origin,
+      );
+      const pages = await self.clients.matchAll({ type: "window" });
+      const open = pages.find((page) => new URL(page.url).pathname === pathname);
+      await (open ? open.focus() : self.clients.openWindow(href));
     })(),
   );
 });

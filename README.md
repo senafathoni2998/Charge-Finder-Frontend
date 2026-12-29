@@ -30,17 +30,19 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 **Charging (at sample stations)**
 - Station screen with connectors, prices per charging speed, amenities, reviews, a trust score made of recent drivers' check-ins ("did it work?"), and what they found in the last 7 days.
 - Dialogs to buy a ticket (always with the price the server quotes), start charging, reserve a slot, check in, and share the station.
+- Paying for a ticket on a page of Midtrans, only in its test mode, when the server is set up for it (`MIDTRANS_SERVER_KEY` there). Somebody who comes back without paying can go on, and a ticket that was not used can be cancelled for its money. Otherwise paying is a simulation, and the page says so.
+- "Tell me when a port is free" at a station that is full, and the news that charging is done: notifications that also arrive while the app is closed, when the server is set up for them (`VAPID_PRIVATE_KEY` there). `public/sw.js` shows them. On an iPhone they need the app on the home screen. They end on a browser when somebody signs out there, or when their session turns out to have ended.
 - Live charging progress over a WebSocket (`/ws/charging-progress?stationId=…`) — handles `initial` / `started` / `progress` / `completed` / `cancelled` frames (camelCase and snake_case tolerant), driving progress %, battery %, and estimated completion in component state.
 - Auto-completes a session at ≥100% progress; REST actions for start / progress / complete (with cancel) / cancel.
 - The cars, and the battery of the one that charges, are asked for again every 60 s while a session is running.
 
 **Trips**
-- Plan a trip between two places, found by name or put on the map: the quickest way along real stations that fit the car's plugs and range, with the charging stops and who runs them, the time, and the distance by road (estimated). Trips can be saved.
+- Plan a trip between two places, found by name or put on the map: the quickest way along real stations that fit the car's plugs and range, with the charging stops and who runs them. Where the server knows the roads (`ROUTING_URL` there) the map shows the road itself, with real distances and the time to drive; otherwise the distances are estimates, and the page says so. Trips can be saved.
 
 **Accounts & profile**
 - Email/password login and signup with cookie-based sessions.
-- Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-password, reservations, charging history per month with its total and receipts, and logout.
-- Manage vehicles/cars: add and edit cars with connector types and power selection; an active car can be used to filter the map.
+- Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-email, change-password, reservations, charging history per month with its total and receipts, and logout.
+- Manage vehicles/cars: add and edit cars with connector types, power and what is in the battery; an active car can be used to filter the map. A battery level is shown with its age, and one older than three hours is not used for any advice.
 
 **Admin**
 - Admin dashboard for station and user management plus stats, gated by both authentication and the `admin` role.
@@ -133,12 +135,13 @@ Each page folder follows a consistent convention: `index.tsx` (container), local
 
 ### Environment variables
 
-Copy `.env.example` to `.env` (or `.env.local`). Both variables are Vite `VITE_`-prefixed and therefore exposed to the client.
+Copy `.env.example` to `.env` (or `.env.local`). The variables are Vite `VITE_`-prefixed and therefore exposed to the client.
 
 | Name | Required? | Description | Default / example |
 |---|---|---|---|
 | `VITE_APP_BACKEND_URL` | Yes | Backend API base URL. Must include the `/api` prefix and have no trailing slash. Also used to derive the `ws`/`wss` charging socket URL. | `http://localhost:5000/api` |
 | `VITE_MAPTILER_KEY` | No | MapTiler API key for map tiles. If empty, the map falls back to public OpenStreetMap tiles (dev-only per OSM's tile-usage policy). | *(empty → OSM tiles)* |
+| `VITE_CONTACT_EMAIL` | No | Email address where people can reach whoever runs the app, shown in the corner of every map. Required by the public routing server that the backend can use for distances (`ROUTING_URL`). | *(empty → not shown)* |
 
 ### Install
 
@@ -233,7 +236,7 @@ Deployment is handled by **Vercel** (there is no deploy GitHub Actions workflow)
 
 - SPA fallback rewrite `{"source": "/(.*)", "destination": "/"}` so all routes serve `index.html`.
 - Caching: the files in `/assets/` have a new name in every version and may be kept for a year; `sw.js` and `manifest.json` are asked for again every time.
-- Security headers on every page. The content security policy is `Content-Security-Policy-Report-Only`: the browser only reports what it would block, in its console. Once a deployment has been clicked through without such reports, rename the header to `Content-Security-Policy` to enforce it. Its `https:` and `wss:` can then be narrowed to the backend and the map tile hosts.
+- Security headers on every page. The content security policy only lets through the app itself, its backend and the map tiles. With another backend address or other tiles, change them in `vercel.json` as well, or the browser blocks them (`src/__tests__/securityHeaders.test.ts` compares the tiles).
 - Runtime analytics are provided by the `@vercel/analytics` and `@vercel/speed-insights` packages wired into `main.tsx`.
 
 Set `VITE_APP_BACKEND_URL` (and optionally `VITE_MAPTILER_KEY`) as environment variables in the Vercel project so the built client points at your deployed `Charge_Finder_Backend`.

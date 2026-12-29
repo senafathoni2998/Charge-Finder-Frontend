@@ -14,6 +14,7 @@ import type { TripPoint } from "../../../api/trips";
 import BaseTiles from "../../../components/Map/BaseTiles";
 import { UI } from "../../../theme/theme";
 import { pointLabel } from "../../../utils/places";
+import { decodePolyline } from "../../../utils/polyline";
 import { TRIP_COLORS } from "../colors";
 import type { TripEnd } from "./TripForm";
 import "leaflet/dist/leaflet.css";
@@ -25,6 +26,8 @@ type TripMapProps = {
   destination: TripPoint | null;
   /** The planned route goes through these. Null while there is no plan. */
   stops: MapStop[] | null;
+  /** The road past them, as an encoded polyline, when that is known. */
+  road?: string;
   /** The end that a tap on the map places. Null leaves taps alone. */
   placing: TripEnd | null;
   onPick: (lat: number, lng: number) => void;
@@ -92,6 +95,7 @@ export default function TripMap({
   origin,
   destination,
   stops,
+  road,
   placing,
   onPick,
 }: TripMapProps) {
@@ -128,11 +132,16 @@ export default function TripMap({
         <BaseTiles />
         <KeepInView points={points} />
         {placing ? <TapToPlace onPick={onPick} /> : null}
-        {/* Dashed: this connects the stops, it does not follow the roads. */}
+        {/* Dashed, it only connects the stops and does not follow the roads. */}
         {stops ? (
           <Polyline
-            positions={points}
-            pathOptions={{ color: UI.brand, weight: 4, dashArray: "2 10" }}
+            key={road ? "road" : "estimate"}
+            positions={road ? decodePolyline(road) : points}
+            pathOptions={{
+              color: UI.brand,
+              weight: 4,
+              ...(!road && { dashArray: "2 10" }),
+            }}
           />
         ) : null}
         {origin ? (

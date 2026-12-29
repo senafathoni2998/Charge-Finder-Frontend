@@ -16,6 +16,7 @@ import {
   readStoredAuthToken,
   readStoredUserId,
 } from "../pages/Profile/profileStorage";
+import { turnOffPush } from "./push";
 
 /**
  * Who is signed in right now. Somebody can sign in while the server is looking it up, here
@@ -54,7 +55,10 @@ const check = async () => {
   // Not knowing is not the same as being signed out.
   if (!answer && !isTheirs) return;
 
-  if (!isTheirs) clearAuthStorage({ setLogoutRedirect: false });
+  if (!isTheirs) {
+    clearAuthStorage({ setLogoutRedirect: false });
+    void turnOffPush();
+  }
   store.dispatch(
     sessionEnded(
       serverMessage(answer, i18n.t("session.expired", { ns: "common" })),

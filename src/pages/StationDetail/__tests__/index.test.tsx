@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
     fetchStationAvailability: vi.fn(),
     fetchActiveTicketForStation: vi.fn(),
     requestChargingTicket: vi.fn(),
+    cancelTicketRequest: vi.fn(),
     fetchTicketQuote: vi.fn(),
     startChargingSession: vi.fn(),
     cancelChargingSession: vi.fn(),
@@ -32,6 +33,18 @@ vi.mock('../../../api/reservations', () => api);
 vi.mock('../../../api/reviews', () => api);
 
 vi.mock('../../../utils/session', () => ({ checkSession: vi.fn() }));
+const goTo = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/goTo', () => ({ goTo }));
+const push = vi.hoisted(() => ({
+    turnOnPush: vi.fn(),
+    isPushPossible: vi.fn(),
+    fetchPushKey: vi.fn(),
+    fetchWatch: vi.fn(),
+    startWatch: vi.fn(),
+    stopWatch: vi.fn(),
+}));
+vi.mock('../../../utils/push', () => push);
+vi.mock('../../../api/push', () => push);
 
 import authReducer, { sessionEnded } from '../../../features/auth/authSlice';
 import StationDetailPage from '../index';
@@ -183,6 +196,10 @@ describe('StationDetailPage', () => {
         api.fetchMyStationReview.mockResolvedValue({ ok: true, review: null });
         api.fetchChargingHistory.mockResolvedValue({ ok: true, history: [] });
         api.fetchReservationAvailability.mockResolvedValue({ ok: false });
+        push.turnOnPush.mockResolvedValue('on');
+        push.isPushPossible.mockReturnValue(true);
+        push.fetchPushKey.mockResolvedValue({ ok: true, key: 'key' });
+        push.fetchWatch.mockResolvedValue({ ok: true, available: true, until: null });
         api.fetchTicketQuote.mockResolvedValue({
             ok: true,
             quote: { amountIdr: 97200, currency: 'IDR', pricePerKwhIdr: 2700 },
@@ -217,6 +234,97 @@ describe('StationDetailPage', () => {
             expect(screen.queryByText(/Your ticket is ready/)).not.toBeInTheDocument()
         );
         expect(dialog('Start charging')).toBeTruthy();
+    });
+
+    describe('a ticket that is really paid', () => {
+        const unpaid = ticket({
+            payment: {
+                status: 'PENDING',
+                url: 'https://pay.test/1',
+                expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
+            },
+        });
+        const paid = ticket({ payment: { status: 'PAID', method: 'qris' } });
+
+        it('leads to the page where it is paid', async () => {
+            const quote = { amountIdr: 97200, pricePerKwhIdr: 2700, payable: true };
+            api.fetchTicketQuote.mockResolvedValue({ ok: true, quote });
+            api.requestChargingTicket.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            click('Buy ticket');
+            const buying = dialog('Buy a ticket');
+            await waitFor(() => expect(buying.getByRole('button', { name: 'Pay' })).toBeEnabled());
+            click('Pay', buying);
+            await waitFor(() => expect(goTo).toHaveBeenCalledWith('https://pay.test/1'));
+            expect(screen.queryByText(/Your ticket is ready/)).not.toBeInTheDocument();
+        });
+
+        it('can still be paid by whoever came back without doing so', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            click('Pay now');
+            expect(goTo).toHaveBeenCalledWith('https://pay.test/1');
+        });
+
+        it.each([
+            ['DONE', 'Your ticket is cancelled, and the money has gone back.'],
+            ['PENDING', 'Your ticket is cancelled. The money goes back within a few minutes.'],
+        ])('gives the money back when it is cancelled: %s', async (refund, text) => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: paid });
+            api.cancelTicketRequest.mockResolvedValue({ ok: true, refund });
+            await openPage();
+            click('Cancel ticket');
+            const asking = dialog('Cancel this ticket?');
+            expect(asking.getByText(/54,000 goes back to where you paid it from/)).toBeInTheDocument();
+            expect(api.cancelTicketRequest).not.toHaveBeenCalled();
+
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+            click('Cancel ticket', asking);
+            expect(await screen.findByText(text)).toBeInTheDocument();
+            await waitFor(() =>
+                expect(screen.getByText('Buy ticket', { selector: 'button' })).toBeInTheDocument()
+            );
+        });
+
+        // The answer got lost, or another device was first.
+        it('knows that it is cancelled when only the answer did not come', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: paid });
+            api.cancelTicketRequest.mockResolvedValue({ ok: false, error: 'It took too long.' });
+            await openPage();
+            click('Cancel ticket');
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+            click('Cancel ticket', dialog('Cancel this ticket?'));
+            expect(await screen.findByText(/The money goes back within a few minutes/)).toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        });
+
+        // It just disappeared, and "Buy ticket" was back.
+        it('says that the time to pay has run out', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: null });
+            await act(() => vi.advanceTimersByTimeAsync(5000));
+            expect(screen.getByText(/not paid in time and is cancelled/)).toBeInTheDocument();
+            vi.useRealTimers();
+        });
+
+        it('does not call an unpaid ticket valid at a station that is offline', async () => {
+            api.fetchStationById.mockResolvedValue({ ok: true, station: makeStation({ status: 'OFFLINE' }) });
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: unpaid });
+            await openPage();
+            expect(screen.queryByText(/ticket stays valid/)).not.toBeInTheDocument();
+            expect(screen.getByText(/not paid, so it is cancelled by itself/)).toBeInTheDocument();
+        });
+
+        it('says why it could not be cancelled', async () => {
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: paid });
+            api.cancelTicketRequest.mockResolvedValue({ ok: false, error: 'No connection.' });
+            await openPage();
+            click('Cancel ticket');
+            click('Cancel ticket', dialog('Cancel this ticket?'));
+            expect(await screen.findByText('No connection.')).toBeInTheDocument();
+        });
     });
 
     it('goes from starting to stopping to the result', async () => {
@@ -324,8 +432,6 @@ describe('StationDetailPage', () => {
 
     // The end of a session is always announced, also with the reminder switched off.
     it('asks to send notifications whenever charging starts', async () => {
-        const requestPermission = vi.fn().mockResolvedValue('granted');
-        vi.stubGlobal('Notification', { permission: 'default', requestPermission });
         api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: ticket() });
         api.startChargingSession.mockResolvedValue({ ok: true, ticket: running });
         await openPage();
@@ -334,8 +440,52 @@ describe('StationDetailPage', () => {
         fireEvent.click(starting.getByLabelText(/^Tell me when the battery/, { selector: 'input[type=checkbox]' }));
         click('Start charging', starting);
         expect(api.startChargingSession.mock.calls[0][0].notifyAtPercent).toBeNull();
-        expect(requestPermission).toHaveBeenCalledTimes(1);
+        expect(push.turnOnPush).toHaveBeenCalledTimes(1);
         await waitFor(() => dialog('Charging'));
+    });
+
+    describe('hearing about a free port', () => {
+        const ports = (ccs2: number, chademo: number) => ({
+            ok: true,
+            station: makeStation({
+                connectors: [
+                    { type: 'CCS2', powerKW: 100, ports: 2, availablePorts: ccs2 },
+                    { type: 'CHAdeMO', powerKW: 50, ports: 2, availablePorts: chademo },
+                ],
+            }),
+        });
+        const offer = () => screen.queryByRole('button', { name: 'Tell me when a port is free' });
+
+        it('is offered while every port that fits the car is taken', async () => {
+            api.fetchStationById.mockResolvedValue(ports(0, 0));
+            await openPage();
+            expect(offer()).toBeInTheDocument();
+            expect(push.fetchWatch).toHaveBeenCalledWith('s1', expect.anything());
+        });
+
+        // Also with a ticket: the main button then says "Start charging", and that ends in
+        // a dialog that cannot start.
+        it.each([null, ticket()])('is offered when only a plug of another car is free', async (has) => {
+            api.fetchStationById.mockResolvedValue(ports(0, 2));
+            api.fetchActiveTicketForStation.mockResolvedValue({ ok: true, ticket: has });
+            await openPage();
+            expect(offer()).toBeInTheDocument();
+        });
+
+        it.each([
+            ['there is one', true, () => ports(1, 0)],
+            ['nobody is signed in', false, () => ports(0, 0)],
+            [
+                'the station is offline',
+                true,
+                () => ({ ok: true, station: { ...ports(0, 0).station, status: 'OFFLINE' as const } }),
+            ],
+        ])('is not offered when %s', async (_why, signedIn, station) => {
+            api.fetchStationById.mockResolvedValue(station());
+            await openPage(signedIn);
+            expect(offer()).not.toBeInTheDocument();
+            expect(push.fetchWatch).not.toHaveBeenCalled();
+        });
     });
 
     it('goes to the reviews from the result', async () => {

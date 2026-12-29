@@ -50,6 +50,10 @@
     "hours_other": "{{count}} jam lalu",
     "days_other": "{{count}} hari lalu"
   },
+  "drive": {
+    "hours_other": "{{count}} jam",
+    "minutes_other": "{{count}} menit"
+  },
   "photo": {
     "label": "Foto profil (opsional)",
     "choose": "Pilih foto",
@@ -73,8 +77,12 @@
     "delivered": "Terisi",
     "ticket": "Tiket, {{kwh}} × {{rate}}",
     "serviceFee": "Biaya layanan",
-    "total": "Total"
+    "total": "Total",
+    "paidWith": "Dibayar dengan {{method}} lewat Midtrans, mode uji. Tidak ada uang sungguhan yang ditarik.",
+    "paidByCard": "Dibayar dengan kartu lewat Midtrans, mode uji. Tidak ada uang sungguhan yang ditarik.",
+    "paid": "Dibayar lewat Midtrans, mode uji. Tidak ada uang sungguhan yang ditarik."
   },
+  "contact": "Kontak",
   "stationCredit": {
     "label": "Data stasiun",
     "adapted": "diolah"

@@ -3,6 +3,12 @@ import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeCar, makeStation } from '../../__tests__/fixtures';
 import { buildTicketFromServer } from '../../parsing';
+const push = vi.hoisted(() => ({ isPushPossible: vi.fn(() => false), fetchPushKey: vi.fn() }));
+const permission = vi.hoisted(() => ({ now: 'default' }));
+vi.mock('../../../../utils/notifications', () => ({ getNotificationPermission: () => permission.now }));
+vi.mock('../../../../utils/push', () => push);
+vi.mock('../../../../api/push', () => push);
+
 import StartChargingDialog from '../StartChargingDialog';
 
 const ticket = (chargingSpeed: string) =>
@@ -77,10 +83,62 @@ describe('StartChargingDialog', () => {
         ).toBeChecked();
     });
 
+    describe('the news that charging is done', () => {
+        const CLOSED = /also when the app is closed/;
+        const OPEN = /as long as Charge Finder stays open/;
+
+        it('comes with the app closed, where that is possible', async () => {
+            push.isPushPossible.mockReturnValue(true);
+            push.fetchPushKey.mockResolvedValue({ ok: true, key: 'key' });
+            setup();
+            expect(await screen.findByText(CLOSED)).toBeInTheDocument();
+            expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
+        });
+
+        // Neither the server nor this page can show anything then.
+        it('is not promised to somebody who blocked notifications', async () => {
+            permission.now = 'denied';
+            push.isPushPossible.mockReturnValue(true);
+            push.fetchPushKey.mockResolvedValue({ ok: true, key: 'key' });
+            setup();
+            await act(async () => {});
+            expect(screen.getByText(/are blocked in this browser/)).toBeInTheDocument();
+            expect(screen.queryByText(CLOSED)).not.toBeInTheDocument();
+            expect(screen.queryByText(OPEN)).not.toBeInTheDocument();
+            permission.now = 'default';
+        });
+
+        it.each([
+            ['the browser has none', false, 'key'],
+            ['the server sends none', true, null],
+        ])('needs the page when %s', async (_why, possible, key) => {
+            push.isPushPossible.mockReturnValue(possible);
+            push.fetchPushKey.mockResolvedValue({ ok: true, key });
+            setup();
+            await act(async () => {});
+            expect(screen.getByText(OPEN)).toBeInTheDocument();
+            expect(screen.queryByText(CLOSED)).not.toBeInTheDocument();
+        });
+    });
+
     describe('the battery level', () => {
         it('starts from what is known about the car', () => {
             setup({ cars: [makeCar({ batteryPercent: 41.6 })] });
             expect(battery()).toHaveValue('42');
+        });
+
+        // They have driven here since.
+        it('is asked for when what is known is from hours ago', async () => {
+            const lastBatteryUpdatedAt = new Date(Date.now() - 50 * 3_600_000).toISOString();
+            const { onStart } = setup({ cars: [makeCar({ lastBatteryUpdatedAt })] });
+            expect(battery()).toHaveValue('');
+            expect(screen.getByText(/the last known is used: 40%, 2 days ago/)).toBeInTheDocument();
+            expect(screen.getByText('Battery 40%, 2 days ago')).toBeInTheDocument();
+            type('30');
+            expect(screen.getByText('Battery 30%')).toBeInTheDocument();
+            fireEvent.click(startButton());
+            expect(onStart.mock.calls[0][0].batteryPercent).toBe(30);
+            await act(async () => {});
         });
 
         it('can be put right', async () => {
@@ -116,7 +174,7 @@ describe('StartChargingDialog', () => {
             const { onStart } = setup();
             type('');
             expect(screen.getByText('Battery 40%')).toBeInTheDocument();
-            expect(screen.getByText(/Left empty, it stays 40%/)).toBeInTheDocument();
+            expect(screen.getByText(/Left empty, the last known is used: 40%/)).toBeInTheDocument();
             fireEvent.click(startButton());
             expect(onStart.mock.calls[0][0]).toMatchObject({
                 batteryPercent: null,

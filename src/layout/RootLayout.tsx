@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate, useNavigation } from "react-router";
 import {
   AppBar,
@@ -20,6 +21,7 @@ import { InstallAppButton, LanguageSwitcher, SEO } from "../components";
 import { noticeSeen } from "../features/auth/authSlice";
 import { updateSeen, useAppUpdate } from "../hooks/useAppUpdate";
 import { useDetour } from "../hooks/useDetour";
+import { syncPush } from "../utils/push";
 import Notice from "./Notice";
 import PageLoading from "./PageLoading";
 
@@ -29,7 +31,7 @@ export default function RootLayout() {
   const navigation = useNavigation();
   const detour = useDetour();
   const dispatch = useAppDispatch();
-  const { t } = useTranslation(["nav", "common"]);
+  const { t, i18n } = useTranslation(["nav", "common"]);
   const notice = useAppSelector((state) => state.auth.notice);
   const isUpdateReady = useAppUpdate();
   const showBack = location.pathname !== "/";
@@ -40,6 +42,12 @@ export default function RootLayout() {
     ) && location.pathname !== "/admin";
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const isRouteLoading = navigation.state === "loading";
+
+  // The server sends notifications in the language that it knows of this browser.
+  useEffect(() => {
+    if (isAuthenticated) void syncPush();
+  }, [isAuthenticated, i18n.language]);
+
   const navTitle = (() => {
     const path = location.pathname;
     if (path === "/") return t("titles.home");

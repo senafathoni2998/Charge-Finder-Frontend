@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { updateProfileRequest, changePasswordRequest } from '../profileRequests';
+import { changeEmailRequest, changePasswordRequest, updateProfileRequest } from '../profileRequests';
 
 describe('updateProfileRequest', () => {
     beforeEach(() => {
@@ -119,5 +119,27 @@ describe('changePasswordRequest', () => {
         global.fetch = vi.fn(() => Promise.reject(new Error('Network error'))) as any;
         const result = await changePasswordRequest(base);
         expect(result).toEqual({ ok: false, error: 'Network error' });
+    });
+});
+
+describe('changeEmailRequest', () => {
+    const body = { email: 'New@mail.test', currentPassword: 'secret1' };
+    const reply = (ok: boolean, answer: object) => {
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
+        global.fetch = vi.fn(() => Promise.resolve({ ok, json: async () => answer })) as never;
+    };
+
+    it('answers the address the way the server keeps it', async () => {
+        reply(true, { email: 'new@mail.test' });
+        expect(await changeEmailRequest(body)).toEqual({ ok: true, email: 'new@mail.test' });
+        expect(fetch).toHaveBeenCalledWith(
+            'https://api.test.com/profile/update-email',
+            expect.objectContaining({ method: 'PATCH', body: JSON.stringify(body) })
+        );
+    });
+
+    it('says why not', async () => {
+        reply(false, { message: 'Email is already in use.' });
+        expect(await changeEmailRequest(body)).toMatchObject({ ok: false, error: expect.any(String) });
     });
 });

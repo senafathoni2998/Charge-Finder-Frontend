@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useAppSelector } from "../../app/hooks";
 import type { CarFormValues } from "../../forms/schemas";
+import { batteryLevel } from "../../utils/cars";
 import EditCarFormSection from "./components/EditCarFormSection";
 import EditCarLayout from "./components/EditCarLayout";
 import EditCarNotFound from "./components/EditCarNotFound";
@@ -34,6 +35,7 @@ export default function EditCarPage() {
       connectorTypes: values.connectorTypes,
       minKW: values.minKW,
       batteryCapacity: values.batteryCapacity,
+      batteryPercent: values.batteryPercent,
     });
     if (result.ok) {
       navigate("/profile");
@@ -48,6 +50,7 @@ export default function EditCarPage() {
         <EditCarFormSection
           key={car.id}
           defaultValues={getCarFormDefaults(car)}
+          knownBattery={batteryLevel(car)}
           serverError={serverError}
           onDismissError={() => setServerError(null)}
           onSubmit={handleSubmit}

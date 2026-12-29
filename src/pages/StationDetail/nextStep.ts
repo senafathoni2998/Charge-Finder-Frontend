@@ -15,6 +15,7 @@ export type NextStep =
   | "addCar"
   | "noFit"
   | "buy"
+  | "pay"
   | "chargingElsewhere"
   | "wait"
   | "start";
@@ -28,6 +29,8 @@ export type NextStepInput = {
   charging: boolean;
   cars: UserCar[];
   hasTicket: boolean;
+  /** The ticket cannot be used before it is paid. */
+  unpaid?: boolean;
 };
 
 export const nextStep = ({
@@ -37,6 +40,7 @@ export const nextStep = ({
   charging,
   cars,
   hasTicket,
+  unpaid,
 }: NextStepInput): NextStep => {
   // Before anything about the station: a running session can always be opened and
   // stopped, also when the station has since gone offline.
@@ -47,6 +51,7 @@ export const nextStep = ({
   if (!cars.length) return "addCar";
   if (!cars.some((car) => carFits(car, station.connectors))) return "noFit";
   if (!hasTicket) return "buy";
+  if (unpaid) return "pay";
   // The server allows one session at a time.
   if (cars.some(isCarCharging)) return "chargingElsewhere";
   return stationPorts(station.connectors).free > 0 ? "start" : "wait";

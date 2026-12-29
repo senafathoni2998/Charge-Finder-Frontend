@@ -74,19 +74,26 @@ describe("notifications util", () => {
   });
 
   describe("showBrowserNotification", () => {
-    it("does nothing when permission is not granted", () => {
+    afterEach(() => Reflect.deleteProperty(navigator, "serviceWorker"));
+    const withWorker = (worker: unknown) =>
+      Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: { getRegistration: async () => worker },
+      });
+
+    it("does nothing when permission is not granted", async () => {
       installNotification("denied");
-      expect(showBrowserNotification("Title", { body: "Body" })).toBe(false);
+      expect(await showBrowserNotification("Title", { body: "Body" })).toBe(false);
       expect(MockNotification.instances).toHaveLength(0);
     });
-    it("does nothing when unsupported", () => {
+    it("does nothing when unsupported", async () => {
       removeNotification();
-      expect(showBrowserNotification("Title")).toBe(false);
+      expect(await showBrowserNotification("Title")).toBe(false);
     });
-    it("shows a notification when permission is granted", () => {
+    it("shows a notification when permission is granted", async () => {
       installNotification("granted");
       expect(
-        showBrowserNotification("Title", { body: "Body", tag: "charge-1" })
+        await showBrowserNotification("Title", { body: "Body", tag: "charge-1" })
       ).toBe(true);
       expect(MockNotification.instances).toHaveLength(1);
       expect(MockNotification.instances[0].title).toBe("Title");
@@ -94,6 +101,25 @@ describe("notifications util", () => {
         body: "Body",
         tag: "charge-1",
       });
+    });
+    // Chrome on Android refuses the other way, so nobody there ever saw one.
+    it("goes through the worker where there is one", async () => {
+      installNotification("granted");
+      const showNotification = vi.fn();
+      withWorker({ showNotification });
+      expect(await showBrowserNotification("Title", { tag: "charge-1" })).toBe(true);
+      expect(showNotification).toHaveBeenCalledWith("Title", {
+        body: undefined,
+        tag: "charge-1",
+        icon: "/icon-192.png",
+        data: { url: "/" },
+      });
+      expect(MockNotification.instances).toHaveLength(0);
+    });
+    it("says so when the browser refuses", async () => {
+      installNotification("granted");
+      withWorker({ showNotification: () => Promise.reject(new TypeError("no")) });
+      expect(await showBrowserNotification("Title")).toBe(false);
     });
   });
 });

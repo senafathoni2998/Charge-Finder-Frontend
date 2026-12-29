@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { requestChargingTicket, fetchActiveTicketForStation } from '../tickets';
+import {
+  cancelTicketRequest,
+  fetchActiveTicketForStation,
+  fetchTicketQuote,
+  requestChargingTicket,
+} from '../tickets';
 
 describe('tickets API', () => {
   const baseUrl = 'http://localhost:3000';
@@ -35,6 +40,50 @@ describe('tickets API', () => {
         method: 'POST',
         body: JSON.stringify(validParams),
       }));
+    });
+  });
+
+  describe('fetchTicketQuote', () => {
+    const quote = { amountIdr: 54_000, currency: 'IDR' };
+    const ask = async (body: object) => {
+      vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => body } as Response);
+      return fetchTicketQuote({ stationId: 's1', ticketKwh: 20 });
+    };
+
+    it('says whether it has to be paid for real', async () => {
+      expect(await ask({ quote, payment: 'MIDTRANS' })).toEqual({
+        ok: true,
+        quote: { ...quote, payable: true },
+      });
+      expect((await ask({ quote, payment: 'SIMULATED' })).quote).toMatchObject({ payable: false });
+      // A server from before there were payments.
+      expect((await ask({ quote })).quote).toMatchObject({ payable: false });
+      expect((await ask({ quote: null })).quote).toBeNull();
+    });
+  });
+
+  describe('cancelTicketRequest', () => {
+    it('says how the refund is going', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        json: async () => ({ message: 'Ticket cancelled.', refund: 'DONE' }),
+      } as Response);
+      expect(await cancelTicketRequest('s1')).toEqual({ ok: true, refund: 'DONE' });
+      expect(fetch).toHaveBeenCalledWith(
+        `${baseUrl}/stations/cancel-ticket`,
+        expect.objectContaining({ method: 'POST', body: JSON.stringify({ stationId: 's1' }) }),
+      );
+    });
+
+    it('passes on why it did not work', async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: false,
+        json: async () => ({ message: 'Active ticket not found.' }),
+      } as Response);
+      expect(await cancelTicketRequest('s1')).toEqual({
+        ok: false,
+        error: 'Active ticket not found.',
+      });
     });
   });
 

@@ -97,6 +97,12 @@ describe('CarsCard', () => {
         expect(within(row('Nissan Leaf')).getByText('CHAdeMO, 40 kWh')).toBeInTheDocument();
     });
 
+    it('says how old the battery level is', async () => {
+        const from = new Date(Date.now() - 50 * 3_600_000).toISOString();
+        await show([{ ...tesla, lastBatteryUpdatedAt: from }]);
+        expect(screen.getByText('Battery 25%, 2 days ago')).toBeInTheDocument();
+    });
+
     // It was hidden in a menu, although it decides what the whole map shows.
     it('switches to another car with one visible button', async () => {
         setActiveVehicleRequest.mockResolvedValue({ ok: true });

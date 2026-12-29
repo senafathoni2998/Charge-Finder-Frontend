@@ -17,7 +17,7 @@ import { ConfirmDialog, RowMenu, SectionCard, Tag } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import { useCars } from "../../../hooks/useCars";
 import { ROW_SX, UI } from "../../../theme/theme";
-import { isCarCharging, MAX_CARS } from "../../../utils/cars";
+import { batteryLevel, isCarCharging, MAX_CARS } from "../../../utils/cars";
 
 const LOW_BATTERY_PERCENT = 20;
 
@@ -136,7 +136,7 @@ export default function CarsCard() {
                       variant="body2"
                       sx={{ color: UI.text, fontWeight: 700 }}
                     >
-                      {t("cars.battery", { percent })}
+                      {t("cars.battery", { level: batteryLevel(car) })}
                     </Typography>
                     <Box
                       aria-hidden

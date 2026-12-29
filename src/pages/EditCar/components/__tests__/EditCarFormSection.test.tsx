@@ -29,10 +29,12 @@ describe('EditCarFormSection', () => {
         connectorTypes: ['Type2', 'CCS2'],
         minKW: 22,
         batteryCapacity: '75',
+        batteryPercent: '',
     };
 
     const defaultProps = {
         defaultValues,
+        knownBattery: null,
         serverError: null,
         onDismissError: vi.fn(),
         onSubmit: vi.fn(),

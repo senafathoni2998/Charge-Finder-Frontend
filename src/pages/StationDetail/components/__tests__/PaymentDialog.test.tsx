@@ -51,6 +51,7 @@ describe('PaymentDialog', () => {
                     ticketKwh,
                     chargingSpeed,
                     tier: 'base',
+                    payable: false,
                 },
             })
         );
@@ -100,16 +101,63 @@ describe('PaymentDialog', () => {
         await act(async () => {});
     });
 
+    it('says that somebody is really going to pay, and where', async () => {
+        const quote = { amountIdr: 97_200, pricePerKwhIdr: 2700, serviceFeeIdr: 0, payable: true };
+        fetchTicketQuote.mockResolvedValue({ ok: true, quote });
+        const { onBuy } = setup();
+        const pay = await screen.findByRole('button', { name: 'Pay' });
+        expect(screen.getByText(/taken to a page of Midtrans/)).toBeInTheDocument();
+        expect(screen.queryByText(/No payment is taken/)).not.toBeInTheDocument();
+        fireEvent.click(pay);
+        expect(onBuy).toHaveBeenCalledTimes(1);
+        await act(async () => {});
+    });
+
+    // It said "No payment is taken" each time, until the price was there.
+    it('says nothing about paying before it knows, and stays with what it knows', async () => {
+        const quote = { amountIdr: 97_200, pricePerKwhIdr: 2700, serviceFeeIdr: 0, payable: true };
+        fetchTicketQuote.mockResolvedValue({ ok: true, quote });
+        setup();
+        expect(screen.queryByText(/No payment is taken|a page of Midtrans/)).not.toBeInTheDocument();
+        await screen.findByText(/a page of Midtrans/);
+        fireEvent.change(amount(), { target: { value: '' } });
+        expect(screen.getByText(/a page of Midtrans/)).toBeInTheDocument();
+        fetchTicketQuote.mockResolvedValue({ ok: false, error: 'No connection.' });
+        fireEvent.change(amount(), { target: { value: '7' } });
+        expect(await screen.findByText('No connection.')).toBeInTheDocument();
+        expect(screen.getByText(/a page of Midtrans/)).toBeInTheDocument();
+        expect(screen.queryByText(/No payment is taken/)).not.toBeInTheDocument();
+    });
+
+    it('says that nobody pays when that is so', async () => {
+        setup();
+        expect(await screen.findByText(/No payment is taken/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Buy ticket' })).toBeInTheDocument();
+        await act(async () => {});
+    });
+
     // What does not fit is paid for, and lost.
     it('says so when it is more than the battery has room for', async () => {
         setup();
-        expect(screen.getByText('Battery 40% now')).toBeInTheDocument();
+        expect(screen.getByText('Battery 40%')).toBeInTheDocument();
         fireEvent.change(amount(), { target: { value: '36,1' } });
         expect(
             screen.getByText('Your battery only has room for about 36 kWh. The rest would be lost.')
         ).toBeInTheDocument();
         fireEvent.change(amount(), { target: { value: '36' } });
-        expect(screen.getByText('Battery 40% now')).toBeInTheDocument();
+        expect(screen.getByText('Battery 40%')).toBeInTheDocument();
+        await act(async () => {});
+    });
+
+    // "Room for about 36 kWh" is no longer true after a day of driving.
+    it('goes by no battery level from hours ago, and says how old it is', async () => {
+        const lastBatteryUpdatedAt = new Date(Date.now() - 50 * 3_600_000).toISOString();
+        setup({ cars: [makeCar({ lastBatteryUpdatedAt })] });
+        expect(amount()).toHaveValue('20');
+        expect(screen.getByText('Battery 40%, 2 days ago')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Until full/ })).not.toBeInTheDocument();
+        fireEvent.change(amount(), { target: { value: '50' } });
+        expect(screen.queryByText(/only has room for/)).not.toBeInTheDocument();
         await act(async () => {});
     });
 
@@ -274,10 +322,5 @@ describe('PaymentDialog', () => {
         expect(screen.getByRole('radio', { name: /^Fast/ })).toBeChecked();
         expect(screen.getByText(/replaces your current ticket, which hasn't been used/)).toBeInTheDocument();
         await act(async () => {});
-    });
-
-    it('is open about the payment not being real', () => {
-        setup();
-        expect(screen.getByText(/No payment is taken/)).toBeInTheDocument();
     });
 });

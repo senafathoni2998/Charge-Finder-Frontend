@@ -42,4 +42,21 @@ describe("TripMap", () => {
     const markers = [...container.querySelectorAll(".leaflet-marker-icon")];
     expect(markers.map((marker) => marker.textContent)).toEqual(["A", "1", "B"]);
   });
+
+  const line = (container: HTMLElement) =>
+    container.querySelector(".leaflet-overlay-pane path.leaflet-interactive");
+
+  it("draws the road when it is known", () => {
+    const { container } = render(
+      map({ origin: A, destination: B, stops: [], road: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" }),
+    );
+    expect(line(container)).toBeInTheDocument();
+    expect(line(container)).not.toHaveAttribute("stroke-dasharray");
+  });
+
+  // Straight from stop to stop, which is not how anybody drives.
+  it("draws dashes when it is not", () => {
+    const { container } = render(map({ origin: A, destination: B, stops: [] }));
+    expect(line(container)).toHaveAttribute("stroke-dasharray");
+  });
 });

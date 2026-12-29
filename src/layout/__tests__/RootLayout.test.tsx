@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Dialog } from '@mui/material';
+import i18n from '../../i18n';
 import RootLayout from '../RootLayout';
 import * as router from 'react-router';
 import * as reduxHooks from '../../app/hooks';
@@ -24,6 +25,9 @@ vi.mock('../../app/hooks', () => ({
     useAppSelector: vi.fn(),
     useAppDispatch: vi.fn(),
 }));
+
+const syncPush = vi.hoisted(() => vi.fn());
+vi.mock('../../utils/push', () => ({ syncPush }));
 
 // Mock MUI icons to avoid massive imports issues during test environment setup if any? 
 // No, JSDOM handles them fine usually. But let's verify.
@@ -51,6 +55,23 @@ describe('RootLayout', () => {
         });
         return render(<RootLayout />);
     };
+
+    // The browser can have another address by now, or the server have forgotten it.
+    it('keeps the notifications going for whoever is signed in', () => {
+        setup('/');
+        expect(syncPush).not.toHaveBeenCalled();
+        cleanup();
+        setup('/', { isAuthenticated: true });
+        expect(syncPush).toHaveBeenCalledTimes(1);
+    });
+
+    // They come in the language that the server knows of this browser.
+    it('tells the server about another language', async () => {
+        setup('/', { isAuthenticated: true });
+        await act(() => i18n.changeLanguage('id'));
+        expect(syncPush).toHaveBeenCalledTimes(2);
+        await act(() => i18n.changeLanguage('en'));
+    });
 
     // On a page that is open to everybody, the page itself does not lead to signing in.
     it('says that a session has ended, and leads to signing in and back again', () => {

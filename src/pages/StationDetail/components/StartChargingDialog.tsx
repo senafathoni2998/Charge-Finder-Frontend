@@ -17,8 +17,14 @@ import { useTranslation } from "react-i18next";
 import type { BusyProps } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import type { Connector, ConnectorType } from "../../../models/model";
+import { usePushReach } from "../../../hooks/usePushReach";
 import { UI } from "../../../theme/theme";
-import { carFits, isCarCharging } from "../../../utils/cars";
+import {
+  batteryLevel,
+  carFits,
+  isBatteryRecent,
+  isCarCharging,
+} from "../../../utils/cars";
 import { stationPorts } from "../../../utils/distance";
 import { formatKwh, parseAmount } from "../../../utils/energy";
 import {
@@ -113,8 +119,8 @@ function StartChargingDialogBody({
   const typedPercent = typedText?.trim() ? parseAmount(typedText) : null;
   const isPossible =
     typedPercent === null || (typedPercent >= 0 && typedPercent <= 100);
-  // Left empty it stays at what is known. Null while nobody knows, and whatever
-  // depends on it is then left out.
+  // Left empty it stays at what is known, as on the server. Null while nobody knows, and
+  // whatever depends on it is then left out.
   const battery = isPossible ? (typedPercent ?? known) : null;
   // Rounded as the server does, which would refuse 99.6 as full.
   const level = battery === null ? null : Math.round(battery);
@@ -132,6 +138,7 @@ function StartChargingDialogBody({
   const notifyAt = Math.max(minNotifyAt, chosenNotifyAt);
 
   const [problem, setProblem] = useState<string | null>(null);
+  const reach = usePushReach();
 
   const handleStart = async () => {
     if (!car || !connectorType) return;
@@ -164,7 +171,10 @@ function StartChargingDialogBody({
             value={car?.id ?? null}
             onChange={onCarChange}
             choices={cars.map((item) => {
-              const percent = item.id === car?.id ? battery : item.batteryPercent;
+              const level =
+                item.id === car?.id && typedPercent !== null
+                  ? battery !== null && `${Math.round(battery)}%`
+                  : batteryLevel(item);
               return {
                 value: item.id,
                 label: item.name,
@@ -173,9 +183,9 @@ function StartChargingDialogBody({
                   ? t("startDialog.carCharging")
                   : !carFits(item, connectors)
                     ? t("startDialog.carNoFit")
-                    : percent == null
-                      ? undefined
-                      : t("startDialog.battery", { percent: Math.round(percent) }),
+                    : level
+                      ? t("startDialog.battery", { level })
+                      : undefined,
               };
             })}
           />
@@ -183,7 +193,11 @@ function StartChargingDialogBody({
           {car ? (
             <TextField
               label={t("startDialog.batteryNow")}
-              value={typedText ?? (known === null ? "" : Math.round(known))}
+              // They have driven here since a level from hours ago.
+              value={
+                typedText ??
+                (known !== null && isBatteryRecent(car) ? Math.round(known) : "")
+              }
               onChange={(event) =>
                 setTyped({ carId: car.id, text: event.target.value })
               }
@@ -193,7 +207,7 @@ function StartChargingDialogBody({
                   ? t("startDialog.batteryInvalid")
                   : known === null
                     ? t("startDialog.batteryUnknown")
-                    : t("startDialog.batteryKnown", { percent: Math.round(known) })
+                    : t("startDialog.batteryKnown", { level: batteryLevel(car) })
               }
               slotProps={{
                 htmlInput: { inputMode: "decimal", autoComplete: "off" },
@@ -276,7 +290,13 @@ function StartChargingDialogBody({
                 </Box>
               ) : null}
               <Typography variant="caption" sx={{ color: UI.text2 }}>
-                {t("startDialog.notifyHint")}
+                {t(
+                  {
+                    anywhere: "startDialog.pushHint",
+                    here: "startDialog.notifyHint",
+                    blocked: "startDialog.blockedHint",
+                  }[reach],
+                )}
               </Typography>
             </Box>
           ) : null}

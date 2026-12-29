@@ -72,7 +72,7 @@ describe('ChargingHistoryCard', () => {
     // The total is in rupiah, and nobody paid any.
     it('says that all of it was simulated', async () => {
         await show([session]);
-        expect(screen.getByText('At sample stations. The payments are simulated.')).toBeInTheDocument();
+        expect(screen.getByText('At sample stations, without real money.')).toBeInTheDocument();
     });
 
     it('tells where, when, with which car, and what it did for the battery', async () => {

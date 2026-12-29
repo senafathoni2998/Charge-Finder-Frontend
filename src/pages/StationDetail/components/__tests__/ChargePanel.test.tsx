@@ -13,9 +13,20 @@ const bought = sessionFromTicket({
     amountIdr: 60000,
 });
 
+const withPayment = (payment: object) =>
+    sessionFromTicket({
+        id: 't1',
+        chargingStatus: 'NOT_STARTED',
+        ticketKwh: 20,
+        chargingSpeed: 'FAST',
+        amountIdr: 60000,
+        payment,
+    });
+
 const setup = (over: Partial<ComponentProps<typeof ChargePanel>> = {}) => {
     const onAction = vi.fn();
     const onAnotherTicket = vi.fn();
+    const onCancelTicket = vi.fn();
     render(
         <ChargePanel
             step="buy"
@@ -24,10 +35,11 @@ const setup = (over: Partial<ComponentProps<typeof ChargePanel>> = {}) => {
             docked={false}
             onAction={onAction}
             onAnotherTicket={onAnotherTicket}
+            onCancelTicket={onCancelTicket}
             {...over}
         />
     );
-    return { onAction, onAnotherTicket };
+    return { onAction, onAnotherTicket, onCancelTicket };
 };
 
 describe('ChargePanel', () => {
@@ -86,6 +98,45 @@ describe('ChargePanel', () => {
         expect(screen.getByText(/ticket stays valid/)).toBeInTheDocument();
         // Changing it would mean buying again for a station that is down.
         expect(screen.queryByRole('button', { name: 'Another ticket' })).not.toBeInTheDocument();
+    });
+
+    describe('a ticket that is really paid', () => {
+        it('can be paid until its time is up', () => {
+            const expiresAt = new Date(2026, 11, 29, 14, 35).toISOString();
+            const { onAction, onAnotherTicket } = setup({
+                step: 'pay',
+                session: withPayment({ status: 'PENDING', url: 'https://pay.test/1', expiresAt }),
+            });
+            expect(screen.getByText(/60,000, not paid yet/)).toBeInTheDocument();
+            expect(screen.getByText(/^Pay before 0?2:35\sPM/)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Pay now' }));
+            expect(onAction).toHaveBeenCalledTimes(1);
+            fireEvent.click(screen.getByRole('button', { name: 'Another ticket' }));
+            expect(onAnotherTicket).toHaveBeenCalledTimes(1);
+        });
+
+        // The server does not sell another one before this one is used.
+        it('can be cancelled once it is paid, but not replaced', () => {
+            const { onCancelTicket } = setup({
+                step: 'start',
+                session: withPayment({ status: 'PAID', method: 'qris' }),
+            });
+            expect(screen.getByText(/60,000, paid/)).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Another ticket' })).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Cancel ticket' }));
+            expect(onCancelTicket).toHaveBeenCalledTimes(1);
+        });
+
+        it('can be cancelled at a station that is offline', () => {
+            setup({ step: 'offline', session: withPayment({ status: 'PAID' }) });
+            expect(screen.getByRole('button', { name: 'Cancel ticket' })).toBeInTheDocument();
+        });
+
+        it('is not something to cancel when it is a simulation', () => {
+            setup({ step: 'start', session: bought });
+            expect(screen.queryByRole('button', { name: 'Cancel ticket' })).not.toBeInTheDocument();
+            expect(screen.queryByText(/paid/)).not.toBeInTheDocument();
+        });
     });
 
     it('shows how charging is going', () => {

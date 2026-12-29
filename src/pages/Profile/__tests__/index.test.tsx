@@ -7,9 +7,11 @@ import authReducer, { type AuthState } from '../../../features/auth/authSlice';
 
 const updateProfileRequest = vi.fn();
 const changePasswordRequest = vi.fn();
+const changeEmailRequest = vi.fn();
 vi.mock('../profileRequests', () => ({
     updateProfileRequest: (...args: unknown[]) => updateProfileRequest(...args),
     changePasswordRequest: (...args: unknown[]) => changePasswordRequest(...args),
+    changeEmailRequest: (...args: unknown[]) => changeEmailRequest(...args),
 }));
 vi.mock('../../../api/vehicles', () => ({
     fetchMyVehicles: vi.fn(async () => ({
@@ -30,6 +32,9 @@ vi.mock('../../../api/chargingHistory', () => ({
 }));
 const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));
+
+const syncPush = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/push', () => ({ syncPush }));
 
 import ProfilePage from '../index';
 
@@ -159,6 +164,27 @@ describe('ProfilePage', () => {
         expect(screen.queryByText('No connection.')).not.toBeInTheDocument();
     });
 
+    it('shows the new address, and remembers it', async () => {
+        // The way the server keeps it.
+        changeEmailRequest.mockResolvedValue({ ok: true, email: 'new@mail.test' });
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Change email' }));
+        const dialog = within(screen.getByRole('dialog'));
+        fireEvent.change(dialog.getByLabelText('New email'), { target: { value: 'New@Mail.test' } });
+        fireEvent.change(dialog.getByLabelText('Current password'), { target: { value: 'secret1' } });
+        fireEvent.click(dialog.getByRole('button', { name: 'Change email' }));
+
+        expect(await screen.findByText(/From now on, sign in with new@mail\.test/)).toBeInTheDocument();
+        expect(changeEmailRequest).toHaveBeenCalledWith({
+            email: 'New@Mail.test',
+            currentPassword: 'secret1',
+        });
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(screen.getAllByText('new@mail.test').length).toBeGreaterThan(0);
+        expect(screen.queryByText('sari@mail.test')).not.toBeInTheDocument();
+        expect(localStorage.getItem('cf_auth_email')).toBe('new@mail.test');
+    });
+
     it('says that the password was changed', async () => {
         changePasswordRequest.mockResolvedValue({ ok: true });
         await show();
@@ -171,6 +197,8 @@ describe('ProfilePage', () => {
         type('Confirm new password', 'new-one-1');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Update password' }));
         expect(await screen.findByText('Password updated.')).toBeInTheDocument();
+        // The server has just forgotten every device of the account, this one too.
+        expect(syncPush).toHaveBeenCalledTimes(1);
         await act(async () => {});
         expect(changePasswordRequest).toHaveBeenCalledWith({
             userId: 'u1',

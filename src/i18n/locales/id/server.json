@@ -34,6 +34,9 @@
   "This link no longer works. Ask for a new one.": "Tautan ini sudah tidak berlaku. Minta yang baru.",
   "Your password was changed. Sign in with the new one.": "Kata sandi Anda sudah diganti. Silakan masuk dengan yang baru.",
 
+  "Updating the email failed, please try again.": "Email gagal diperbarui. Coba lagi.",
+  "The example account keeps its address.": "Akun contoh dipakai bersama, jadi alamatnya tetap.",
+  "Notifications aren't available yet.": "Notifikasi belum tersedia.",
   "Email is already in use.": "Email ini sudah dipakai.",
   "Fetching charging history failed, please try again later.": "Riwayat pengisian gagal dimuat. Coba lagi nanti.",
   "Fetching profile failed, please try again.": "Profil gagal dimuat. Coba lagi.",
@@ -76,6 +79,10 @@
 
   "Active charging session not found.": "Tidak ada pengisian daya yang sedang berjalan.",
   "Active ticket not found.": "Anda belum punya tiket di stasiun ini.",
+  "Cancelling the ticket failed, please try again.": "Tiket gagal dibatalkan. Coba lagi.",
+  "This ticket has not been paid for yet.": "Tiket ini belum dibayar.",
+  "The payment could not be checked, please try again.": "Pembayarannya belum bisa diperiksa. Coba lagi.",
+  "The payment could not be started, please try again.": "Halaman pembayaran gagal dibuka. Coba lagi.",
   "Charging is not finished yet.": "Pengisian daya belum selesai.",
   "Cancelling charging failed, please try again.": "Pengisian daya gagal dihentikan. Coba lagi.",
   "Completing charging failed, please try again.": "Pengisian daya gagal diselesaikan. Coba lagi.",
@@ -131,6 +138,7 @@
   "Charge target does not clear the reserve buffer by enough to make progress — raise chargeToPercent or lower bufferPercent.": "“Isi hingga” terlalu dekat dengan “Cadangan baterai”. Naikkan yang pertama atau turunkan yang kedua.",
   "Looking up places failed, please try again later.": "Pencarian gagal. Coba lagi, atau pilih tempatnya di peta.",
   "No feasible route found within the range, corridor and connector constraints. Try a larger detour, a lower minimum power, more connector types, or a higher charge target.": "Tidak ada stasiun yang cocok dalam jangkauan mobil. Coba berangkat dengan baterai lebih penuh, perbesar jarak memutar, turunkan daya minimum, atau tambah jenis konektor.",
+  "There is no road or ferry between these places.": "Tidak ada jalan atau kapal feri di antara kedua tempat ini.",
 
   "Could not create user, please try again.": "Pengguna gagal dibuat. Coba lagi.",
   "Creating station failed, please try again.": "Stasiun gagal dibuat. Coba lagi.",

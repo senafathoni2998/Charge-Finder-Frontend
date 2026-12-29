@@ -83,7 +83,7 @@ function LowBatteryBody({
 }: Omit<LowBatteryDialogProps, "open" | "onClose">) {
   const { t } = useTranslation("mainPage");
   // Not filled in from the battery level that is saved with the car. That is from the last
-  // charge, less a drain that the server makes up, so it is wrong when it matters.
+  // charge, so it is too high when it matters.
   const [text, setText] = useState("");
   const km = parseAmount(text);
   const rangeKm = km >= 0 && km <= MAX_RANGE_KM ? km : null;

@@ -21,6 +21,7 @@
       "addCar": "Add your car",
       "noFit": "Find another station",
       "buy": "Buy ticket",
+      "pay": "Pay now",
       "chargingElsewhere": "Start charging",
       "wait": "Start charging",
       "start": "Start charging"
@@ -28,15 +29,20 @@
     "hints": {
       "offline": "This station is offline right now.",
       "offlineWithTicket": "This station is offline right now. Your ticket stays valid.",
+      "offlineUnpaid": "This station is offline right now. Your ticket is not paid, so it is cancelled by itself.",
       "addCar": "Tell us which car you drive, so we only offer what it can use.",
       "noFit": "None of the connectors here fit your car.",
       "buyFull": "Every port is in use. You can buy a ticket now and start once one is free.",
+      "pay": "Pay before {{time}}, or the ticket is cancelled.",
       "chargingElsewhere": "Your car is still charging at another station. End that session first.",
       "wait": "Every port is in use. This button turns on as soon as one is free."
     },
     "ticket": "{{kwh}} ticket",
     "ticketOnly": "Charging ticket",
-    "anotherTicket": "Another ticket"
+    "anotherTicket": "Another ticket",
+    "cancelTicket": "Cancel ticket",
+    "paid": "paid",
+    "unpaid": "not paid yet"
   },
   "speeds": {
     "NORMAL": "Normal",
@@ -113,7 +119,7 @@
     "amountLabel": "Energy",
     "amountInvalid": "Enter a number from {{min}} to {{max}} kWh.",
     "untilFull": "Until full",
-    "battery": "Battery {{percent}}% now",
+    "battery": "Battery {{level}}",
     "tooMuch": "Your battery only has room for about {{kwh}}. The rest would be lost.",
     "full": "This car's battery is full. You can use the ticket once it has gone down.",
     "speed": "Charging speed",
@@ -129,16 +135,40 @@
     "retry": "Try again",
     "buy": "Buy ticket",
     "buying": "Processing…",
+    "pay": "Pay",
+    "toPayment": "Opening the payment page…",
     "replacesCurrent": "This replaces your current ticket, which hasn't been used.",
     "priceFailed": "We couldn't get the price."
+  },
+  "cancelTicket": {
+    "title": "Cancel this ticket?",
+    "paid": "{{amount}} goes back to where you paid it from.",
+    "unpaid": "This ticket is not paid yet. If it turns out that it was, the money goes back.",
+    "keep": "Keep the ticket",
+    "tooLate": "The ticket was not paid in time and is cancelled. If you did pay, the money goes back.",
+    "done": {
+      "DONE": "Your ticket is cancelled, and the money has gone back.",
+      "PENDING": "Your ticket is cancelled. The money goes back within a few minutes.",
+      "NONE": "Your ticket is cancelled."
+    }
+  },
+  "watch": {
+    "start": "Tell me when a port is free",
+    "on": "You'll hear until {{time}}, as soon as a port that fits is free, also with the app closed. It is not reserved for you.",
+    "stop": "Never mind",
+    "denied": "Notifications are blocked for this site. Allow them in the settings of your browser, then try again.",
+    "needsInstall": "On an iPhone, first add the app to your Home Screen: tap Share, then Add to Home Screen. Then try again from there.",
+    "unsupported": "This browser can't show notifications.",
+    "off": "Notifications aren't available yet.",
+    "failed": "That didn't work. Try again."
   },
   "startDialog": {
     "title": "Start charging",
     "ticket": "Uses your {{kwh}} ticket",
     "car": "Which car?",
-    "battery": "Battery {{percent}}%",
+    "battery": "Battery {{level}}",
     "batteryNow": "Battery now (%)",
-    "batteryKnown": "What the car shows. Left empty, it stays {{percent}}%.",
+    "batteryKnown": "What the car shows. Left empty, the last known is used: {{level}}.",
     "batteryUnknown": "What the car shows. Leave it empty if you don't know.",
     "batteryInvalid": "Enter a number from 0 to 100.",
     "carCharging": "Already charging",
@@ -150,6 +180,8 @@
     "notify": "Tell me when the battery reaches {{percent}}%",
     "notifyOff": "Tell me before it's done",
     "notifyHint": "You'll also hear when charging ends, as long as Charge Finder stays open in this browser.",
+    "pushHint": "You'll also hear when charging is done, also when the app is closed.",
+    "blockedHint": "Notifications are blocked in this browser, so you only see it on this page.",
     "start": "Start charging",
     "starting": "Starting…",
     "plugIn": "Plug the connector in before you start.",
@@ -202,6 +234,7 @@
   "page": {
     "ticketReady": "Your ticket is ready. Plug in, then start charging.",
     "couldNotBuy": "We couldn't buy the ticket. Try again.",
+    "couldNotCancelTicket": "We couldn't cancel the ticket. Try again.",
     "couldNotStart": "We couldn't start charging. Try again.",
     "couldNotStop": "We couldn't stop charging. Try again.",
     "notFoundTitle": "Station not found",
@@ -214,8 +247,8 @@
   },
   "constants": {
     "payment": {
-      "simulatedLabel": "Simulated payment",
-      "simulatedHelper": "No payment is taken — this session is a demonstration."
+      "simulatedHelper": "No payment is taken — this session is a demonstration.",
+      "midtransHelper": "You are taken to a page of Midtrans to pay. This is its test mode, so no real money is taken."
     }
   },
   "reserveDialog": {

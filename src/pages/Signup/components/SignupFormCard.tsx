@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Alert,
@@ -52,7 +52,7 @@ export default function SignupFormCard({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupFormSchema),
@@ -66,7 +66,7 @@ export default function SignupFormCard({
   const { ref: passwordRef, ...passwordField } = register("password");
   const { ref: confirmRef, ...confirmField } = register("confirm");
 
-  const password = watch("password");
+  const password = useWatch({ control, name: "password" });
   const strength = strengthLabel(password);
 
   const submit = handleSubmit((values) =>

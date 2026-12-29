@@ -21,6 +21,7 @@
       "addCar": "Tambah mobil Anda",
       "noFit": "Cari stasiun lain",
       "buy": "Beli tiket",
+      "pay": "Bayar sekarang",
       "chargingElsewhere": "Mulai mengisi daya",
       "wait": "Mulai mengisi daya",
       "start": "Mulai mengisi daya"
@@ -28,15 +29,20 @@
     "hints": {
       "offline": "Stasiun ini sedang nonaktif.",
       "offlineWithTicket": "Stasiun ini sedang nonaktif. Tiket Anda tetap berlaku.",
+      "offlineUnpaid": "Stasiun ini sedang nonaktif. Tiket Anda belum dibayar, jadi batal sendiri.",
       "addCar": "Beri tahu kami mobil Anda, supaya yang ditawarkan pasti bisa dipakai.",
       "noFit": "Tidak ada konektor di sini yang cocok untuk mobil Anda.",
       "buyFull": "Semua port sedang terpakai. Tiket bisa dibeli sekarang dan dipakai begitu ada yang kosong.",
+      "pay": "Bayar sebelum {{time}}, atau tiketnya batal.",
       "chargingElsewhere": "Mobil Anda masih mengisi daya di stasiun lain. Akhiri sesi itu dulu.",
       "wait": "Semua port sedang terpakai. Tombol ini aktif begitu ada yang kosong."
     },
     "ticket": "Tiket {{kwh}}",
     "ticketOnly": "Tiket pengisian daya",
-    "anotherTicket": "Tiket lain"
+    "anotherTicket": "Tiket lain",
+    "cancelTicket": "Batalkan tiket",
+    "paid": "sudah dibayar",
+    "unpaid": "belum dibayar"
   },
   "speeds": {
     "NORMAL": "Normal",
@@ -111,7 +117,7 @@
     "amountLabel": "Energi",
     "amountInvalid": "Isi angka antara {{min}} dan {{max}} kWh.",
     "untilFull": "Sampai penuh",
-    "battery": "Baterai sekarang {{percent}}%",
+    "battery": "Baterai {{level}}",
     "tooMuch": "Baterai hanya muat sekitar {{kwh}} lagi. Kelebihannya hangus.",
     "full": "Baterai mobil ini penuh. Tiketnya baru bisa dipakai setelah baterainya berkurang.",
     "speed": "Kecepatan pengisian",
@@ -127,16 +133,40 @@
     "retry": "Coba lagi",
     "buy": "Beli tiket",
     "buying": "Memproses…",
+    "pay": "Bayar",
+    "toPayment": "Membuka halaman pembayaran…",
     "replacesCurrent": "Tiket ini menggantikan tiket Anda yang belum dipakai.",
     "priceFailed": "Harga gagal diambil."
+  },
+  "cancelTicket": {
+    "title": "Batalkan tiket ini?",
+    "paid": "{{amount}} kembali ke cara bayar yang tadi Anda pakai.",
+    "unpaid": "Tiket ini belum dibayar. Kalau ternyata sudah, uangnya dikembalikan.",
+    "keep": "Simpan tiketnya",
+    "tooLate": "Tiket yang belum dibayar tadi sudah batal. Kalau ternyata sudah Anda bayar, uangnya dikembalikan.",
+    "done": {
+      "DONE": "Tiket dibatalkan, dan uangnya sudah dikembalikan.",
+      "PENDING": "Tiket dibatalkan. Uangnya kembali dalam beberapa menit.",
+      "NONE": "Tiket dibatalkan."
+    }
+  },
+  "watch": {
+    "start": "Kabari saya kalau ada port kosong",
+    "on": "Kami kabari sampai {{time}}, begitu ada port yang cocok, juga kalau aplikasinya ditutup. Portnya tidak dipesankan.",
+    "stop": "Tidak jadi",
+    "denied": "Notifikasi diblokir untuk situs ini. Izinkan di setelan browser, lalu coba lagi.",
+    "needsInstall": "Di iPhone, tambahkan dulu aplikasinya ke Layar Utama: ketuk Bagikan, lalu Tambah ke Layar Utama. Sesudah itu coba lagi dari sana.",
+    "unsupported": "Browser ini tidak bisa menampilkan notifikasi.",
+    "off": "Notifikasi belum tersedia.",
+    "failed": "Belum berhasil. Coba lagi."
   },
   "startDialog": {
     "title": "Mulai mengisi daya",
     "ticket": "Memakai tiket {{kwh}} Anda",
     "car": "Mobil yang mana?",
-    "battery": "Baterai {{percent}}%",
+    "battery": "Baterai {{level}}",
     "batteryNow": "Baterai sekarang (%)",
-    "batteryKnown": "Lihat di layar mobil. Kosong berarti tetap {{percent}}%.",
+    "batteryKnown": "Lihat di layar mobil. Kalau kosong, dipakai yang terakhir diketahui: {{level}}.",
     "batteryUnknown": "Lihat di layar mobil. Kosongkan kalau tidak tahu.",
     "batteryInvalid": "Isi antara 0 dan 100.",
     "carCharging": "Sedang mengisi daya",
@@ -148,6 +178,8 @@
     "notify": "Kabari saya saat baterai mencapai {{percent}}%",
     "notifyOff": "Kabari saya sebelum selesai",
     "notifyHint": "Anda juga dikabari saat pengisian selesai, selama Charge Finder tetap terbuka di browser ini.",
+    "pushHint": "Anda juga dikabari saat pengisian selesai, juga kalau aplikasinya ditutup.",
+    "blockedHint": "Notifikasi diblokir di browser ini, jadi kabarnya hanya tampil di halaman ini.",
     "start": "Mulai mengisi daya",
     "starting": "Memulai…",
     "plugIn": "Colokkan konektornya dulu sebelum mulai.",
@@ -199,6 +231,7 @@
   "page": {
     "ticketReady": "Tiket Anda siap. Colokkan konektor, lalu mulai mengisi daya.",
     "couldNotBuy": "Tiket gagal dibeli. Coba lagi.",
+    "couldNotCancelTicket": "Tiket gagal dibatalkan. Coba lagi.",
     "couldNotStart": "Pengisian daya gagal dimulai. Coba lagi.",
     "couldNotStop": "Pengisian daya gagal dihentikan. Coba lagi.",
     "notFoundTitle": "Stasiun tidak ditemukan",
@@ -211,8 +244,8 @@
   },
   "constants": {
     "payment": {
-      "simulatedLabel": "Pembayaran simulasi",
-      "simulatedHelper": "Tidak ada uang yang ditarik, sesi ini hanya demonstrasi."
+      "simulatedHelper": "Tidak ada uang yang ditarik, sesi ini hanya demonstrasi.",
+      "midtransHelper": "Anda dibawa ke halaman Midtrans untuk membayar. Ini mode uji, jadi tidak ada uang sungguhan yang ditarik."
     }
   },
   "reserveDialog": {

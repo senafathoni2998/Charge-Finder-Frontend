@@ -30,6 +30,8 @@ export type PlanLeg = {
   from: TripPoint & { label: string };
   to: TripPoint & { label: string };
   distanceKm: number;
+  /** How long it takes to drive. Only in a plan with a `road`. */
+  minutes?: number;
   arrivalBatteryPercent: number;
 };
 
@@ -59,6 +61,8 @@ export type TripPlan = {
   perStopUsableKm: number;
   stops: PlanStop[];
   legs: PlanLeg[];
+  /** The road itself, as an encoded polyline. Without it every distance is an estimate. */
+  road?: { line: string; minutes: number };
 };
 
 export type SavedTrip = {

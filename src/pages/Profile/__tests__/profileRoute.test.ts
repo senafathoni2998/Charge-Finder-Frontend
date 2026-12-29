@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import store from '../../../app/store';
 import { login, logout } from '../../../features/auth/authSlice';
+
+const turnOffPush = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/push', () => ({ turnOffPush }));
+
 import { profileAction, profileLoader } from '../profileRoute';
 
 const BASE = 'https://api.test.com';
@@ -43,6 +47,17 @@ describe('profileRoute', () => {
             expect(window.localStorage.getItem('cf_profile_name')).toBe('Sari');
         });
 
+        // It was changed on another device.
+        it('takes over another address, and keeps it when the server says none', async () => {
+            reply(200, { user: { name: 'Sari', email: 'new@b.test' } });
+            await load();
+            expect(store.getState().auth.email).toBe('new@b.test');
+            expect(window.localStorage.getItem('cf_auth_email')).toBe('new@b.test');
+            reply(200, { user: { name: 'Sari' } });
+            await load();
+            expect(store.getState().auth.email).toBe('new@b.test');
+        });
+
         it('asks nothing without a session', async () => {
             window.localStorage.clear();
             expect(await load()).toEqual({ user: null });
@@ -83,6 +98,14 @@ describe('profileRoute', () => {
             );
             expect(store.getState().auth.isAuthenticated).toBe(false);
             expect(result.headers.get('Location')).toBe('/');
+        });
+
+        // While the server still knows who this is.
+        it('ends the notifications on this device first', async () => {
+            vi.mocked(fetch).mockResolvedValue(new Response('{}'));
+            turnOffPush.mockImplementation(async () => expect(fetch).not.toHaveBeenCalled());
+            await act('logout');
+            expect(turnOffPush).toHaveBeenCalledTimes(1);
         });
 
         it('signs out here even when the server cannot be reached', async () => {

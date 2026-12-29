@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Card,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -13,10 +14,11 @@ import DirectionsIcon from "@mui/icons-material/Directions";
 import ErrorRoundedIcon from "@mui/icons-material/ErrorRounded";
 import { useTranslation } from "react-i18next";
 import { serverMessage } from "../../../api/messages";
-import type { TripPlan, TripPoint } from "../../../api/trips";
+import type { PlanLeg, TripPlan, TripPoint } from "../../../api/trips";
 import { StationCredit, StationLink, TrustBadge } from "../../../components";
 import { CARD_SX, UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
+import { formatDrive } from "../../../utils/time";
 import type { SaveState } from "../hooks/useTripPlanner";
 import { pointLabel } from "../../../utils/places";
 import { isUnreliable } from "../../../utils/trust";
@@ -79,6 +81,14 @@ const Detail = ({ children }: { children: ReactNode }) => (
     {children}
   </Typography>
 );
+
+/** How far it is to the next stop, and how long it takes when that is known. */
+const legText = ({ distanceKm, minutes }: PlanLeg) =>
+  minutes === undefined
+    ? formatDistance(distanceKm)
+    : `${formatDistance(distanceKm)} (${formatDrive(minutes)})`;
+
+const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" };
 
 /** The planned trip, or why there is none. */
 export default function TripPlanResult({
@@ -159,7 +169,7 @@ export default function TripPlanResult({
                 />
                 <Detail>
                   {t("result.stop", {
-                    distance: formatDistance(stop.distanceFromPrevKm),
+                    distance: legText(plan.legs[index]),
                     arrive: percent(stop.arrivalBatteryPercent),
                     leave: percent(stop.departBatteryPercent),
                   })}
@@ -190,7 +200,7 @@ export default function TripPlanResult({
               {lastLeg ? (
                 <Detail>
                   {t("result.arrive", {
-                    distance: formatDistance(lastLeg.distanceKm),
+                    distance: legText(lastLeg),
                     percent: percent(lastLeg.arrivalBatteryPercent),
                   })}
                 </Detail>
@@ -200,9 +210,14 @@ export default function TripPlanResult({
 
           <Stack spacing={1}>
             <Detail>
-              {t("result.byRoad", {
-                distance: formatDistance(plan.totalDistanceKm),
-              })}
+              {plan.road
+                ? t("result.measured", {
+                    distance: formatDistance(plan.totalDistanceKm),
+                    time: formatDrive(plan.road.minutes),
+                  })
+                : t("result.byRoad", {
+                    distance: formatDistance(plan.totalDistanceKm),
+                  })}
             </Detail>
             <Button
               component="a"
@@ -214,6 +229,18 @@ export default function TripPlanResult({
             >
               {t("result.openMaps")}
             </Button>
+            {plan.road ? (
+              <Typography variant="caption" component="p" sx={{ color: UI.text2 }}>
+                {t("result.roadSource")}{" "}
+                <Link href="https://www.openstreetmap.org/copyright" {...NEW_TAB}>
+                  OpenStreetMap
+                </Link>
+                . {t("result.roadWrong")}{" "}
+                <Link href="https://www.openstreetmap.org/fixthemap" {...NEW_TAB}>
+                  {t("result.roadReport")}
+                </Link>
+              </Typography>
+            ) : null}
             {plan.stops.length ? <StationCredit /> : null}
           </Stack>
 

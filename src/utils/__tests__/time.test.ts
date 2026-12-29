@@ -1,11 +1,36 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import i18n from '../../i18n';
-import { formatMonth, formatPeriod, formatSlot, formatTimeAgo, minutesAgo } from '../time';
+import {
+    formatDrive,
+    formatMonth,
+    formatPeriod,
+    formatSlot,
+    formatTimeAgo,
+    minutesAgo,
+} from '../time';
 
 describe('time utils', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+    });
+
+    describe('formatDrive', () => {
+        afterEach(() => i18n.changeLanguage('en'));
+
+        // Nobody can say to the minute how long a drive of hours takes.
+        it.each([
+            [0, '1 min', '1 menit'],
+            [48, '48 min', '48 menit'],
+            [59.8, '1 hr', '1 jam'],
+            [62, '1 hr', '1 jam'],
+            [63, '1 hr 5 min', '1 jam 5 menit'],
+            [567, '9 hr 25 min', '9 jam 25 menit'],
+        ])('says %d minutes as "%s"', async (minutes, english, indonesian) => {
+            expect(formatDrive(minutes)).toBe(english);
+            await i18n.changeLanguage('id');
+            expect(formatDrive(minutes)).toBe(indonesian);
+        });
     });
 
     describe('dates to keep', () => {

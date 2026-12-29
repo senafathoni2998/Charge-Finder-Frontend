@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   Box,
   Button,
@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { UI } from "../../../theme/theme";
 import { formatCurrency, stationPorts } from "../../../utils/distance";
 import { formatKwh } from "../../../utils/energy";
+import { formatClock } from "../../../utils/time";
 import { stationPrice } from "../../MainPage/utils";
 import type { ChargingSession } from "../chargingSession";
 import type { NextStep } from "../nextStep";
@@ -26,6 +27,9 @@ type ChargePanelProps = {
   docked: boolean;
   onAction: () => void;
   onAnotherTicket: () => void;
+  onCancelTicket: () => void;
+  /** Something more to do while waiting. */
+  children?: ReactNode;
   ref?: Ref<HTMLElement>;
 };
 
@@ -41,6 +45,8 @@ export default function ChargePanel({
   docked,
   onAction,
   onAnotherTicket,
+  onCancelTicket,
+  children,
   ref,
 }: ChargePanelProps) {
   const { t } = useTranslation("stationDetail");
@@ -53,10 +59,15 @@ export default function ChargePanel({
     viewCharging: null,
     login: null,
     start: null,
-    offline: ticket ? "offlineWithTicket" : "offline",
+    offline: !ticket
+      ? "offline"
+      : ticket.payment?.isPaid === false
+        ? "offlineUnpaid"
+        : "offlineWithTicket",
     addCar: "addCar",
     noFit: "noFit",
     buy: isFull ? "buyFull" : null,
+    pay: ticket?.payment?.expiresAt ? "pay" : null,
     chargingElsewhere: "chargingElsewhere",
     wait: "wait",
   }[step];
@@ -67,7 +78,11 @@ export default function ChargePanel({
     ) : ticket ? (
       <TicketSummary
         ticket={ticket}
-        onAnother={step === "offline" ? undefined : onAnotherTicket}
+        // The server sells no other while there is one that was paid.
+        onAnother={
+          step === "offline" || ticket.payment?.isPaid ? undefined : onAnotherTicket
+        }
+        onCancel={ticket.payment ? onCancelTicket : undefined}
       />
     ) : price ? (
       <Typography sx={{ fontWeight: 800, color: UI.text, flexShrink: 0 }}>
@@ -96,7 +111,9 @@ export default function ChargePanel({
 
   const hintText = hint ? (
     <Typography role="status" variant="body2" sx={{ color: UI.text2 }}>
-      {t(`chargePanel.hints.${hint}`)}
+      {t(`chargePanel.hints.${hint}`, {
+        time: formatClock(ticket?.payment?.expiresAt),
+      })}
     </Typography>
   ) : null;
 
@@ -122,6 +139,7 @@ export default function ChargePanel({
           {summary}
           <Box sx={{ display: "flex" }}>{button}</Box>
           {hintText}
+          {children}
         </Stack>
       </Card>
     );
@@ -143,6 +161,9 @@ export default function ChargePanel({
         px: 2,
         pt: 1.5,
         pb: "calc(12px + env(safe-area-inset-bottom))",
+        // On a phone held sideways there would be nothing left of the page.
+        maxHeight: "60dvh",
+        overflowY: "auto",
         borderTop: `1px solid ${UI.border}`,
         backgroundColor: "rgba(255,255,255,0.94)",
         backdropFilter: "blur(10px)",
@@ -151,6 +172,7 @@ export default function ChargePanel({
     >
       <Stack spacing={1}>
         {hintText}
+        {children}
         <Stack
           direction={inline ? "row" : "column"}
           useFlexGap
@@ -173,9 +195,11 @@ export default function ChargePanel({
 function TicketSummary({
   ticket,
   onAnother,
+  onCancel,
 }: {
   ticket: Ticket;
   onAnother?: () => void;
+  onCancel?: () => void;
 }) {
   const { t } = useTranslation("stationDetail");
   const details = [
@@ -193,15 +217,28 @@ function TicketSummary({
         </Typography>
         {ticket.amountIdr === null ? null : (
           <Typography variant="body2" sx={{ color: UI.text2 }}>
-            {formatCurrency("IDR", ticket.amountIdr)}
+            {[
+              formatCurrency("IDR", ticket.amountIdr),
+              ticket.payment &&
+                t(ticket.payment.isPaid ? "chargePanel.paid" : "chargePanel.unpaid"),
+            ]
+              .filter(Boolean)
+              .join(", ")}
           </Typography>
         )}
       </Box>
-      {onAnother ? (
-        <Button size="small" onClick={onAnother}>
-          {t("chargePanel.anotherTicket")}
-        </Button>
-      ) : null}
+      <Stack sx={{ alignItems: "flex-end", flexShrink: 0 }}>
+        {onAnother ? (
+          <Button size="small" onClick={onAnother}>
+            {t("chargePanel.anotherTicket")}
+          </Button>
+        ) : null}
+        {onCancel ? (
+          <Button size="small" color="error" onClick={onCancel}>
+            {t("chargePanel.cancelTicket")}
+          </Button>
+        ) : null}
+      </Stack>
     </Stack>
   );
 }

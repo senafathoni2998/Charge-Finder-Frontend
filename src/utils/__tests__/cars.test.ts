@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { UserCar } from '../../features/auth/authSlice';
 import type { Connector } from '../../models/model';
-import { carFits, isCarCharging, pickActiveCarId, toUserCar } from '../cars';
+import {
+    batteryLevel,
+    carFits,
+    isBatteryRecent,
+    isCarCharging,
+    pickActiveCarId,
+    toUserCar,
+} from '../cars';
 
 const connector = (type: Connector['type']): Connector => ({
     type,
@@ -42,6 +49,43 @@ describe('toUserCar', () => {
     it('skips anything without an id', () => {
         expect(toUserCar({ name: 'Ioniq 5' })).toBeNull();
         expect(toUserCar(null)).toBeNull();
+    });
+});
+
+describe('batteryLevel', () => {
+    const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+    // Nobody tells the app when the car has been driven, so an old number is only that.
+    it('says how old the number is', () => {
+        expect(batteryLevel({ batteryPercent: 62.6, lastBatteryUpdatedAt: ago(75) })).toBe(
+            '63%, 3 days ago'
+        );
+        expect(batteryLevel({ batteryPercent: 0, lastBatteryUpdatedAt: ago(2.5) })).toBe(
+            '0%, 2 hours ago'
+        );
+    });
+
+    it('is only the number when nobody knows how old it is', () => {
+        expect(batteryLevel({ batteryPercent: 63, lastBatteryUpdatedAt: null })).toBe('63%');
+        expect(batteryLevel({ batteryPercent: 63 })).toBe('63%');
+    });
+
+    it('is nothing when nobody knows it', () => {
+        expect(batteryLevel({ batteryPercent: null, lastBatteryUpdatedAt: ago(1) })).toBeNull();
+        expect(batteryLevel({})).toBeNull();
+    });
+});
+
+describe('isBatteryRecent', () => {
+    const from = (hours: number) => ({
+        lastBatteryUpdatedAt: new Date(Date.now() - hours * 3_600_000).toISOString(),
+    });
+
+    it('is so for three hours', () => {
+        expect(isBatteryRecent(from(0))).toBe(true);
+        expect(isBatteryRecent(from(2.9))).toBe(true);
+        expect(isBatteryRecent(from(3.1))).toBe(false);
+        expect(isBatteryRecent({})).toBe(true);
     });
 });
 

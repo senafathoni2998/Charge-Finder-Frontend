@@ -1,6 +1,6 @@
 // Thin wrapper around the browser Notification API for charging alerts (charge
-// complete / notify-me-at-X%). Foreground/backgrounded-tab only — there is no
-// service worker or Web Push here, so notifications require the tab to be open.
+// complete / notify-me-at-X%) that this page raises itself, so only while it is open.
+// See push.ts for the ones that the server sends, which arrive without it.
 // Every function degrades gracefully where the API is unavailable or denied.
 
 // The Notification.permission values plus an "unsupported" sentinel. Spelled out
@@ -39,15 +39,27 @@ export const requestNotificationPermission =
  * when a notification was actually shown. `tag` collapses repeat notifications for
  * the same session so they don't stack.
  */
-export const showBrowserNotification = (
+export const showBrowserNotification = async (
   title: string,
   options: { body?: string; tag?: string } = {}
-): boolean => {
+): Promise<boolean> => {
   if (!isNotificationSupported() || Notification.permission !== "granted") {
     return false;
   }
   try {
-    new Notification(title, { body: options.body, tag: options.tag });
+    const { body, tag } = options;
+    // Chrome on Android refuses the other way.
+    const worker = await navigator.serviceWorker?.getRegistration();
+    if (worker) {
+      await worker.showNotification(title, {
+        body,
+        tag,
+        icon: "/icon-192.png",
+        data: { url: window.location.pathname },
+      });
+    } else {
+      new Notification(title, { body, tag });
+    }
     return true;
   } catch {
     return false;

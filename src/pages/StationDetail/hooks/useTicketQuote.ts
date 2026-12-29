@@ -37,6 +37,8 @@ export const useTicketQuote = ({
   chargingSpeed,
 }: UseTicketQuoteArgs) => {
   const [answer, setAnswer] = useState<Answer | null>(null);
+  // The same for every amount, so it is known from the first price on.
+  const [payable, setPayable] = useState<boolean | null>(null);
   const [attempt, setAttempt] = useState(0);
   const request =
     stationId && ticketKwh > 0
@@ -54,6 +56,7 @@ export const useTicketQuote = ({
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
+      if (result.quote) setPayable(result.quote.payable);
       setAnswer({
         request,
         quote: result.ok ? (result.quote ?? null) : null,
@@ -76,6 +79,8 @@ export const useTicketQuote = ({
     quote: current?.quote ?? null,
     loading: request !== null && !current,
     error: current?.error ?? null,
+    /** Whether a ticket has to be paid for real. Null until the first price. */
+    payable,
     /** Asks for the same quote again. */
     retry,
   };

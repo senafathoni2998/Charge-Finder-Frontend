@@ -52,7 +52,8 @@
   "tickets": {
     "requestFailed": "Could not request ticket.",
     "loadActiveFailed": "Could not load active ticket.",
-    "quoteFailed": "Couldn't get a price for this ticket."
+    "quoteFailed": "Couldn't get a price for this ticket.",
+    "cancelFailed": "We couldn't cancel the ticket."
   },
   "users": {
     "loadFailed": "Could not load users.",
@@ -71,6 +72,7 @@
   },
   "profile": {
     "updateFailed": "Could not update profile.",
+    "emailUpdateFailed": "Could not update the email.",
     "passwordUpdateFailed": "Failed to update password."
   },
   "cars": {

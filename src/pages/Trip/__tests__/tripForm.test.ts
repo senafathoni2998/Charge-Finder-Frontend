@@ -44,6 +44,15 @@ describe('the trip form', () => {
         });
     });
 
+    it('asks for it too when what is known is from hours ago', () => {
+        const from = (hours: number) => ({
+            ...car,
+            lastBatteryUpdatedAt: new Date(Date.now() - hours * 3_600_000).toISOString(),
+        });
+        expect(form({}, from(1)).startBatteryPercent).toBe('42');
+        expect(form({}, from(5)).startBatteryPercent).toBe('');
+    });
+
     it('keeps what the person changed', () => {
         expect(form({ startBatteryPercent: '100', connectorTypes: ['Type2'] })).toMatchObject({
             startBatteryPercent: '100',

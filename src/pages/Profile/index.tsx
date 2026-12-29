@@ -3,22 +3,29 @@ import { Alert, Box, Snackbar, Stack } from "@mui/material";
 import { useLoaderData, useRevalidator } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { updateProfile } from "../../features/auth/authSlice";
+import { emailChanged, updateProfile } from "../../features/auth/authSlice";
 import type {
+  ChangeEmailValues,
   ChangePasswordValues,
   EditProfileValues,
 } from "../../forms/schemas";
 import { UI } from "../../theme/theme";
 import { resolveAssetUrl } from "../../utils/assets";
+import { syncPush } from "../../utils/push";
 import AccountCard from "./components/AccountCard";
 import CarsCard from "./components/CarsCard";
+import ChangeEmailDialog from "./components/ChangeEmailDialog";
 import ChangePasswordDialog from "./components/ChangePasswordDialog";
 import ChargingHistoryCard from "./components/ChargingHistoryCard";
 import EditProfileDialog from "./components/EditProfileDialog";
 import ProfileOverviewCard from "./components/ProfileOverviewCard";
 import ReservationsCard from "./components/ReservationsCard";
-import { changePasswordRequest, updateProfileRequest } from "./profileRequests";
-import { persistProfileToStorage } from "./profileStorage";
+import {
+  changeEmailRequest,
+  changePasswordRequest,
+  updateProfileRequest,
+} from "./profileRequests";
+import { persistEmailToStorage, persistProfileToStorage } from "./profileStorage";
 import type { ProfileLoaderData } from "./types";
 
 export { profileAction, profileLoader } from "./profileRoute";
@@ -29,12 +36,19 @@ export default function ProfilePage() {
   const loaderData = useLoaderData() as ProfileLoaderData | undefined;
   const { revalidate } = useRevalidator();
   const { email, userId, name, region } = useAppSelector((state) => state.auth);
-  const [dialog, setDialog] = useState<"profile" | "password" | null>(null);
+  const [dialog, setDialog] = useState<"profile" | "email" | "password" | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [passwordChanged, setPasswordChanged] = useState(false);
+  const [done, setDone] = useState("");
+  const [doneOpen, setDoneOpen] = useState(false);
   const avatarUrl = resolveAssetUrl(loaderData?.user?.image);
 
-  const open = (next: "profile" | "password") => {
+  const say = (text: string) => {
+    setDone(text);
+    setDoneOpen(true);
+  };
+  const open = (next: "profile" | "email" | "password") => {
     setError(null);
     setDialog(next);
   };
@@ -69,7 +83,19 @@ export default function ProfilePage() {
       newPassword: values.newPassword,
     });
     if (!result.ok) return setError(result.error);
-    setPasswordChanged(true);
+    // The server forgets every device of the account with it, this one too.
+    void syncPush();
+    say(t("toast.passwordUpdated"));
+    close();
+  };
+
+  const handleChangeEmail = async (values: ChangeEmailValues) => {
+    setError(null);
+    const result = await changeEmailRequest(values);
+    if (!result.ok) return setError(result.error);
+    dispatch(emailChanged(result.email));
+    persistEmailToStorage(result.email);
+    say(t("toast.emailUpdated", { email: result.email }));
     close();
   };
 
@@ -116,6 +142,7 @@ export default function ProfilePage() {
         <Box sx={{ gridColumn: { md: 2 }, gridRow: { md: 2 } }}>
           <AccountCard
             onEditProfile={() => open("profile")}
+            onChangeEmail={() => open("email")}
             onChangePassword={() => open("password")}
           />
         </Box>
@@ -132,6 +159,14 @@ export default function ProfilePage() {
         onDismissError={() => setError(null)}
         onSubmit={handleSaveProfile}
       />
+      <ChangeEmailDialog
+        open={dialog === "email"}
+        current={email}
+        onClose={close}
+        serverError={error}
+        onDismissError={() => setError(null)}
+        onSubmit={handleChangeEmail}
+      />
       <ChangePasswordDialog
         open={dialog === "password"}
         onClose={close}
@@ -141,17 +176,17 @@ export default function ProfilePage() {
       />
 
       <Snackbar
-        open={passwordChanged}
+        open={doneOpen}
         autoHideDuration={6000}
-        onClose={() => setPasswordChanged(false)}
+        onClose={() => setDoneOpen(false)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
         <Alert
           severity="success"
           variant="filled"
-          onClose={() => setPasswordChanged(false)}
+          onClose={() => setDoneOpen(false)}
         >
-          {t("toast.passwordUpdated")}
+          {done}
         </Alert>
       </Snackbar>
     </Box>

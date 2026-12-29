@@ -2,6 +2,7 @@ import type { PlanInput, SavedTrip, TripPoint } from "../../api/trips";
 import type { UserCar } from "../../features/auth/authSlice";
 import i18n from "../../i18n";
 import type { ConnectorType } from "../../models/model";
+import { isBatteryRecent } from "../../utils/cars";
 
 export const CONNECTOR_TYPES: ConnectorType[] = ["CCS2", "Type2", "CHAdeMO"];
 
@@ -67,7 +68,8 @@ export const fillIn = (form: TripFormState, car: UserCar | null): FilledForm => 
   ...form,
   // Full only when there is no car. One whose level nobody knows may be nearly empty.
   startBatteryPercent:
-    form.startBatteryPercent ?? (car ? text(car.batteryPercent, "") : "100"),
+    form.startBatteryPercent ??
+    (car ? text(isBatteryRecent(car) ? car.batteryPercent : null, "") : "100"),
   minPowerKW: form.minPowerKW ?? String(car?.minKW ?? 0),
   connectorTypes: form.connectorTypes ?? car?.connectorTypes ?? [],
 });

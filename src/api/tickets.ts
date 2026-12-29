@@ -81,6 +81,8 @@ export type TicketQuote = {
   ticketKwh: number;
   chargingSpeed: string;
   tier: string;
+  /** Whether buying it leads to a page where it is paid. Otherwise nobody pays. */
+  payable: boolean;
 };
 
 export const fetchActiveTicketForStation = async (
@@ -133,7 +135,7 @@ export const fetchTicketQuote = async ({
   const params = new URLSearchParams({ ticketKwh: String(ticketKwh) });
   if (chargingSpeed) params.set("chargingSpeed", chargingSpeed);
 
-  const res = await apiRequest<{ quote?: TicketQuote | null }>(
+  const res = await apiRequest<{ quote?: TicketQuote | null; payment?: string }>(
     `/stations/${stationId}/quote?${params.toString()}`,
     {
       method: "GET",
@@ -144,5 +146,31 @@ export const fetchTicketQuote = async ({
   if (!res.ok) {
     return { ok: false, error: res.error };
   }
-  return { ok: true, quote: res.data?.quote ?? null };
+  const { quote, payment } = res.data ?? {};
+  return {
+    ok: true,
+    quote: quote ? { ...quote, payable: payment === "MIDTRANS" } : null,
+  };
+};
+
+export type CancelTicketResult =
+  /** `refund` is null when nothing was paid. */
+  | { ok: true; refund: "DONE" | "PENDING" | null }
+  | { ok: false; error?: string };
+
+/** Gives up a ticket that was not used. What was paid for it goes back. */
+export const cancelTicketRequest = async (
+  stationId: string
+): Promise<CancelTicketResult> => {
+  const res = await apiRequest<{ refund?: "DONE" | "PENDING" | null }>(
+    "/stations/cancel-ticket",
+    {
+      method: "POST",
+      body: { stationId },
+      fallbackError: i18n.t("tickets.cancelFailed", { ns: "api" }),
+    }
+  );
+  return res.ok
+    ? { ok: true, refund: res.data?.refund ?? null }
+    : { ok: false, error: res.error };
 };

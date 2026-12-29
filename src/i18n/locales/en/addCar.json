@@ -15,6 +15,11 @@
     "battery": {
       "label": "Battery capacity (kWh)",
       "placeholder": "e.g. 58"
+    },
+    "batteryNow": {
+      "label": "Battery now (%)",
+      "unknown": "What the car shows. Leave it empty if you don't know.",
+      "known": "Last known: {{level}}. Leave it empty to keep that."
     }
   },
   "connector": {

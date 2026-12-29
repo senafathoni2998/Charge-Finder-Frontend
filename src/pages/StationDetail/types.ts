@@ -13,4 +13,14 @@ export type Ticket = {
   speed: ChargingSpeed | null;
   amountIdr: number | null;
   connectorType: ConnectorType | null;
+  /** Null when nobody pays for it, or it is in use. */
+  payment: TicketPayment | null;
+};
+
+export type TicketPayment = {
+  /** It can be used once it is paid. */
+  isPaid: boolean;
+  /** Where to pay it, until `expiresAt`. */
+  url: string | null;
+  expiresAt: string | null;
 };

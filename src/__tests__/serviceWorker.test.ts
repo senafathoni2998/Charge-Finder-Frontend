@@ -22,6 +22,10 @@ class FakeCache {
 let stores: Map<string, FakeCache>;
 let network: (path: string) => Response;
 let handlers: Record<string, (event: unknown) => void>;
+type Page = { url: string; visibilityState: string; focus: () => void };
+let pages: Page[];
+const openWindow = vi.fn();
+const showNotification = vi.fn();
 
 const open = async (name: string) => {
     if (!stores.has(name)) stores.set(name, new FakeCache());
@@ -32,7 +36,8 @@ const start = () => {
     handlers = {};
     const self = {
         location: { origin: ORIGIN },
-        clients: { claim: vi.fn() },
+        clients: { claim: vi.fn(), openWindow, matchAll: async () => pages },
+        registration: { showNotification },
         skipWaiting: vi.fn(),
         addEventListener: (type: string, handler: (event: unknown) => void) => {
             handlers[type] = handler;
@@ -86,6 +91,8 @@ describe('the service worker', () => {
     beforeEach(() => {
         stores = new Map();
         network = () => script();
+        pages = [];
+        vi.clearAllMocks();
         start();
     });
 
@@ -156,6 +163,84 @@ describe('the service worker', () => {
         network = page;
         await say({ type: 'KEEP', files: [`${ORIGIN}/assets/index-old.js`] });
         expect(assets().entries.size).toBe(0);
+    });
+
+    describe('a message from the server', () => {
+        const news = {
+            title: 'Ada port kosong',
+            body: 'CCS2 di Rest Area sekarang kosong.',
+            tag: 'port-free-s1',
+            url: '/station/s1',
+        };
+        const push = async (data: unknown) => {
+            let done: Promise<unknown> = Promise.resolve();
+            const waitUntil = (work: Promise<unknown>) => (done = work);
+            handlers.push({ data, waitUntil });
+            await done;
+        };
+        const page = (url: string, visibilityState = 'visible') => ({
+            url: ORIGIN + url,
+            visibilityState,
+            focus: vi.fn(),
+        });
+
+        it('is shown, also when no page is open', async () => {
+            await push({ json: () => news });
+            expect(showNotification).toHaveBeenCalledWith('Ada port kosong', {
+                body: news.body,
+                tag: 'port-free-s1',
+                icon: '/icon-192.png',
+                data: { url: '/station/s1' },
+            });
+        });
+
+        // Safari takes the permission away from an app that gets a message and shows nothing.
+        // Where the page shows the same news, the tag makes one out of two.
+        it('is shown to somebody who is looking at that very page too', async () => {
+            pages = [page('/station/s1')];
+            await push({ json: () => news });
+            expect(showNotification).toHaveBeenCalledTimes(1);
+        });
+
+        // A browser takes the permission away from an app that shows nothing.
+        it('shows something, whatever it says', async () => {
+            await push(null);
+            await push({
+                json: () => {
+                    throw new SyntaxError('no');
+                },
+            });
+            expect(showNotification.mock.calls.map(([title]) => title)).toEqual([
+                'Charge Finder',
+                'Charge Finder',
+            ]);
+        });
+
+        const tap = async (url?: string) => {
+            let done: Promise<unknown> = Promise.resolve();
+            const notification = { close: vi.fn(), data: url && { url } };
+            handlers.notificationclick({
+                notification,
+                waitUntil: (work: Promise<unknown>) => (done = work),
+            });
+            await done;
+            expect(notification.close).toHaveBeenCalled();
+        };
+
+        it('leads to the station', async () => {
+            await tap('/station/s1');
+            expect(openWindow).toHaveBeenCalledWith(`${ORIGIN}/station/s1`);
+            await tap();
+            expect(openWindow).toHaveBeenLastCalledWith(`${ORIGIN}/`);
+        });
+
+        it('leads to the page of it that is open already', async () => {
+            const open = page('/station/s1?order_id=1', 'hidden');
+            pages = [page('/'), open];
+            await tap('/station/s1');
+            expect(open.focus).toHaveBeenCalled();
+            expect(openWindow).not.toHaveBeenCalled();
+        });
     });
 
     it('keeps what somebody saved for later when a new version arrives', async () => {

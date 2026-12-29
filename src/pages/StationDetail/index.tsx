@@ -14,14 +14,14 @@ import { useTranslation } from "react-i18next";
 
 import { createReservation } from "../../api/reservations";
 import { useAppSelector } from "../../app/hooks";
-import { NoticeBar, SEO } from "../../components";
+import { ConfirmDialog, NoticeBar, SEO } from "../../components";
 import { useDetour } from "../../hooks/useDetour";
 import { useElementHeight } from "../../hooks/useElementHeight";
 import { UI } from "../../theme/theme";
-import {
-  requestNotificationPermission,
-  showBrowserNotification,
-} from "../../utils/notifications";
+import { formatCurrency } from "../../utils/distance";
+import { goTo } from "../../utils/goTo";
+import { showBrowserNotification } from "../../utils/notifications";
+import { turnOnPush } from "../../utils/push";
 import { isReal } from "../../utils/stations";
 import { buildMapsUrl } from "../MainPage/utils";
 import AmenitiesSection from "./components/AmenitiesSection";
@@ -29,6 +29,7 @@ import ChargePanel from "./components/ChargePanel";
 import ChargingDialog from "./components/ChargingDialog";
 import ConnectorsSection from "./components/ConnectorsSection";
 import PaymentDialog from "./components/PaymentDialog";
+import PortWatch from "./components/PortWatch";
 import PricingSection from "./components/PricingSection";
 import ReportDialog from "./components/ReportDialog";
 import ReportsSection from "./components/ReportsSection";
@@ -48,6 +49,7 @@ import { shareStation } from "./utils";
 
 type DialogName =
   | "ticket"
+  | "cancelTicket"
   | "start"
   | "charging"
   | "reserve"
@@ -177,12 +179,13 @@ function SampleStation({
     },
     onTarget: (percent) => {
       const text = t("notify.targetBody", { percent, station: stationName });
-      showBrowserNotification(t("notify.targetTitle", { percent }), {
+      void showBrowserNotification(t("notify.targetTitle", { percent }), {
         body: text,
         tag: `charge-target-${stationId}`,
       });
       show({ severity: "success", text });
     },
+    onUnpaid: () => show({ severity: "warning", text: t("cancelTicket.tooLate") }),
     onEnded: (outcome) => {
       refreshNumbers();
       const completed = outcome === "completed";
@@ -190,7 +193,7 @@ function SampleStation({
         ? t("notify.completeBody", { station: stationName })
         : t(`charging.title.${outcome ?? "unknown"}`);
       if (completed) {
-        showBrowserNotification(t("notify.completeTitle"), {
+        void showBrowserNotification(t("notify.completeTitle"), {
           body: text,
           tag: `charge-complete-${stationId}`,
         });
@@ -202,6 +205,7 @@ function SampleStation({
     },
   });
   const isChargingHere = session.session.status === "charging";
+  const { ticket } = session.session;
 
   const step = nextStep({
     station,
@@ -209,7 +213,8 @@ function SampleStation({
     checking: session.checking || carsLoading,
     charging: isChargingHere,
     cars,
-    hasTicket: Boolean(session.session.ticket),
+    hasTicket: Boolean(ticket),
+    unpaid: ticket?.payment?.isPaid === false,
   });
 
   // Leaves another dialog alone: starting to charge replaces the start dialog by the
@@ -232,16 +237,28 @@ function SampleStation({
       case "buy":
         openDialog("ticket");
         break;
+      case "pay":
+        if (ticket?.payment?.url) goTo(ticket.payment.url);
+        break;
       case "start":
         openDialog("start");
         break;
       case "viewCharging":
         // Covers a session that was started elsewhere, where nobody was asked yet.
-        void requestNotificationPermission();
+        void turnOnPush();
         openDialog("charging");
         break;
     }
   };
+
+  const plugs = cars.find((car) => car.id === carId)?.connectorTypes ?? [];
+  const isFullForThem =
+    // Also at "start": that counts the plugs of every car.
+    ["buy", "pay", "wait", "start"].includes(step) &&
+    !station.connectors.some(
+      ({ type, availablePorts = 0 }) =>
+        availablePorts > 0 && (!plugs.length || plugs.includes(type)),
+    );
 
   const panel = (
     <ChargePanel
@@ -252,7 +269,10 @@ function SampleStation({
       session={session.session}
       onAction={handleAction}
       onAnotherTicket={() => openDialog("ticket")}
-    />
+      onCancelTicket={() => openDialog("cancelTicket")}
+    >
+      {isFullForThem ? <PortWatch stationId={stationId} carId={carId} /> : null}
+    </ChargePanel>
   );
 
   return (
@@ -340,15 +360,38 @@ function SampleStation({
         cars={cars}
         carId={carId}
         onCarChange={setChosenCarId}
-        ticket={session.session.ticket}
+        ticket={ticket}
         onClose={() => close("ticket")}
         onBuy={async (order) => {
           const result = await session.buy(order);
           if (result.ok) {
-            show({ severity: "success", text: t("page.ticketReady") });
+            if (result.payAt) goTo(result.payAt);
+            else show({ severity: "success", text: t("page.ticketReady") });
           }
           return result;
         }}
+      />
+      <ConfirmDialog
+        open={dialog === "cancelTicket"}
+        title={t("cancelTicket.title")}
+        message={
+          ticket?.payment?.isPaid
+            ? t("cancelTicket.paid", {
+                amount: formatCurrency("IDR", ticket.amountIdr ?? 0),
+              })
+            : t("cancelTicket.unpaid")
+        }
+        cancelLabel={t("cancelTicket.keep")}
+        confirmLabel={t("chargePanel.cancelTicket")}
+        onConfirm={async () => {
+          const result = await session.cancelTicket();
+          if (!result.ok) return result.error ?? t("page.couldNotCancelTicket");
+          show({
+            severity: "success",
+            text: t(`cancelTicket.done.${result.refund ?? "NONE"}`),
+          });
+        }}
+        onClose={() => close("cancelTicket")}
       />
       <StartChargingDialog
         open={dialog === "start"}
@@ -356,12 +399,12 @@ function SampleStation({
         carId={carId}
         onCarChange={setChosenCarId}
         connectors={station.connectors}
-        ticket={session.session.ticket}
+        ticket={ticket}
         onClose={() => close("start")}
         onStart={async (choice) => {
           // From this tap, so that the browser allows asking. Also without a
           // reminder: the end of the session is always announced.
-          void requestNotificationPermission();
+          void turnOnPush();
           const result = await session.start(choice);
           if (result.ok) {
             refreshNumbers();

@@ -6,8 +6,10 @@ import {
 } from "../../../api/charging";
 import { fetchChargingHistory } from "../../../api/chargingHistory";
 import {
+  cancelTicketRequest,
   fetchActiveTicketForStation,
   requestChargingTicket,
+  type CancelTicketResult,
 } from "../../../api/tickets";
 import type { ChargingSpeed, ConnectorType } from "../../../models/model";
 import { checkSession } from "../../../utils/session";
@@ -31,16 +33,25 @@ const CHECKING_CAP_MS = 5000;
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 30_000;
 
+// How often to look whether a ticket has been paid.
+const PAYMENT_POLL_MS = 5000;
+
 // How the server closes the connection of somebody who is no longer signed in.
 const NOT_ALLOWED = 1008;
 
 export type Result = { ok: true } | { ok: false; error?: string };
+/** `payAt` is where to pay for it. Without that it can be used at once. */
+export type BuyResult =
+  | { ok: true; payAt?: string }
+  | { ok: false; error?: string };
 
 type SessionEvents = {
   onStarted: () => void;
   /** The battery reached the percentage the driver asked to be told about. */
   onTarget: (percent: number | null) => void;
   onEnded: (outcome: ChargingSession["outcome"]) => void;
+  /** The ticket is gone, because nobody paid for it in time. */
+  onUnpaid: () => void;
 };
 
 /**
@@ -92,7 +103,11 @@ export function useChargingSession({
         return;
       }
       if (status === "idle" || current.status === "charging" || !stationId) {
+        const before = sessionRef.current.ticket;
         update(current);
+        if (before?.payment?.isPaid === false && !current.ticket) {
+          eventsRef.current.onUnpaid();
+        }
         return;
       }
       const { history } = await fetchChargingHistory();
@@ -217,17 +232,57 @@ export function useChargingSession({
     };
   }, [ask, signedIn, stationId, takeOver, update]);
 
+  // It can be paid on a phone while this page is open on a computer.
+  const { ticket } = session;
+  const waitsForPayment =
+    signedIn && ticket?.payment != null && !ticket.payment.isPaid;
+  useEffect(() => {
+    if (!waitsForPayment) return;
+    const controller = new AbortController();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void ask(controller.signal);
+    }, PAYMENT_POLL_MS);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [ask, waitsForPayment]);
+
   const buy = async (order: {
     connectorType?: ConnectorType;
     chargingSpeed: ChargingSpeed;
     ticketKwh: number;
     expectedAmountIdr: number;
-  }): Promise<Result> => {
+  }): Promise<BuyResult> => {
     if (!stationId) return { ok: false };
     const result = await requestChargingTicket({ stationId, ...order });
-    if (!result.ok) return { ok: false, error: result.error };
-    update(sessionFromTicket(result.ticket));
-    return { ok: true };
+    if (!result.ok) {
+      // The answer may be all that came too late, and then there is a ticket to pay.
+      await ask();
+      return { ok: false, error: result.error };
+    }
+    const bought = sessionFromTicket(result.ticket);
+    update(bought);
+    const { payment = null } = bought.ticket ?? {};
+    return payment?.url && !payment.isPaid
+      ? { ok: true, payAt: payment.url }
+      : { ok: true };
+  };
+
+  const cancelTicket = async (): Promise<CancelTicketResult> => {
+    if (!stationId) return { ok: false };
+    const { ticket: cancelled } = sessionRef.current;
+    const result = await cancelTicketRequest(stationId);
+    if (result.ok) {
+      update(NO_SESSION);
+      void ask();
+      return result;
+    }
+    // The answer may be all that got lost, or another device was first.
+    const known = await ask();
+    return known && !sessionRef.current.ticket
+      ? { ok: true, refund: cancelled?.payment?.isPaid ? "PENDING" : null }
+      : result;
   };
 
   const start = async (choice: {
@@ -264,6 +319,7 @@ export function useChargingSession({
     checking: signedIn && checking,
     stale,
     buy,
+    cancelTicket,
     start,
     stop,
   };

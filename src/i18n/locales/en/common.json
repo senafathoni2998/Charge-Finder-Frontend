@@ -53,6 +53,12 @@
     "days_one": "{{count}} day ago",
     "days_other": "{{count}} days ago"
   },
+  "drive": {
+    "hours_one": "{{count}} hr",
+    "hours_other": "{{count}} hr",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min"
+  },
   "photo": {
     "label": "Profile photo (optional)",
     "choose": "Choose photo",
@@ -77,8 +83,12 @@
     "delivered": "Delivered",
     "ticket": "Ticket, {{kwh}} × {{rate}}",
     "serviceFee": "Service fee",
-    "total": "Total"
+    "total": "Total",
+    "paidWith": "Paid with {{method}} through Midtrans, in test mode. No real money was taken.",
+    "paidByCard": "Paid with a card through Midtrans, in test mode. No real money was taken.",
+    "paid": "Paid through Midtrans, in test mode. No real money was taken."
   },
+  "contact": "Contact",
   "stationCredit": {
     "label": "Stations",
     "adapted": "adapted"

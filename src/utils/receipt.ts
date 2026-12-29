@@ -7,6 +7,8 @@ export type SessionReceipt = {
   amountIdr: number;
   pricePerKwhIdr: number;
   serviceFeeIdr: number;
+  /** As Midtrans calls it. Missing when nobody paid: then it was a simulation. */
+  paymentMethod?: string;
 };
 
 const isAmount = (value: unknown): value is number =>
@@ -22,6 +24,7 @@ export const receiptOf = ({
   amountIdr,
   pricePerKwhIdr,
   serviceFeeIdr,
+  paymentMethod,
 }: {
   [field in keyof SessionReceipt]?: unknown;
 }): SessionReceipt | null =>
@@ -35,5 +38,6 @@ export const receiptOf = ({
         amountIdr,
         pricePerKwhIdr,
         serviceFeeIdr: isAmount(serviceFeeIdr) ? serviceFeeIdr : 0,
+        ...(typeof paymentMethod === "string" && { paymentMethod }),
       }
     : null;

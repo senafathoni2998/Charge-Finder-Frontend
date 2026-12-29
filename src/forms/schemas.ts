@@ -113,6 +113,17 @@ export const changePasswordFormSchema = z
     path: ["newPassword"],
   });
 
+// Change-email dialog. The server decides what else is wrong with it.
+export const changeEmailFormSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .regex(EMAIL_REGEX, "Please enter a valid email address."),
+  currentPassword: z
+    .string()
+    .refine((v) => v.trim().length > 0, "Enter your current password."),
+});
+
 // Admin "add user" form (react-hook-form).
 export const addUserFormSchema = z.object({
   name: z
@@ -133,7 +144,7 @@ export const addUserFormSchema = z.object({
 });
 
 // Car form (AddCar + EditCar, react-hook-form). connectorTypes must have >=1;
-// batteryCapacity stays a raw string here (coerced to number|null in the request).
+// batteryCapacity and batteryPercent stay raw strings here (made numbers in the request).
 export const carFormSchema = z.object({
   name: z.string(),
   connectorTypes: z
@@ -146,6 +157,12 @@ export const carFormSchema = z.object({
     .refine(
       (v) => Number(v) >= 0 && Number(v) <= 1000,
       "Enter 0 to 1,000 kWh, or leave it empty.",
+    ),
+  batteryPercent: z
+    .string()
+    .refine(
+      (v) => Number(v) >= 0 && Number(v) <= 100,
+      "Enter 0 to 100, or leave it empty.",
     ),
 });
 
@@ -210,6 +227,7 @@ export type NewPasswordValues = z.infer<typeof newPasswordFormSchema>;
 export type SignupFormValues = z.infer<typeof signupFormSchema>;
 export type EditProfileValues = z.infer<typeof editProfileFormSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordFormSchema>;
+export type ChangeEmailValues = z.infer<typeof changeEmailFormSchema>;
 export type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 export type CarFormValues = z.infer<typeof carFormSchema>;
 export type StationConnectorDraft = z.infer<typeof stationConnectorDraftSchema>;

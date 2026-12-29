@@ -18,12 +18,11 @@ import type { BusyProps } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import type { ChargingSpeed, ConnectorType } from "../../../models/model";
 import { UI } from "../../../theme/theme";
-import { carFits } from "../../../utils/cars";
+import { batteryLevel, carFits, isBatteryRecent } from "../../../utils/cars";
 import { formatCurrency } from "../../../utils/distance";
 import { formatAmount, formatKwh, parseAmount } from "../../../utils/energy";
 import { kwhToFull, pickConnector, speedsFor } from "../chargingOptions";
 import {
-  getPaymentMethods,
   MAX_TICKET_KWH,
   MIN_TICKET_KWH,
   TICKET_KWH,
@@ -90,13 +89,14 @@ function PaymentDialogBody({
   onBusy,
 }: PaymentDialogProps & BusyProps) {
   const { t } = useTranslation("stationDetail");
-  const [payment] = getPaymentMethods(t);
 
   const fittingCars = cars.filter((car) => carFits(car, station.connectors));
   const car =
     fittingCars.find((item) => item.id === carId) ?? fittingCars[0] ?? null;
   const carTypes = car?.connectorTypes ?? [];
-  const toFull = kwhToFull(car);
+  // What was in the battery hours ago says little about what fits now.
+  const toFull = kwhToFull(car && isBatteryRecent(car) ? car : null);
+  const level = car && batteryLevel(car);
 
   // Until something is typed the amount follows the selected car.
   const [typed, setTyped] = useState<string | null>(
@@ -119,6 +119,7 @@ function PaymentDialogBody({
     quote: price,
     loading: pricing,
     error,
+    payable,
     retry,
   } = useTicketQuote({
     stationId: station.id,
@@ -236,10 +237,8 @@ function PaymentDialogBody({
                     ? t("ticketDialog.full")
                     : toFull !== null && kwh > toFull
                       ? t("ticketDialog.tooMuch", { kwh: formatKwh(toFull) })
-                      : car?.batteryPercent != null
-                        ? t("ticketDialog.battery", {
-                            percent: car.batteryPercent,
-                          })
+                      : level
+                        ? t("ticketDialog.battery", { level })
                         : null
               }
               slotProps={{
@@ -342,7 +341,9 @@ function PaymentDialogBody({
 
         <Typography variant="caption" sx={{ color: UI.text2 }}>
           {ticket ? `${t("ticketDialog.replacesCurrent")} ` : null}
-          {payment.helper}
+          {payable === null
+            ? null
+            : t(`constants.payment.${payable ? "midtrans" : "simulated"}Helper`)}
         </Typography>
       </Stack>
 
@@ -355,9 +356,15 @@ function PaymentDialogBody({
           onClick={() => void handleBuy()}
           disabled={!price || busy}
         >
-          {busy
-            ? t("ticketDialog.buying")
-            : t("ticketDialog.buy")}
+          {t(
+            payable
+              ? busy
+                ? "ticketDialog.toPayment"
+                : "ticketDialog.pay"
+              : busy
+                ? "ticketDialog.buying"
+                : "ticketDialog.buy",
+          )}
         </Button>
       </DialogActions>
     </>

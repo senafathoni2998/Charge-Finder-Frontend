@@ -1,5 +1,6 @@
 {
   "toast": {
+    "emailUpdated": "Email diperbarui. Mulai sekarang masuk dengan {{email}}.",
     "passwordUpdated": "Kata sandi diperbarui."
   },
   "overview": {
@@ -12,7 +13,7 @@
     "inUse": "Dipakai",
     "use": "Pakai mobil ini",
     "charging": "Mengisi daya",
-    "battery": "Baterai {{percent}}%",
+    "battery": "Baterai {{level}}",
     "capacity": "{{capacity}} kWh",
     "minPower": "minimal {{power}} kW",
     "noConnectors": "Konektor belum dipilih",
@@ -47,7 +48,7 @@
   },
   "history": {
     "title": "Riwayat pengisian daya",
-    "simulated": "Di stasiun contoh. Pembayarannya simulasi.",
+    "simulated": "Di stasiun contoh, tanpa uang sungguhan.",
     "empty": "Tidak ada pengisian daya pada {{month}}.",
     "previousMonth": "Bulan sebelumnya",
     "nextMonth": "Bulan berikutnya",
@@ -75,6 +76,7 @@
   "account": {
     "title": "Akun",
     "edit": "Ubah profil",
+    "email": "Ubah email",
     "password": "Ubah kata sandi",
     "signOut": "Keluar"
   },
@@ -87,6 +89,12 @@
     "regionHelper": "Hanya ditampilkan di profil Anda.",
     "save": "Simpan perubahan",
     "saving": "Menyimpan…"
+  },
+  "emailDialog": {
+    "title": "Ubah email",
+    "current": "Sekarang: {{email}}",
+    "new": "Email baru",
+    "hint": "Periksa ejaannya. Dengan alamat ini Anda masuk."
   },
   "passwordDialog": {
     "title": "Ubah kata sandi",

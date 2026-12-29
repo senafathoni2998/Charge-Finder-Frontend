@@ -69,6 +69,15 @@ export const persistProfileToStorage = (
   }
 };
 
+/** Keeps the address of the account for the next time the app opens. */
+export const persistEmailToStorage = (email: string) => {
+  try {
+    getLocalStorage()?.setItem(LOCAL_KEYS.authEmail, email);
+  } catch {
+    // ignore
+  }
+};
+
 // Persists user cars and active car selection to local storage.
 export const persistCarsToStorage = (
   cars: UserCar[],
