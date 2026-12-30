@@ -3,27 +3,25 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import { useTranslation } from "react-i18next";
-import type { PickedPhoto } from "../../../hooks/usePhoto";
-import { UI } from "../../../theme/theme";
+import type { PickedPhoto } from "../hooks/usePhoto";
+import { UI } from "../theme/theme";
 
-/** A new photo, or no photo any more. Neither keeps the one there is. */
-export type StationPhotoChange = { file: File | null; remove: boolean };
-
-type StationPhotoProps = {
-  current?: string | null;
-  photo: PickedPhoto;
-  onRemove: () => void;
-};
-
-export default function StationPhoto({
-  current,
+/** Picks a photo of a station from the device, and shows it before it is uploaded. */
+export default function StationPhotoField({
   photo,
-  onRemove,
-}: StationPhotoProps) {
+  chooseLabel,
+  disabled,
+}: {
+  photo: PickedPhoto;
+  /** Defaults to "Choose photo". */
+  chooseLabel?: string;
+  disabled?: boolean;
+}) {
   const { t } = useTranslation("addStation");
   const input = useRef<HTMLInputElement>(null);
-  const shown = photo.url ?? current;
-  const label = shown ? t("photo.change") : t("photo.choose");
+  const label = photo.url
+    ? t("photo.change")
+    : (chooseLabel ?? t("photo.choose"));
 
   const handlePick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -35,18 +33,10 @@ export default function StationPhoto({
 
   return (
     <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
-      <Box>
-        <Typography variant="body2" sx={{ fontWeight: 700, color: UI.text2 }}>
-          {t("photo.title")}
-        </Typography>
-        <Typography variant="body2" sx={{ color: UI.text2 }}>
-          {t("photo.hint")}
-        </Typography>
-      </Box>
-      {shown ? (
+      {photo.url ? (
         <Box
           component="img"
-          src={shown}
+          src={photo.url}
           alt={t("photo.alt")}
           sx={{
             width: "100%",
@@ -63,16 +53,17 @@ export default function StationPhoto({
           variant="outlined"
           size="small"
           startIcon={<ImageOutlinedIcon />}
-          disabled={photo.preparing}
+          disabled={disabled || photo.preparing}
           onClick={() => input.current?.click()}
         >
           {photo.preparing ? t("photo.preparing", { ns: "common" }) : label}
         </Button>
-        {shown && !photo.preparing ? (
+        {photo.url && !photo.preparing ? (
           <Button
             size="small"
             startIcon={<DeleteOutlineIcon />}
-            onClick={onRemove}
+            disabled={disabled}
+            onClick={photo.clear}
             sx={{ color: UI.text2 }}
           >
             {t("photo.remove")}
@@ -85,6 +76,7 @@ export default function StationPhoto({
         type="file"
         accept="image/*"
         aria-label={label}
+        disabled={disabled}
         onChange={(event) => void handlePick(event)}
       />
       {photo.failed ? (

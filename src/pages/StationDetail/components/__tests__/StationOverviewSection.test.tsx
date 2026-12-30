@@ -73,18 +73,11 @@ describe('StationOverviewSection', () => {
         expect(screen.queryByText(/fit/i)).not.toBeInTheDocument();
     });
 
-    // Every station came with gradient blocks labelled as if they were photos.
-    it('shows a photo only when there is one', () => {
-        setup({
-            station: makeStation({ photos: [{ label: 'Entrance', gradient: 'red' }] }),
-        });
-        expect(screen.queryByRole('img')).not.toBeInTheDocument();
-        expect(screen.queryByText('Entrance')).not.toBeInTheDocument();
-    });
-
-    it('shows the uploaded photo', () => {
-        setup({ station: makeStation({ featuredImage: 'https://img.test/a.jpg' }) });
-        expect(screen.getByRole('img', { name: 'Photo of Central Plaza' })).toBeInTheDocument();
+    it('begins with something to look at', () => {
+        setup();
+        const pictures = screen.getByRole('list', { name: 'Pictures of Central Plaza' });
+        const name = screen.getByRole('heading', { level: 1 });
+        expect(pictures.compareDocumentPosition(name)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('keeps the other actions within reach', () => {

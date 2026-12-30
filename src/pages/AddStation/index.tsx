@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Box, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { StationPhotoField } from "../../components";
 import type { StationFormValues } from "../../forms/schemas";
+import { useStationPhoto } from "../../hooks/usePhoto";
 import { UI } from "../../theme/theme";
 import { createStationRequest } from "./addStationRoute";
 import StationFormCard from "./components/StationFormCard";
 import StationHeader from "./components/StationHeader";
-import type { StationPhotoChange } from "./components/StationPhoto";
 import { createEmptyStationDefaults } from "./stationFormUtils";
 
 export default function AddStationPage() {
@@ -15,13 +16,12 @@ export default function AddStationPage() {
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
   const [defaultValues] = useState(createEmptyStationDefaults);
+  // A file is not something the form itself can hold.
+  const photo = useStationPhoto();
 
-  const handleSubmit = async (
-    values: StationFormValues,
-    photo: StationPhotoChange,
-  ) => {
+  const handleSubmit = async (values: StationFormValues) => {
     setServerError(null);
-    const result = await createStationRequest(values, photo.file);
+    const result = await createStationRequest(values, photo.upload);
     if (result.ok) {
       navigate("/admin", { state: { saved: values.name.trim() } });
       return;
@@ -42,6 +42,11 @@ export default function AddStationPage() {
           <StationHeader />
           <StationFormCard
             defaultValues={defaultValues}
+            photos={{
+              hint: t("photo.hint"),
+              field: <StationPhotoField photo={photo} />,
+            }}
+            notReady={photo.preparing}
             serverError={serverError}
             onSubmit={handleSubmit}
             onCancel={() => navigate("/admin")}

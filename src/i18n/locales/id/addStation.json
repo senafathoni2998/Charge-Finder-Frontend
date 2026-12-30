@@ -54,7 +54,7 @@
   },
   "photo": {
     "title": "Foto",
-    "hint": "Tampil paling atas di halaman stasiun.",
+    "hint": "Tampil paling atas di halaman stasiun, menggantikan ilustrasinya. Foto lain bisa ditambahkan di sana.",
     "choose": "Pilih foto",
     "change": "Ganti foto",
     "remove": "Hapus foto",

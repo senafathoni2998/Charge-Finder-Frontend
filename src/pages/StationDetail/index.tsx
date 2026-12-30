@@ -39,6 +39,7 @@ import ShareDialog from "./components/ShareDialog";
 import StartChargingDialog from "./components/StartChargingDialog";
 import StationColumns from "./components/StationColumns";
 import StationOverviewSection from "./components/StationOverviewSection";
+import StationPhotos from "./components/StationPhotos";
 import TestCardDialog from "./components/TestCardDialog";
 import { useChargingSession } from "./hooks/useChargingSession";
 import { useStationAvailability } from "./hooks/useStationAvailability";
@@ -355,6 +356,13 @@ function SampleStation({
             onReviewsChanged={data.refresh}
           />
         </Box>
+        {isAdmin ? (
+          <StationPhotos
+            station={station}
+            onChanged={(pictures) => data.change({ pictures })}
+            onStale={data.refresh}
+          />
+        ) : null}
       </StationColumns>
       {isWide ? null : panel}
 

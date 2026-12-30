@@ -23,8 +23,6 @@ vi.mock('../../AddStation/components/LocationPickerMap', () => ({
         </button>
     ),
 }));
-const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
-vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));
 
 import EditStationPage from '../index';
 
@@ -36,7 +34,6 @@ const plaza = {
     lat: -6.1868,
     lng: 106.823,
     connectors: [{ type: 'CCS2', powerKW: 150, ports: 4, availablePorts: 3 }],
-    photos: [{ label: 'Front', gradient: 'linear-gradient(red, blue)' }],
     pricing: {
         currency: 'IDR',
         perKwh: 2500,
@@ -48,7 +45,6 @@ const plaza = {
     amenities: ['Toilet', 'Kopi'],
     notes: 'Lantai P2',
     lastUpdatedISO: '2026-12-24T10:00:00Z',
-    featuredImage: '/uploads/plaza.jpg',
 };
 
 function Admin() {
@@ -128,10 +124,6 @@ describe('EditStationPage', () => {
         expect(field('Parking')).toHaveValue('Gratis 1 jam');
         expect(field('Amenities')).toHaveValue('Toilet, Kopi');
         expect(screen.queryByLabelText('Currency')).not.toBeInTheDocument();
-        expect(screen.getByAltText('Photo of the station')).toHaveAttribute(
-            'src',
-            expect.stringContaining('/uploads/plaza.jpg')
-        );
     });
 
     // The number of free ports goes up and down while people charge. It was sent along
@@ -252,31 +244,14 @@ describe('EditStationPage', () => {
         expect(sent()).toEqual({ pricing: { currency: 'IDR', perKwh: 4500 } });
     });
 
-    it('can replace the photo or take it away', async () => {
+    // The photos of a sample and of a real station are looked after in the same place.
+    it('shows the way to the photos', async () => {
         await show();
-        await act(async () => {
-            fireEvent.change(screen.getByLabelText('Change photo'), { target: { files: [photo] } });
-        });
-        expect(screen.getByAltText('Photo of the station')).toHaveAttribute(
-            'src',
-            'blob:preview'
-        );
-        await save();
-        expect(updateStation.mock.lastCall?.[2]).toEqual({
-            image: photo,
-            removeFeaturedImage: false,
-        });
-    });
-
-    it('can take the photo away', async () => {
-        await show();
-        await press('Remove photo');
-        expect(screen.queryByAltText('Photo of the station')).not.toBeInTheDocument();
-        await save();
-        expect(updateStation.mock.lastCall?.[2]).toEqual({
-            image: null,
-            removeFeaturedImage: true,
-        });
+        const link = screen.getByRole('link', { name: 'Open the station page' });
+        expect(link).toHaveAttribute('href', '/station/s1');
+        // Going there from here would lose what was typed.
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(screen.queryByLabelText('Choose photo')).not.toBeInTheDocument();
     });
 
     it('stays when the server says no', async () => {

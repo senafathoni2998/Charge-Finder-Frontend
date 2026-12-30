@@ -15,6 +15,7 @@ import ShareDialog from "./components/ShareDialog";
 import SourceNote from "./components/SourceNote";
 import StationColumns from "./components/StationColumns";
 import StationOverviewSection from "./components/StationOverviewSection";
+import StationPhotos from "./components/StationPhotos";
 import type { StationPageData } from "./hooks/useStationPage";
 import type { Station } from "./types";
 import { shareStation } from "./utils";
@@ -87,7 +88,14 @@ export default function RealStation({
           onRetry={() => void reports.reload()}
         />
         {isAdmin ? (
-          <CloseStation station={station} onChanged={data.refresh} />
+          <>
+            <StationPhotos
+              station={station}
+              onChanged={(pictures) => data.change({ pictures })}
+              onStale={data.refresh}
+            />
+            <CloseStation station={station} onChanged={data.refresh} />
+          </>
         ) : null}
         {station.source ? <SourceNote source={station.source} /> : null}
       </StationColumns>

@@ -13,7 +13,6 @@ export const makeStation = (over: Partial<Station> = {}): Station => ({
         { type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 },
         { type: 'Type2', powerKW: 22, ports: 6, availablePorts: 5 },
     ],
-    photos: [],
     pricing: { currency: 'IDR', perKwh: 2700 },
     amenities: [],
     ...over,

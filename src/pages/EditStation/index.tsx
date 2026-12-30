@@ -1,15 +1,15 @@
 import { useCallback, useState } from "react";
+import { Button } from "@mui/material";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { fetchStationById } from "../../api/stations";
 import { LoadError } from "../../components";
 import type { StationFormValues } from "../../forms/schemas";
 import { useRequest } from "../../hooks/useRequest";
 import type { Station } from "../../models/model";
-import { resolveAssetUrl } from "../../utils/assets";
 import { isReal } from "../../utils/stations";
 import StationFormCard from "../AddStation/components/StationFormCard";
-import type { StationPhotoChange } from "../AddStation/components/StationPhoto";
 import EditStationHeader from "./components/EditStationHeader";
 import EditStationLayout from "./components/EditStationLayout";
 import EditStationLoadingState from "./components/EditStationLoadingState";
@@ -32,13 +32,9 @@ export default function EditStationPage() {
 
   const handleBack = () => navigate("/admin");
 
-  const handleSubmit = async (
-    station: Station,
-    values: StationFormValues,
-    photo: StationPhotoChange,
-  ) => {
+  const handleSubmit = async (station: Station, values: StationFormValues) => {
     setServerError(null);
-    const answer = await updateStationRequest(station, values, photo);
+    const answer = await updateStationRequest(station, values);
     if (answer.ok) {
       navigate("/admin", { state: { saved: values.name.trim() } });
       return;
@@ -66,9 +62,24 @@ export default function EditStationPage() {
         <StationFormCard
           key={station.id}
           defaultValues={buildEditStationDefaults(station)}
-          photoUrl={resolveAssetUrl(station.featuredImage)}
+          photos={{
+            hint: t("photos.hint"),
+            field: (
+              <Button
+                component={Link}
+                to={`/station/${station.id}`}
+                // Going there from here would lose what was typed.
+                target="_blank"
+                variant="outlined"
+                size="small"
+                endIcon={<OpenInNewIcon />}
+              >
+                {t("photos.open")}
+              </Button>
+            ),
+          }}
           serverError={serverError}
-          onSubmit={(values, photo) => handleSubmit(station, values, photo)}
+          onSubmit={(values) => handleSubmit(station, values)}
           onCancel={handleBack}
           submitLabel={t("form.submit")}
           submittingLabel={t("form.submitting")}

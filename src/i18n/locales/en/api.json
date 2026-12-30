@@ -16,9 +16,10 @@
     "updateFailed": "Could not update station.",
     "deleteFailed": "Could not delete station.",
     "availabilityFailed": "Could not load live availability.",
-    "imageInvalidType": "The feature image must be a PNG or JPG image.",
-    "imageTooLarge": "The feature image must be smaller than 500 KB.",
-    "issuesFailed": "Couldn't check the stations."
+    "imageInvalidType": "The photo must be a PNG or JPG image.",
+    "imageTooLarge": "The photo must be smaller than 500 KB.",
+    "issuesFailed": "Couldn't check the stations.",
+    "photosFailed": "Changing the photos of the station failed."
   },
   "reviews": {
     "idMissing": "Station is missing.",

@@ -15,5 +15,9 @@
     "message": "Station not found.",
     "description": "Head back to the admin console to select another station.",
     "back": "Back to admin"
+  },
+  "photos": {
+    "hint": "Photos are looked after on the page of the station, in the card \"Photos of the station\".",
+    "open": "Open the station page"
   }
 }

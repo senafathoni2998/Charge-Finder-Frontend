@@ -1,6 +1,5 @@
 {
   "overview": {
-    "featuredAlt": "Photo of {{name}}",
     "fits": "Fits {{cars}}",
     "fitsNot": "Doesn't fit {{cars}}",
     "directions": "Directions",
@@ -346,5 +345,50 @@
     "closed": "Closed by an admin. It stays on the map as offline, and routes do not use it.",
     "close": "Close this station",
     "open": "Open again"
+  },
+  "pictures": {
+    "list": "Pictures of {{name}}",
+    "photo": "Photo of {{name}}",
+    "previous": "Previous picture",
+    "next": "Next picture",
+    "ofPlace": "Illustration of the place",
+    "ofCharger": "Illustration of the charger",
+    "ofPlug": "{{type}} plug",
+    "place": {
+      "restArea": "Illustration: a rest area along a toll road with chargers in front of it",
+      "petrol": "Illustration: a petrol station with chargers in front of it",
+      "utility": "Illustration: an office of the electricity company with chargers in front of it",
+      "hotel": "Illustration: a hotel with chargers in front of it",
+      "dealer": "Illustration: a car dealer with chargers in front of it",
+      "shopping": "Illustration: a shopping centre with chargers in front of it",
+      "civic": "Illustration: a public building with chargers in front of it",
+      "building": "Illustration: a tall building with chargers in front of it",
+      "street": "Illustration: a parking area with chargers"
+    },
+    "charger": {
+      "slow": "Illustration: a normal charger on a small post, up to 22 kW",
+      "fast": "Illustration: a fast charger, 23 to 99 kW",
+      "rapid": "Illustration: very fast chargers under a roof, 100 kW or more"
+    },
+    "plug": "What a {{type}} plug looks like"
+  },
+  "photos": {
+    "title": "Photos of the station",
+    "hint": "As long as there are photos, the illustrations are not shown. Use photos that you took yourself, without faces or number plates.",
+    "add": "Add a photo",
+    "caption": "Caption (optional)",
+    "captionExample": "For example: Basement B1, next to the lifts",
+    "upload": "Upload",
+    "uploading": "Uploading…",
+    "full": "There are five photos already. Remove one to add another.",
+    "main": "Main photo",
+    "mainHint": "This one is shown in the list and on the map.",
+    "makeMain": "Make it the main one",
+    "editCaption": "Change the caption",
+    "save": "Save",
+    "remove": "Remove",
+    "removeTitle": "Remove this photo?",
+    "removeText": "The file is deleted too, and cannot be brought back.",
+    "nth": "Photo {{number}}"
   }
 }

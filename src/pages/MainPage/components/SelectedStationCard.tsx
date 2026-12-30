@@ -10,7 +10,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import DirectionsIcon from "@mui/icons-material/Directions";
 import { useTranslation } from "react-i18next";
-import { TrustBadge } from "../../../components";
+import { StationThumb, TrustBadge } from "../../../components";
 import { UI } from "../../../theme/theme";
 import ConnectorChip from "./ConnectorChip";
 import StationFacts from "./StationFacts";
@@ -46,7 +46,8 @@ export default function SelectedStationCard({
     >
       <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
         <Stack spacing={1.25}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
+            <StationThumb station={station} />
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography
                 sx={{ fontWeight: 950, lineHeight: 1.2, color: UI.text }}

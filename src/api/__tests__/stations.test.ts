@@ -99,7 +99,7 @@ describe('stations API', () => {
         json: async () => ({ stations: [real, sample] }),
       });
       expect((await fetchStations()).stations).toEqual([
-        { ...real, photos: [], amenities: [], lastUpdatedISO: '' },
+        { ...real, amenities: [], lastUpdatedISO: '' },
         sample,
       ]);
     });

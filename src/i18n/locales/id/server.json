@@ -155,6 +155,8 @@
   "Updating station failed, please try again.": "Stasiun gagal disimpan. Coba lagi.",
   "Updating user failed, please try again.": "Pengguna gagal disimpan. Coba lagi.",
   "User exists already.": "Pengguna dengan email itu sudah ada.",
+  "This photo is not there any more.": "Foto ini sudah tidak ada.",
+  "This station has five photos already. Take one away first.": "Stasiun ini sudah punya lima foto. Hapus satu dulu.",
   "User not found.": "Pengguna tidak ditemukan.",
   "You can't delete your own account.": "Anda tidak bisa menghapus akun Anda sendiri.",
   "You can't remove your own admin role.": "Anda tidak bisa mencabut peran admin Anda sendiri.",

@@ -16,9 +16,10 @@
     "updateFailed": "Tidak dapat memperbarui stasiun.",
     "deleteFailed": "Tidak dapat menghapus stasiun.",
     "availabilityFailed": "Tidak dapat memuat ketersediaan langsung.",
-    "imageInvalidType": "Gambar utama harus berupa gambar PNG atau JPG.",
-    "imageTooLarge": "Gambar utama harus lebih kecil dari 500 KB.",
-    "issuesFailed": "Pemeriksaan stasiun gagal dimuat."
+    "imageInvalidType": "Fotonya harus berupa gambar PNG atau JPG.",
+    "imageTooLarge": "Ukuran fotonya harus di bawah 500 KB.",
+    "issuesFailed": "Pemeriksaan stasiun gagal dimuat.",
+    "photosFailed": "Mengubah foto stasiun gagal."
   },
   "reviews": {
     "idMissing": "Stasiun tidak ada.",

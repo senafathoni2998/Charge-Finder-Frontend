@@ -11,7 +11,8 @@ type Loaded = {
 
 /**
  * Loads one station. `refresh` updates it in place after something changed on the
- * server, `retry` starts over after a failure.
+ * server, `change` does so with what the server said already, and `retry` starts over
+ * after a failure.
  */
 export function useStationData(stationId: string | undefined) {
   const [attempt, setAttempt] = useState(0);
@@ -40,6 +41,14 @@ export function useStationData(stationId: string | undefined) {
     if (ok && station) setLoaded({ request, station, problem: null });
   }, [request, stationId]);
 
+  const change = useCallback(
+    (part: Partial<Station>) =>
+      setLoaded((now) =>
+        now?.station ? { ...now, station: { ...now.station, ...part } } : now,
+      ),
+    [],
+  );
+
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
   // An answer to an earlier request, such as the station before this one, is not
@@ -51,6 +60,7 @@ export function useStationData(stationId: string | undefined) {
     station: current?.station ?? null,
     problem: stationId ? (current?.problem ?? null) : ("notFound" as const),
     refresh,
+    change,
     retry,
   };
 }

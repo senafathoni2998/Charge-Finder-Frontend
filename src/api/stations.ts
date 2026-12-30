@@ -46,7 +46,7 @@ type FetchStationResult = {
 // What a list of real stations leaves out, because they never have it.
 const complete = (station: Station): Station =>
   station.source
-    ? { ...station, photos: [], amenities: [], lastUpdatedISO: "" }
+    ? { ...station, amenities: [], lastUpdatedISO: "" }
     : station;
 
 // Loads stations from the backend, returning an empty list on failures.

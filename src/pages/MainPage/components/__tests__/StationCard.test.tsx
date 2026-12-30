@@ -16,7 +16,6 @@ const mockStation: StationWithDistance = {
         { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
         { type: 'CHAdeMO', powerKW: 100, ports: 2, availablePorts: 1 },
     ],
-    photos: [],
     pricing: { currency: 'IDR', perKwh: 2500 },
     amenities: [],
     distanceKm: 5.5,
@@ -36,15 +35,18 @@ const renderCard = (
 
 describe('StationCard', () => {
     // The list can be 300 stations long, and all of their photos were fetched at once.
-    it('leaves its photo alone until it comes into view', () => {
-        const { container } = render(
-            <StationCard
-                s={{ ...mockStation, featuredImage: 'https://photos.test/1.jpg' }}
-                selectedId={null}
-                focusStation={vi.fn()}
-            />
-        );
+    it('leaves its picture alone until it comes into view', () => {
+        const { container } = renderCard();
         expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
+    });
+
+    it('shows the small copy of its first photo, or else a drawing of the place', () => {
+        const { container, rerender } = renderCard();
+        const picture = () => container.querySelector('img')?.getAttribute('src');
+        expect(picture()).toMatch(/\/street-[123]-small\.webp$/);
+        const photo = { id: 'a', path: 'https://photos.test/a.jpg', thumb: 'https://photos.test/a-small.jpg' };
+        rerender(<StationCard s={{ ...mockStation, pictures: [photo] }} selectedId={null} focusStation={vi.fn()} />);
+        expect(picture()).toBe('https://photos.test/a-small.jpg');
     });
 
     it('should render station name', () => {
