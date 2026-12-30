@@ -57,6 +57,7 @@ vi.mock('../../pages/Signup', () => ({
 }));
 vi.mock('../../pages/ForgotPassword', () => ({ default: () => 'ForgotPassword' }));
 vi.mock('../../pages/ResetPassword', () => ({ default: () => 'ResetPassword' }));
+vi.mock('../../pages/Terms', () => ({ default: () => 'Terms' }));
 vi.mock('../../pages/NotFound', () => ({ default: () => 'NotFound' }));
 
 // Import the router after mocks
@@ -112,6 +113,11 @@ describe('Router Configuration', () => {
         const stationDetail = findRoute(rootRoute.children, 'station/:id');
         const stationDetailLoaded = await stationDetail.lazy();
         expect(stationDetailLoaded.Component()).toBe('StationDetail');
+
+        // What people agree to, before they have an account
+        const terms = findRoute(rootRoute.children, 'terms');
+        const termsLoaded = await terms.lazy();
+        expect(termsLoaded.Component()).toBe('Terms');
 
         // Not Found
         const notFound = findRoute(rootRoute.children, '*');

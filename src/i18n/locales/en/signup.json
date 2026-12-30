@@ -35,5 +35,5 @@
   "submitting": "Creating account…",
   "haveAccount": "Already have an account?",
   "signIn": "Sign in",
-  "terms": "By creating an account, you agree to the demo Terms and Privacy."
+  "terms": "By creating an account, you agree to the <a>Terms and Privacy</a>."
 }

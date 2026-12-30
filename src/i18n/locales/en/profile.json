@@ -80,6 +80,7 @@
     "edit": "Edit profile",
     "email": "Change email",
     "password": "Change password",
+    "terms": "Terms and Privacy",
     "signOut": "Sign out"
   },
   "editDialog": {

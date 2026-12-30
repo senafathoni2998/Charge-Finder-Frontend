@@ -23,7 +23,7 @@
     "prompt": "Baru di sini?",
     "cta": "Buat akun"
   },
-  "terms": "Dengan masuk, Anda menyetujui Ketentuan dan Privasi demo.",
+  "terms": "Dengan masuk, Anda menyetujui <a>Ketentuan dan Privasi</a>.",
   "errors": {
     "loginFailed": "Gagal masuk."
   },

@@ -23,7 +23,7 @@
     "prompt": "New here?",
     "cta": "Create an account"
   },
-  "terms": "By signing in, you agree to the demo Terms and Privacy.",
+  "terms": "By signing in, you agree to the <a>Terms and Privacy</a>.",
   "errors": {
     "loginFailed": "Failed to log in."
   },

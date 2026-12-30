@@ -15,7 +15,7 @@ import {
 import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
 import { useTranslation } from "react-i18next";
-import { AuthCard, PasswordField } from "../../../components";
+import { AuthCard, PasswordField, TermsNote } from "../../../components";
 import { UI } from "../../../theme/theme";
 import { bringIntoView } from "../../../utils/scroll";
 import { loginSchema, type LoginValues } from "../../../forms/schemas";
@@ -181,9 +181,7 @@ export default function LoginFormCard({
         </Link>
       </Typography>
 
-      <Typography variant="caption" sx={{ color: UI.text2 }}>
-        {t("terms")}
-      </Typography>
+      <TermsNote ns="login" />
     </AuthCard>
   );
 }

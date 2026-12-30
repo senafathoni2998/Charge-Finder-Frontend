@@ -38,6 +38,11 @@ const router = createBrowserRouter([
         errorElement: routeErrorElement,
       },
       {
+        path: "terms",
+        lazy: lazyPage(() => import("../pages/Terms")),
+        errorElement: routeErrorElement,
+      },
+      {
         Component: RequireAuth,
         children: [
           {

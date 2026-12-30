@@ -11,7 +11,8 @@
     "profile": "Profile",
     "trip": "Trip Planner",
     "route": "Route",
-    "editCar": "Edit Car"
+    "editCar": "Edit Car",
+    "terms": "Terms and Privacy"
   },
   "loading": "Loading data...",
   "tooltips": {

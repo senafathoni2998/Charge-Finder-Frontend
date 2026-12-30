@@ -1,0 +1,87 @@
+{
+  "title": "Terms and Privacy",
+  "since": "Valid from {{date}}. This date changes when the text does.",
+  "intro": "ChargeFinder is a portfolio project run by an individual, not an official service of PLN or any other operator. This page says what you can expect of the app, and what happens to your data.",
+  "terms": {
+    "title": "Terms",
+    "sections": [
+      {
+        "title": "Sample stations are a simulation",
+        "body": "Tickets, payments and charging at sample stations are not real. No money is taken."
+      },
+      {
+        "title": "Details of real stations can be wrong",
+        "body": "They come from Open Charge Map and from reports by drivers, and may have changed. Check the operator's app before you rely on one station."
+      },
+      {
+        "title": "Directions can be mistaken",
+        "body": "Follow the signs and what you see on the road. Don't hold your phone while driving."
+      },
+      {
+        "title": "Write what is true, and be polite",
+        "body": "Reviews and reports have to match what you experienced yourself. Misleading or offensive content can be removed, and the account suspended."
+      },
+      {
+        "title": "No guarantees",
+        "body": "The app is free and still a trial. It may change, fail or stop at any time, and your data could be lost."
+      },
+      {
+        "title": "Age",
+        "body": "If you are under 18, ask a parent or guardian before you create an account."
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Privacy",
+    "sections": [
+      {
+        "title": "What your account keeps",
+        "items": [
+          "Your name, email address, region and profile photo. Your password is stored scrambled, so that even we cannot read it.",
+          "Your cars and their battery level, tickets, charging history, reservations, and the trips you save, with where they start and end.",
+          "Your reviews and condition reports. A condition report keeps where you were at that moment, to make sure that you really were at the station.",
+          "If you turn on notifications, the address that your browser gives us to send them to."
+        ]
+      },
+      {
+        "title": "What others see",
+        "body": "Reviews show your name and profile photo. Condition reports show neither your name nor where you were. Whoever runs the app can see the data of your account."
+      },
+      {
+        "title": "Your location",
+        "body": "It is used to find stations nearby and to work out directions. Your account only keeps the start of the trips you save, and where you were in a condition report."
+      },
+      {
+        "title": "Other services that receive some data",
+        "body": "Each of them only gets what it needs, and some are outside Indonesia. Your data is not sold, and not used for advertising.",
+        "items": [
+          "OpenStreetMap receives your internet (IP) address and the part of the map that you look at, because your browser fetches the map from there. Our server also passes on what you type to find a place, and your location in the trip planner to find its address, without your name.",
+          "FOSSGIS receives where you start and where you are going, to work out directions and distances, without your name.",
+          "Google Maps receives the points of your route, only if you choose to open it there.",
+          "Resend delivers our emails. Your email address and the content of the email stay there for 30 days.",
+          "Google, Apple, Mozilla or Microsoft pass on the notifications that you turned on, in encrypted form.",
+          "Vercel, Cloudflare, MongoDB Atlas and our server provider run the pages, the server and the database. Vercel also counts visits and measures how fast the pages are."
+        ]
+      },
+      {
+        "title": "How long it is kept",
+        "items": [
+          "The data of your account: as long as the account exists.",
+          "After the account is deleted: its details, cars, tickets, history, reservations and trips are deleted at once. Reviews and condition reports stay, without your name or where you were.",
+          "Backup copies: 90 days at most.",
+          "Your internet (IP) address, to limit attempts that come too often: one hour at most.",
+          "The technical log of the server, without your name or location: until newer entries take its place."
+        ]
+      },
+      {
+        "title": "On your device",
+        "body": "One cookie keeps you signed in, for up to 30 days after you last used the app. Your browser also keeps the details of your account, your cars and your last trip, and the map and stations nearby, so that the app still helps without internet. Your account, cars and trip are deleted from it when you sign out. Only the map and stations nearby stay, choices such as the language, and your email address if you asked for it to be remembered."
+      },
+      {
+        "title": "Your rights",
+        "body": "On the Profile page you can see and change the details of your account, and delete your cars. You can also delete your own reviews and saved trips."
+      }
+    ]
+  },
+  "contact": "For a copy of your data, or to have your account deleted, send an email to <a>{{email}}</a> from the address of your account. We take care of it within 3 days."
+}

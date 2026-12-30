@@ -43,6 +43,17 @@ const fillValid = () => {
 };
 
 describe("SignupFormCard", () => {
+  // In this tab, what they had typed would be gone when they come back.
+  it("lets people read what they agree to, in a tab of its own", () => {
+    renderCard();
+    const link = screen.getByRole("link", { name: "Terms and Privacy" });
+    expect(link).toHaveAttribute("href", "/terms");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.parentElement).toHaveTextContent(
+      "By creating an account, you agree to the Terms and Privacy.",
+    );
+  });
+
   it("should render the title + subtitle", () => {
     renderCard();
     expect(screen.getByText("Create your account")).toBeInTheDocument();
@@ -135,17 +146,12 @@ describe("SignupFormCard", () => {
     expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole("alert")]);
   });
 
-  it("should render the remember checkbox, submit button, sign-in link and terms", () => {
+  it("should render the remember checkbox, submit button and sign-in link", () => {
     renderCard();
     expect(screen.getByText("Remember my email")).toBeInTheDocument();
     expect(screen.getByText("Create account")).toBeInTheDocument();
     expect(screen.getByText("Already have an account?")).toBeInTheDocument();
     expect(screen.getByText("Sign in")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "By creating an account, you agree to the demo Terms and Privacy.",
-      ),
-    ).toBeInTheDocument();
   });
 
   it("should call onNavigateToLogin when the Sign in link is clicked", () => {
