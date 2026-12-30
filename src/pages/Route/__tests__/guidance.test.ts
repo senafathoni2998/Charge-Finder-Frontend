@@ -111,6 +111,45 @@ it("says how far it goes on after a turn, only when that is more than a kilometr
   expect(kinds(said, "after")).toEqual(long.filter((turn) => turns[turn].after));
 });
 
+// Left into Jalan Medan Merdeka Barat. The way still bends for ninety metres after that turn
+// begins, and "Lanjutkan" in the middle of a crossing sounds like straight on.
+describe("a turn on a wide crossing", () => {
+  const turn = 5;
+  const at = turns[turn].metres;
+  const before = { ...begin(), metres: at - 200, next: turn };
+
+  it("is over before the car hears how far it goes on", () => {
+    const { said } = follow(cruise(at - 200, at + 300), before);
+    const after = said.find(({ kind }) => kind === "after")!;
+    const saidAt = turns[turn + 1].metres - after.metres;
+    const bend = Math.abs(placeAt(saidAt).heading - placeAt(at + 300).heading);
+    expect(bend).toBeLessThan(15);
+  });
+
+  it("does not tell a car to go on that went straight on instead", () => {
+    const { lat, lng, heading } = placeAt(at - 5);
+    const [north, east] = [Math.cos((heading * Math.PI) / 180), Math.sin((heading * Math.PI) / 180)];
+    const straight = Array.from({ length: 25 }, (_, i) => ({
+      ...fixAt(20 + i, at),
+      lat: lat + (north * i * 10) / 111_195,
+      lng: lng + (east * i * 10) / 111_195 / Math.cos((lat * Math.PI) / 180),
+      heading,
+    }));
+    const { said, lostAt } = follow([...cruise(at - 200, at - 5), ...straight], before);
+    expect(kinds(said, "after")).toEqual([]);
+    expect(lostAt.length).toBeGreaterThan(0);
+  });
+
+  it("is not followed by how far it goes on when the next turn was announced already", () => {
+    // So fast that the next one, a kilometre further, is announced right away.
+    const { said } = follow(cruise(at - 200, at + 600, { speed: 40 }), before);
+    expect(said.map(({ kind, turn: to }) => `${kind} ${to}`)).toEqual([
+      `now ${turn}`,
+      `early ${turn + 1}`,
+    ]);
+  });
+});
+
 describe("a car that leaves the way", () => {
   // Where the way turns left into Jalan Mohammad Husni Thamrin, it goes straight on.
   const at = turns[9].metres + 500;
