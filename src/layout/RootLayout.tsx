@@ -51,6 +51,9 @@ export default function RootLayout() {
   const navTitle = (() => {
     const path = location.pathname;
     if (path === "/") return t("titles.home");
+    if (path === "/route" || /^\/station\/[^/]+\/route$/.test(path)) {
+      return t("titles.route");
+    }
     if (path.startsWith("/station/")) return t("titles.stationDetail");
     if (path.startsWith("/admin/stations/new")) return t("titles.addStation");
     if (path.startsWith("/admin/stations/") && path.endsWith("/edit")) {
@@ -65,7 +68,7 @@ export default function RootLayout() {
     return t("titles.home");
   })();
   const navigateBack = () => {
-    const [, section, page] = location.pathname.split("/");
+    const [, section, page, rest] = location.pathname.split("/");
     // React Router numbers the pages of a tab. A shared link opens the first one, and
     // so does signing in on the way there: going back would lead out of the app.
     const isFirst = !window.history.state?.idx;
@@ -74,6 +77,7 @@ export default function RootLayout() {
       if (!page) return navigate("/");
       if (isFirst) return navigate(`/${section}`);
     }
+    if (isFirst && section === "station" && rest) return navigate(`/station/${page}`);
     if (isFirst) return navigate("/");
     navigate(-1);
   };

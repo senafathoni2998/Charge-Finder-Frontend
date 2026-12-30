@@ -10,7 +10,7 @@ const setup = (over: Partial<ComponentProps<typeof StationOverviewSection>> = {}
         isChargingHere: false,
         cars: [makeCar()],
         distanceKm: 3.46,
-        onOpenMaps: vi.fn(),
+        onRoute: vi.fn(),
         onShare: vi.fn(),
         onReserve: vi.fn(),
         onReport: vi.fn(),
@@ -93,7 +93,7 @@ describe('StationOverviewSection', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
         fireEvent.click(screen.getByRole('button', { name: 'Report' }));
         fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-        for (const handler of [props.onOpenMaps, props.onReserve, props.onReport, props.onShare]) {
+        for (const handler of [props.onRoute, props.onReserve, props.onReport, props.onShare]) {
             expect(handler).toHaveBeenCalledTimes(1);
         }
     });

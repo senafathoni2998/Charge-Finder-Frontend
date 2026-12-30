@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { UserCar } from '../../features/auth/authSlice';
 import type { Connector } from '../../models/model';
 import {
+    batteryAfter,
     batteryLevel,
     carFits,
     isBatteryRecent,
@@ -15,6 +16,30 @@ const connector = (type: Connector['type']): Connector => ({
     powerKW: 50,
     ports: 2,
     availablePorts: 1,
+});
+
+describe('batteryAfter', () => {
+    const car = { batteryPercent: 50, batteryCapacity: 72, lastBatteryUpdatedAt: null } as UserCar;
+
+    // 18 kWh for 100 km, a quarter of this battery.
+    it('takes off what the drive needs', () => {
+        expect(batteryAfter(car, 100)).toBe(25);
+        expect(batteryAfter(car, 0)).toBe(50);
+    });
+
+    it('goes below zero when it is not enough', () => {
+        expect(batteryAfter(car, 240)).toBe(-10);
+    });
+
+    it.each([
+        ['there is no car', null],
+        ['nobody said what is in it', { ...car, batteryPercent: null }],
+        ['nobody knows how large it is', { ...car, batteryCapacity: null }],
+        ['that was hours ago', { ...car, lastBatteryUpdatedAt: '2026-01-01T00:00:00Z' }],
+        ['it is being charged', { ...car, chargingStatus: 'CHARGING' }],
+    ])('is not known when %s', (_, other) => {
+        expect(batteryAfter(other, 100)).toBeNull();
+    });
 });
 
 describe('toUserCar', () => {

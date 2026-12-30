@@ -1,3 +1,4 @@
+import { forgetLastTrip } from "../Trip/lastTrip";
 import type { UserCar } from "../../features/auth/authSlice";
 import {
   clearNearbyStations,
@@ -111,6 +112,7 @@ export const clearAuthStorage = (
     storage.removeItem(LOCAL_KEYS.userCar);
     storage.removeItem(LOCAL_KEYS.userCars);
     storage.removeItem(LOCAL_KEYS.activeCarId);
+    forgetLastTrip();
     // Drop the offline nearby-stations snapshot and the SW's cached station
     // responses so one account's data (incl. per-user flags) never surfaces for
     // the next user on a shared device.

@@ -222,10 +222,13 @@ describe('profileStorage', () => {
             localStorage.setItem('cf_user_car', 'car-data');
             localStorage.setItem('cf_user_cars', 'cars-data');
             localStorage.setItem('cf_active_car_id', 'car-1');
+            localStorage.setItem('cf_last_trip', 'where somebody lives');
         });
 
         it('should remove all auth-related items from localStorage', () => {
             clearAuthStorage();
+
+            expect(localStorage.getItem('cf_last_trip')).toBeNull();
 
             expect(localStorage.getItem('cf_auth_token')).toBeNull();
             expect(localStorage.getItem('cf_auth_email')).toBeNull();

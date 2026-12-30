@@ -181,6 +181,13 @@ describe('StationDetailPage', () => {
         expect(document.title).toBe(`${makeStation().name} | Charge Finder Demo`);
     });
 
+    it('leads there itself, also for a visitor', async () => {
+        await openPage(false);
+        click('Directions');
+        await settle();
+        expect(screen.getByText('Went to /station/s1/route')).toBeInTheDocument();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         localStorage.clear();

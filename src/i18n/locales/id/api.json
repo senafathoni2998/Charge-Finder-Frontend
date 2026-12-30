@@ -43,6 +43,9 @@
   "history": {
     "loadFailed": "Tidak dapat memuat riwayat pengisian daya."
   },
+  "directions": {
+    "failed": "Rute di aplikasi sedang tidak tersedia."
+  },
   "geocode": {
     "invalidCoordinates": "Koordinat tidak valid.",
     "resolveFailed": "Tidak dapat menemukan alamat.",

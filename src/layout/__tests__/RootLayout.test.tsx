@@ -194,6 +194,8 @@ describe('RootLayout', () => {
     // The same after signing in on the way to a page.
     it.each([
         ['/station/123', '/'],
+        ['/station/123/route', '/station/123'],
+        ['/route', '/'],
         ['/admin/stations/new', '/admin'],
         ['/profile/cars/new', '/profile'],
     ])('goes one page up from %s when there is nothing to go back to', (path, above) => {
@@ -207,6 +209,11 @@ describe('RootLayout', () => {
         setup('/admin', { isAuthenticated: true, role: 'admin' });
         fireEvent.click(screen.getByLabelText('Go back'));
         expect(mockNavigate).toHaveBeenCalledWith('/');
+    });
+
+    it.each(['/station/s1/route', '/route'])('says that %s is the way to somewhere', (path) => {
+        setup(path);
+        expect(screen.getByText('Route')).toBeInTheDocument();
     });
 
     it('says that a car is being edited', () => {

@@ -17,6 +17,13 @@ describe("decodePolyline", () => {
     expect(from[1]).toBeCloseTo(112.7521, 5);
   });
 
+  it("reads one with six digits, as directions have", () => {
+    expect(decodePolyline("_izlhA~rlgdF_{geC~ywl@", 6)).toEqual([
+      [38.5, -120.2],
+      [40.7, -120.95],
+    ]);
+  });
+
   it("gives nothing for nothing", () => {
     expect(decodePolyline("")).toEqual([]);
   });

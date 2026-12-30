@@ -21,7 +21,7 @@ import type { StationWithDistance } from "../types";
 type SelectedStationCardProps = {
   station: StationWithDistance;
   onViewDetails: () => void;
-  onOpenMaps: () => void;
+  onRoute: () => void;
   onClose: () => void;
 };
 
@@ -29,7 +29,7 @@ type SelectedStationCardProps = {
 export default function SelectedStationCard({
   station,
   onViewDetails,
-  onOpenMaps,
+  onRoute,
   onClose,
 }: SelectedStationCardProps) {
   const { t } = useTranslation("mainPage");
@@ -118,7 +118,7 @@ export default function SelectedStationCard({
             </Button>
             <Button
               variant="outlined"
-              onClick={onOpenMaps}
+              onClick={onRoute}
               startIcon={<DirectionsIcon />}
               sx={{
                 flexShrink: 0,
@@ -128,9 +128,8 @@ export default function SelectedStationCard({
                 backgroundColor: "rgba(10,10,16,0.02)",
                 color: UI.text,
               }}
-              aria-label={t("station.openInMaps")}
             >
-              Google Maps
+              {t("station.route")}
             </Button>
           </Stack>
         </Stack>

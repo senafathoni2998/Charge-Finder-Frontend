@@ -27,6 +27,17 @@ const router = createBrowserRouter([
         errorElement: routeErrorElement,
       },
       {
+        path: "station/:id/route",
+        lazy: lazyPage(() => import("../pages/Route")),
+        errorElement: routeErrorElement,
+      },
+      {
+        // To a place that is passed on in the state, and is not in the address.
+        path: "route",
+        lazy: lazyPage(() => import("../pages/Route")),
+        errorElement: routeErrorElement,
+      },
+      {
         Component: RequireAuth,
         children: [
           {

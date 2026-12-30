@@ -39,6 +39,7 @@
     "roadWrong": "Ada jalan yang salah?",
     "roadReport": "Laporkan",
     "openMaps": "Buka rute di Google Maps",
+    "routeHere": "Rute ke sini",
     "leave": "Berangkat dengan {{percent}}%",
     "stop": "Setelah {{distance}}, tiba dengan {{arrive}}%, isi hingga {{leave}}%",
     "arrive": "Setelah {{distance}}, tiba dengan {{percent}}%",

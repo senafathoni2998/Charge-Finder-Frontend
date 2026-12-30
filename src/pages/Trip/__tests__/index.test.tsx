@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -87,6 +87,7 @@ const result = () => screen.queryByRole("heading", { name: "You get there withou
 describe("TripPlannerPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     vi.mocked(fetchMyTrips).mockResolvedValue({ ok: true, trips: [] });
     vi.mocked(planTrip).mockResolvedValue({ ok: true, plan: PLAN as any });
     vi.mocked(reverseGeocode).mockResolvedValue({ ok: false, address: null });
@@ -137,6 +138,72 @@ describe("TripPlannerPage", () => {
     await plan();
     fireEvent.change(screen.getByLabelText("Battery when leaving (%)"), { target: { value: "20" } });
     expect(result()).not.toBeInTheDocument();
+  });
+
+  // Somebody charges at the first stop for an hour, and the phone forgets the page.
+  describe("when somebody comes back later", () => {
+    const planned = async () => {
+      await show();
+      await choose("From", JAKARTA);
+      await choose("To", BANDUNG);
+      await plan();
+      cleanup();
+    };
+
+    it("still has the last plan, and what it was made of", async () => {
+      await planned();
+      await show();
+      expect(result()).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "To" })).toHaveValue("Kota Bandung, Jawa Barat");
+      expect(planTrip).toHaveBeenCalledTimes(1);
+    });
+
+    it("can save it as well", async () => {
+      vi.mocked(saveTrip).mockResolvedValue({ ok: true, trip: {} as any, plan: PLAN as any });
+      await planned();
+      await show();
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save trip" })));
+      expect(saveTrip).toHaveBeenCalledWith(expect.objectContaining({ destination: BANDUNG }));
+    });
+
+    it("has forgotten it after a day", async () => {
+      await planned();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 24 * 60 * 60_000 + 1);
+      await show();
+      clock.mockRestore();
+      expect(result()).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "To" })).toHaveValue("");
+    });
+
+    it("counts that day from when it was planned, not from when somebody last looked", async () => {
+      await planned();
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(now + 20 * 60 * 60_000);
+      await show();
+      expect(result()).toBeInTheDocument();
+      cleanup();
+      clock.mockReturnValue(now + 25 * 60 * 60_000);
+      await show();
+      clock.mockRestore();
+      expect(result()).not.toBeInTheDocument();
+    });
+
+    it("does not bring back one that was changed", async () => {
+      await show();
+      await choose("From", JAKARTA);
+      await choose("To", BANDUNG);
+      await plan();
+      fireEvent.change(screen.getByLabelText("Battery when leaving (%)"), { target: { value: "20" } });
+      cleanup();
+      await show();
+      expect(result()).not.toBeInTheDocument();
+    });
+
+    it.each(["", "{", "[]", '{"at":1}', "null"])("does without when it reads %j", async (kept) => {
+      localStorage.setItem("cf_last_trip", kept);
+      await show();
+      expect(result()).not.toBeInTheDocument();
+    });
   });
 
   it("saves the trip on screen", async () => {

@@ -26,7 +26,7 @@ export interface MapPanelStationData {
 /** Map actions are user interactions with the map UI */
 export interface MapPanelActions {
   onViewDetails: (stationId: string) => void;
-  onOpenMaps: (station: StationWithDistance) => void;
+  onRoute: (station: StationWithDistance) => void;
 }
 
 /** View state contains UI state and location services */
@@ -131,7 +131,7 @@ export default function MapPanel({
     onSelectStation,
     onClearSelection,
   } = stationData;
-  const { onViewDetails, onOpenMaps } = mapActions;
+  const { onViewDetails, onRoute } = mapActions;
   const {
     kind,
     isMdUp,
@@ -152,7 +152,7 @@ export default function MapPanel({
     <SelectedStationCard
       station={selectedStation}
       onViewDetails={() => onViewDetails(selectedStation.id)}
-      onOpenMaps={() => onOpenMaps(selectedStation)}
+      onRoute={() => onRoute(selectedStation)}
       onClose={onClearSelection}
     />
   ) : (

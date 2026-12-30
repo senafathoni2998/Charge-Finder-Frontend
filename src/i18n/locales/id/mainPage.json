@@ -60,7 +60,7 @@
     "distanceAway": "{{distance}} dari sini",
     "updatedAgo": "Diperbarui {{time}}",
     "viewDetails": "Lihat detail",
-    "openInMaps": "Buka di Google Maps",
+    "route": "Rute",
     "portsFree": "{{free}} dari {{total}} port kosong",
     "full": "Penuh"
   },

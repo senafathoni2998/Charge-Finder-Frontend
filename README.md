@@ -39,6 +39,10 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 **Trips**
 - Plan a trip between two places, found by name or put on the map: the quickest way along real stations that fit the car's plugs and range, with the charging stops and who runs them. Where the server knows the roads (`ROUTING_URL` there) the map shows the road itself, with real distances and the time to drive; otherwise the distances are estimates, and the page says so. Trips can be saved.
 
+**Directions**
+- The way to a station or a stop on the app's own map, with every turn, how long it takes and what is left in the battery by then. Google Maps is only a link next to it. Needs a server with Valhalla (`DIRECTIONS_URL` in the backend).
+- Guidance while driving, still marked as a trial: the next turn on a full screen and out loud, the car on the map, and another way when it leaves this one. It needs the screen on and the app open, because browsers stop telling a page where the phone is otherwise. Everything that decides what to say is in `src/pages/Route/guidance.ts` and knows nothing of the screen.
+
 **Accounts & profile**
 - Email/password login and signup with cookie-based sessions.
 - Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-email, change-password, reservations, charging history per month with its total and receipts, and logout.
@@ -51,7 +55,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 **Cross-cutting**
 - Forms built on react-hook-form + zod with a single validation source of truth (`src/forms/schemas.ts`).
-- Internationalization (i18next) in English and Indonesian across 20 namespaces, with a browser language detector.
+- Internationalization (i18next) in English and Indonesian across 21 namespaces, with a browser language detector.
 - Responsive shell: a fixed filters sidebar on desktop; a search bar above the map, with a sheet that slides up from below, on phones.
 - Installable, and usable without a connection (see [Offline and updates](#architecture)).
 - Vercel Analytics + Speed Insights, and imperative SEO/OG meta management.
@@ -179,6 +183,8 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 |---|---|---|
 | `/` | Map / home — Leaflet map, station list, filters; `?samples=1` for the sample stations | Public |
 | `/station/:id` | Station detail — a real one: plugs, price, reports, the operator's app; a sample: live charging, tickets, reservations, reviews | Public |
+| `/station/:id/route` | The way to a station, and guidance while driving | Public |
+| `/route` | The same to a place that the trip planner passes on in the state, so that it is not in the address | Public |
 | `/trip` | Trip planner and saved trips | `RequireAuth` |
 | `/profile` | Profile (uses react-router `loader`/`action`) | `RequireAuth` |
 | `/profile/cars/new` | Add car | `RequireAuth` |
@@ -201,7 +207,7 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 ### How it talks to the backend
 
 - **REST base URL:** `VITE_APP_BACKEND_URL` (expected to already include `/api`).
-- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/reservations`, `/stations` (list, `?kind=&lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/stations/:id/closed`, `/admin/station-issues`, `/admin/users` (+ `/admin/users/:userId`).
+- **Representative endpoints:** `/auth/login`, `/auth/logout`, `/auth/session`, `/profile`, `/profile/update-profile`, `/profile/charging-history`, `/vehicles` (+ `/vehicles/:id`), `/trips` (+ `/trips/plan`), `/places/search`, `/places/at`, `/directions`, `/reservations`, `/stations` (list, `?kind=&lat=&lng=&radiusKm=`), `/stations/:id`, `/stations/start-charging`, `/stations/charging-progress`, `/stations/complete-charging`, `/stations/cancel-charging`, `/stations/request-ticket`, `/stations/:id/active-ticket`, `/stations/add-station`, `/stations/update-station`, `/stations/delete-station`, `/stations/:id/closed`, `/admin/station-issues`, `/admin/users` (+ `/admin/users/:userId`).
 - **WebSocket:** `${ws|wss}://<backend host>/ws/charging-progress?stationId=<id>` for live charging progress.
 
 ## Testing

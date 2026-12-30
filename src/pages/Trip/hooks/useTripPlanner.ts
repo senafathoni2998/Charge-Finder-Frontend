@@ -14,13 +14,12 @@ export type SaveState = { saving: boolean; saved: boolean; error: string | null 
 
 const NOT_SAVED: SaveState = { saving: false, saved: false, error: null };
 
-/** Plans trips and keeps the person's saved ones. */
-export function useTripPlanner() {
+export type Planned = { input: PlanInput; plan: TripPlan };
+
+/** Plans trips and keeps the person's saved ones. `last` is a plan from before. */
+export function useTripPlanner(last: Planned | null = null) {
   // Together with what was asked for, so that saving a plan saves that very one.
-  const [planned, setPlanned] = useState<{
-    input: PlanInput;
-    plan: TripPlan;
-  } | null>(null);
+  const [planned, setPlanned] = useState<Planned | null>(last);
   const [planning, setPlanning] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState(NOT_SAVED);
@@ -79,6 +78,7 @@ export function useTripPlanner() {
   };
 
   return {
+    planned,
     plan: planned?.plan ?? null,
     planning,
     planError,

@@ -63,7 +63,7 @@
     "distanceAway": "{{distance}} away",
     "updatedAgo": "Updated {{time}}",
     "viewDetails": "View details",
-    "openInMaps": "Open in Google Maps",
+    "route": "Directions",
     "portsFree": "{{free}} of {{total}} ports free",
     "full": "Full"
   },

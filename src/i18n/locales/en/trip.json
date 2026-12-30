@@ -40,6 +40,7 @@
     "roadWrong": "Is a road wrong?",
     "roadReport": "Report it",
     "openMaps": "Open route in Google Maps",
+    "routeHere": "Directions to here",
     "leave": "Leave with {{percent}}%",
     "stop": "After {{distance}}, arrive with {{arrive}}%, charge to {{leave}}%",
     "arrive": "After {{distance}}, arrive with {{percent}}%",

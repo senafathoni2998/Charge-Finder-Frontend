@@ -31,7 +31,8 @@ import type {
   StationWithDistance,
 } from "./types";
 import { lowBatteryPercent } from "./reach";
-import { buildMapsUrl, pointsToFrame } from "./utils";
+import { useOpenWay } from "../Route/hooks/useOpenWay";
+import { pointsToFrame } from "./utils";
 import { DRAWER_WIDTH, MAX_RADIUS_KM } from "./constants";
 import { useMainPageSearchState } from "./useSearchState";
 import FilterControls from "./components/FilterControls";
@@ -66,6 +67,7 @@ const NOTHING = { stations: [] as Station[], savedAt: null };
 
 export default function MainPage() {
   const navigate = useNavigate();
+  const openWay = useOpenWay();
   const detour = useDetour();
   const { t } = useTranslation("mainPage");
 
@@ -349,12 +351,6 @@ export default function MainPage() {
     [area, radiusKm, updateSearch],
   );
 
-  const openGoogleMaps = (station: StationWithDistance) => {
-    if (typeof window === "undefined") return;
-    const url = buildMapsUrl(station.lat, station.lng);
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
   const batteryPercent = lowBatteryPercent(activeCar);
   const handleLowBattery = () => {
     setLowBatteryOpen(true);
@@ -476,7 +472,7 @@ export default function MainPage() {
         }}
         mapActions={{
           onViewDetails: (stationId) => navigate(`/station/${stationId}`),
-          onOpenMaps: openGoogleMaps,
+          onRoute: openWay,
         }}
         viewState={{
           kind,

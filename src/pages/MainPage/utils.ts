@@ -4,10 +4,6 @@ import { formatCurrency } from "../../utils/distance";
 import { DEFAULT_RADIUS_KM } from "./searchState";
 import type { FiltersPanelValues } from "./types";
 
-// Opens driving directions to a station in Google Maps.
-export const buildMapsUrl = (lat: number, lng: number) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-
 /** The price per kWh as people read it, or null when the station has none. */
 export const stationPrice = (
   pricing: StationPricing | undefined

@@ -33,7 +33,7 @@ type OverviewProps = {
   /** Null when we do not know where the driver is. */
   distanceKm: number | null;
   /** Left out when there is nothing to drive to. */
-  onOpenMaps?: () => void;
+  onRoute?: () => void;
   onShare: () => void;
   /** Left out for visitors: both are done in someone's name. */
   onReserve?: () => void;
@@ -94,7 +94,7 @@ function Overview({
   isChargingHere,
   cars,
   distanceKm,
-  onOpenMaps,
+  onRoute,
   onShare,
   onReserve,
   onReport,
@@ -155,11 +155,11 @@ function Overview({
       <StationFootnote station={listed} />
 
       <Stack direction="row" spacing={1}>
-        {onOpenMaps ? (
+        {onRoute ? (
           <SideAction
             icon={<DirectionsIcon />}
             label={t("overview.directions")}
-            onClick={onOpenMaps}
+            onClick={onRoute}
           />
         ) : null}
         {onReserve ? (
