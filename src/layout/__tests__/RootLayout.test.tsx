@@ -169,6 +169,9 @@ describe('RootLayout', () => {
         setup('/profile');
         expect(document.title).toBe('Profile | Charge Finder Demo');
         cleanup();
+        setup('/terms');
+        expect(document.title).toBe('Terms and Privacy | Charge Finder Demo');
+        cleanup();
         setup('/');
         expect(document.title).toMatch(/^Charge Finder - EV Charging Station Locator/);
     });

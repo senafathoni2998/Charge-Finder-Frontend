@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { TileLayer } from "react-leaflet";
+import { contactEmail } from "../../utils/contactEmail";
 
 // MapTiler when VITE_MAPTILER_KEY is configured; otherwise the public OpenStreetMap
 // tiles (dev only: OSM's tile policy disallows production scale). The credits are
@@ -11,10 +12,7 @@ const OSM_CREDIT =
 /** The street map underneath every map in the app. */
 export default function BaseTiles() {
   const { t } = useTranslation("common");
-  // The credits are HTML, so this has to be an address and nothing else.
-  const email = /^[\w.+-]+@[\w.-]+$/.exec(
-    import.meta.env.VITE_CONTACT_EMAIL?.trim() ?? "",
-  )?.[0];
+  const email = contactEmail();
   const credit = email
     ? `${OSM_CREDIT} | <a href="mailto:${email}">${t("contact")}</a>`
     : OSM_CREDIT;

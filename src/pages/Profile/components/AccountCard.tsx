@@ -12,7 +12,8 @@ import LanguageIcon from "@mui/icons-material/Language";
 import LockIcon from "@mui/icons-material/Lock";
 import LogoutIcon from "@mui/icons-material/Logout";
 import PersonIcon from "@mui/icons-material/Person";
-import { Form, useNavigation } from "react-router";
+import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
+import { Form, Link, useNavigation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle, SectionCard } from "../../../components";
 import { UI } from "../../../theme/theme";
@@ -74,6 +75,15 @@ export default function AccountCard({
           </Icon>
           <ListItemText primary={t("language.title", { ns: "common" })} />
           <LanguageToggle />
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton component={Link} to="/terms" sx={ROW}>
+            <Icon>
+              <PrivacyTipIcon />
+            </Icon>
+            <ListItemText primary={t("account.terms")} />
+            <ChevronRightIcon sx={{ color: UI.text3 }} />
+          </ListItemButton>
         </ListItem>
         <ListItem disablePadding>
           <Form method="post" style={{ width: "100%" }}>

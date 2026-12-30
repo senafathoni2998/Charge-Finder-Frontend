@@ -150,7 +150,7 @@ Copy `.env.example` to `.env` (or `.env.local`). The variables are Vite `VITE_`-
 |---|---|---|---|
 | `VITE_APP_BACKEND_URL` | Yes | Backend API base URL. Must include the `/api` prefix and have no trailing slash. Also used to derive the `ws`/`wss` charging socket URL. | `http://localhost:5000/api` |
 | `VITE_MAPTILER_KEY` | No | MapTiler API key for map tiles. If empty, the map falls back to public OpenStreetMap tiles (dev-only per OSM's tile-usage policy). | *(empty → OSM tiles)* |
-| `VITE_CONTACT_EMAIL` | No | Email address where people can reach whoever runs the app, shown in the corner of every map. Required by the public routing server that the backend can use for distances (`ROUTING_URL`). | *(empty → not shown)* |
+| `VITE_CONTACT_EMAIL` | No | Email address where people can reach whoever runs the app, shown in the corner of every map, and on `/terms` as the place to ask for a copy of your data or to have your account deleted. Required by the public routing server that the backend can use for distances (`ROUTING_URL`). | *(empty → not shown)* |
 
 ### Install
 
@@ -190,6 +190,7 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 | `/station/:id` | Station detail — a real one: plugs, price, reports, the operator's app; a sample: live charging, tickets, reservations, reviews | Public |
 | `/station/:id/route` | The way to a station, and guidance while driving | Public |
 | `/route` | The same to a place that the trip planner passes on in the state, so that it is not in the address | Public |
+| `/terms` | What people agree to, and what happens to their data. Changes together with what the app stores or passes on | Public |
 | `/trip` | Trip planner and saved trips | `RequireAuth` |
 | `/profile` | Profile (uses react-router `loader`/`action`) | `RequireAuth` |
 | `/profile/cars/new` | Add car | `RequireAuth` |

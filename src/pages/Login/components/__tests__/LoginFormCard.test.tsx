@@ -61,11 +61,12 @@ describe('LoginFormCard', () => {
         expect(screen.getByText(/New here?/)).toBeInTheDocument();
     });
 
-    it('should render terms and privacy text', () => {
+    it('leads to what people agree to, in a tab of its own', () => {
         renderCard();
-        expect(
-            screen.getByText(/By signing in, you agree to the demo Terms and Privacy./)
-        ).toBeInTheDocument();
+        const link = screen.getByRole('link', { name: 'Terms and Privacy' });
+        expect(link).toHaveAttribute('href', '/terms');
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link.parentElement).toHaveTextContent('By signing in, you agree to the Terms and Privacy.');
     });
 
     // It fills in the email next time. It does not keep the person signed in.

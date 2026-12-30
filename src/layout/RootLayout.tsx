@@ -65,6 +65,7 @@ export default function RootLayout() {
     if (path.startsWith("/profile/cars/")) return t("titles.editCar");
     if (path.startsWith("/profile")) return t("titles.profile");
     if (path.startsWith("/trip")) return t("titles.trip");
+    if (path === "/terms") return t("titles.terms");
     return t("titles.home");
   })();
   const navigateBack = () => {

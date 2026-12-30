@@ -1,0 +1,87 @@
+{
+  "title": "Ketentuan dan Privasi",
+  "since": "Berlaku sejak {{date}}. Tanggal ini berubah kalau isinya berubah.",
+  "intro": "ChargeFinder adalah proyek portofolio yang dikelola perorangan, bukan layanan resmi PLN atau operator mana pun. Di sini tertulis apa yang bisa Anda harapkan dari aplikasi ini, dan apa yang terjadi dengan data Anda.",
+  "terms": {
+    "title": "Ketentuan",
+    "sections": [
+      {
+        "title": "Stasiun contoh hanya simulasi",
+        "body": "Tiket, pembayaran, dan pengisian daya di stasiun contoh tidak nyata. Tidak ada uang yang ditarik."
+      },
+      {
+        "title": "Data stasiun asli bisa salah",
+        "body": "Datanya berasal dari Open Charge Map dan laporan pengendara, dan bisa sudah berubah. Periksa di aplikasi operatornya sebelum Anda bergantung pada satu stasiun."
+      },
+      {
+        "title": "Petunjuk rute bisa keliru",
+        "body": "Ikuti rambu dan keadaan jalan. Jangan memegang ponsel sambil menyetir."
+      },
+      {
+        "title": "Tulis yang benar dan sopan",
+        "body": "Ulasan dan laporan harus sesuai dengan yang Anda alami sendiri. Isi yang menyesatkan atau kasar bisa dihapus, dan akunnya bisa ditangguhkan."
+      },
+      {
+        "title": "Tanpa jaminan",
+        "body": "Aplikasi ini gratis dan masih percobaan. Layanannya bisa berubah, terputus, atau berhenti kapan saja, dan data Anda bisa hilang."
+      },
+      {
+        "title": "Usia",
+        "body": "Kalau Anda belum 18 tahun, minta izin orang tua atau wali sebelum membuat akun."
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Privasi",
+    "sections": [
+      {
+        "title": "Yang disimpan di akun Anda",
+        "items": [
+          "Nama, email, wilayah, dan foto profil. Kata sandi disimpan dalam bentuk acak, jadi kami pun tidak bisa membacanya.",
+          "Mobil dan isi baterainya, tiket, riwayat pengisian daya, reservasi, dan perjalanan yang Anda simpan, termasuk titik asal dan tujuannya.",
+          "Ulasan dan laporan kondisi. Laporan kondisi menyimpan posisi Anda saat itu, untuk memastikan Anda memang berada di stasiunnya.",
+          "Kalau Anda menyalakan pemberitahuan, alamat dari browser Anda untuk mengirimnya."
+        ]
+      },
+      {
+        "title": "Yang dilihat orang lain",
+        "body": "Ulasan tampil dengan nama dan foto profil Anda. Laporan kondisi tampil tanpa nama dan tanpa posisi Anda. Pengelola aplikasi bisa melihat data akun Anda."
+      },
+      {
+        "title": "Lokasi Anda",
+        "body": "Lokasi dipakai untuk mencari stasiun terdekat dan menghitung rute. Di akun Anda, yang tersimpan hanya titik asal perjalanan yang Anda simpan dan posisi di laporan kondisi."
+      },
+      {
+        "title": "Layanan lain yang menerima sebagian data",
+        "body": "Masing-masing hanya menerima yang dibutuhkannya, dan sebagian berada di luar Indonesia. Data Anda tidak dijual dan tidak dipakai untuk iklan.",
+        "items": [
+          "OpenStreetMap menerima alamat internet (IP) Anda dan bagian peta yang Anda buka, karena browser Anda mengambil gambar petanya langsung dari sana. Server kami juga meneruskan kata yang Anda ketik untuk mencari tempat, dan lokasi Anda di perencana perjalanan untuk mencari alamatnya, tanpa nama Anda.",
+          "FOSSGIS menerima titik asal dan tujuan untuk menghitung rute dan jarak, tanpa nama Anda.",
+          "Google Maps menerima titik rute Anda, hanya kalau Anda memilih membukanya di sana.",
+          "Resend mengirim email kami. Alamat email Anda dan isi emailnya tersimpan di sana selama 30 hari.",
+          "Google, Apple, Mozilla, atau Microsoft meneruskan pemberitahuan yang Anda nyalakan, dalam bentuk terenkripsi.",
+          "Vercel, Cloudflare, MongoDB Atlas, dan penyedia server kami menjalankan halaman, server, dan databasenya. Vercel juga menghitung kunjungan dan kecepatan halaman."
+        ]
+      },
+      {
+        "title": "Berapa lama disimpan",
+        "items": [
+          "Data akun: selama akunnya ada.",
+          "Sesudah akunnya dihapus: data akun, mobil, tiket, riwayat, reservasi, dan perjalanannya langsung dihapus. Ulasan dan laporan kondisi tetap ada, tanpa nama dan tanpa posisi Anda.",
+          "Salinan cadangan: paling lama 90 hari.",
+          "Alamat internet (IP), untuk membatasi percobaan yang terlalu sering: paling lama satu jam.",
+          "Catatan teknis server, tanpa nama dan posisi Anda: sampai tertimpa catatan yang lebih baru."
+        ]
+      },
+      {
+        "title": "Di perangkat Anda",
+        "body": "Satu cookie membuat Anda tetap masuk, sampai 30 hari sejak terakhir dipakai. Browser Anda juga menyimpan data akun, mobil, dan perjalanan terakhir Anda, serta peta dan stasiun terdekat, supaya aplikasinya tetap berguna tanpa internet. Data akun, mobil, dan perjalanan itu dihapus saat Anda keluar. Yang tertinggal hanya peta dan stasiun terdekat, pilihan seperti bahasa, dan email Anda kalau Anda memintanya diingat."
+      },
+      {
+        "title": "Hak Anda",
+        "body": "Di halaman Profil, Anda bisa melihat dan mengubah data akun Anda, dan menghapus mobil Anda. Ulasan dan perjalanan yang disimpan juga bisa Anda hapus sendiri."
+      }
+    ]
+  },
+  "contact": "Untuk meminta salinan data Anda atau menghapus akun, kirim email ke <a>{{email}}</a> dari alamat email akun Anda. Kami mengerjakannya paling lama dalam 3 hari."
+}

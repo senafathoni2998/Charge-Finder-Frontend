@@ -26,6 +26,7 @@ import enRoute from "./locales/en/route.json";
 import enNotFound from "./locales/en/notFound.json";
 import enRouteError from "./locales/en/routeError.json";
 import enSeo from "./locales/en/seo.json";
+import enTerms from "./locales/en/terms.json";
 
 import idCommon from "./locales/id/common.json";
 import idNav from "./locales/id/nav.json";
@@ -48,6 +49,7 @@ import idRoute from "./locales/id/route.json";
 import idNotFound from "./locales/id/notFound.json";
 import idRouteError from "./locales/id/routeError.json";
 import idSeo from "./locales/id/seo.json";
+import idTerms from "./locales/id/terms.json";
 
 export const namespaces = [
   "common",
@@ -70,6 +72,7 @@ export const namespaces = [
   "notFound",
   "routeError",
   "seo",
+  "terms",
 ] as const;
 
 export const defaultNS = "common";
@@ -99,6 +102,7 @@ export const resources = {
     notFound: enNotFound,
     routeError: enRouteError,
     seo: enSeo,
+    terms: enTerms,
   },
   id: {
     common: idCommon,
@@ -122,5 +126,6 @@ export const resources = {
     notFound: idNotFound,
     routeError: idRouteError,
     seo: idSeo,
+    terms: idTerms,
   },
 } as const;

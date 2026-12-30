@@ -19,7 +19,7 @@ import LocationCityIcon from "@mui/icons-material/LocationCity";
 import LockIcon from "@mui/icons-material/Lock";
 import PersonIcon from "@mui/icons-material/Person";
 import { useTranslation } from "react-i18next";
-import { AuthCard, PasswordField, PhotoPicker } from "../../../components";
+import { AuthCard, PasswordField, PhotoPicker, TermsNote } from "../../../components";
 import { usePhoto } from "../../../hooks/usePhoto";
 import { UI } from "../../../theme/theme";
 import { bringIntoView } from "../../../utils/scroll";
@@ -242,9 +242,7 @@ export default function SignupFormCard({
         </Link>
       </Typography>
 
-      <Typography variant="caption" sx={{ color: UI.text2 }}>
-        {t("terms")}
-      </Typography>
+      <TermsNote ns="signup" />
     </AuthCard>
   );
 }

@@ -34,6 +34,11 @@ describe('AccountCard', () => {
         expect(screen.getByRole('group', { name: 'Change language' })).toBeInTheDocument();
     });
 
+    it('leads to the terms and the privacy', () => {
+        show();
+        expect(screen.getByRole('link', { name: 'Terms and Privacy' })).toHaveAttribute('href', '/terms');
+    });
+
     it('signs out once, however often it is pressed', async () => {
         const action = vi.fn(() => new Promise<null>(() => {}));
         show(action);
