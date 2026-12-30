@@ -10,6 +10,7 @@
     "addCar": "Add Car",
     "profile": "Profile",
     "trip": "Trip Planner",
+    "route": "Route",
     "editCar": "Edit Car"
   },
   "loading": "Loading data...",

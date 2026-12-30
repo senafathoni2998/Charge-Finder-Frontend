@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import type { ReactNode } from 'react';
+import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchStations } from '../../../../api/stations';
 import type { UserCar } from '../../../../features/auth/authSlice';
@@ -45,6 +46,13 @@ const STATIONS = [
     at('Jauh', 60),
 ];
 
+const Where = () => <p>State: {JSON.stringify(useLocation().state)}</p>;
+const wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter>
+        {children}
+        <Where />
+    </MemoryRouter>
+);
 const show = (patch: Partial<Parameters<typeof LowBatteryDialog>[0]> = {}) => {
     const props = {
         open: true,
@@ -54,7 +62,7 @@ const show = (patch: Partial<Parameters<typeof LowBatteryDialog>[0]> = {}) => {
         onLocate: vi.fn(),
         ...patch,
     };
-    const { rerender } = render(<LowBatteryDialog {...props} />, { wrapper: MemoryRouter });
+    const { rerender } = render(<LowBatteryDialog {...props} />, { wrapper });
     return { ...props, change: (next: object) => rerender(<LowBatteryDialog {...props} {...next} />) };
 };
 
@@ -98,14 +106,30 @@ describe('LowBatteryDialog', () => {
         expect(screen.queryByText('Jauh')).not.toBeInTheDocument();
     });
 
-    it('leads there, in Google Maps and in the app', async () => {
+    it('leads there, and to its page', async () => {
+        show();
+        const nearest = within(await choice('Closest'));
+        expect(nearest.getByRole('link', { name: 'Directions' })).toHaveAttribute(
+            'href',
+            '/station/dekat/route',
+        );
+        // Known here already, so that the next page needs no connection for it.
+        fireEvent.click(nearest.getByRole('link', { name: 'Directions' }));
+        expect(await screen.findByText(/^State:/)).toHaveTextContent(
+            JSON.stringify({ to: { lat: STATIONS[0].lat, lng: STATIONS[0].lng, name: 'Dekat' } }),
+        );
+        expect(nearest.getByRole('link', { name: 'Dekat' })).toHaveAttribute('href', '/station/dekat');
+    });
+
+    it('leads there in Google Maps without a connection', async () => {
+        const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
         show();
         const nearest = within(await choice('Closest'));
         expect(nearest.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute(
             'href',
             `https://www.google.com/maps/dir/?api=1&destination=${STATIONS[0].lat},${STATIONS[0].lng}`,
         );
-        expect(nearest.getByRole('link', { name: 'Dekat' })).toHaveAttribute('href', '/station/dekat');
+        online.mockRestore();
     });
 
     it('takes one station for both when the closest one works', async () => {

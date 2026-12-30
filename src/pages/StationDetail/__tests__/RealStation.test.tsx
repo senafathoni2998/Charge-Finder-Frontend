@@ -102,6 +102,17 @@ describe('the page of a station that is really there', () => {
         Reflect.deleteProperty(navigator, 'geolocation');
     });
 
+    it('leads there itself', async () => {
+        await open();
+        fireEvent.click(screen.getByRole('button', { name: 'Directions' }));
+        expect(await screen.findByText('Went to /station/s1/route')).toBeInTheDocument();
+    });
+
+    it('does not lead to one that is not there any more', async () => {
+        await open({ source: { id: 480111, gone: true } as Station['source'] });
+        expect(screen.queryByRole('button', { name: 'Directions' })).not.toBeInTheDocument();
+    });
+
     it('says what is there, and nothing about what is free', async () => {
         await open();
         expect(screen.getByRole('heading', { level: 1, name: 'PLN ULP Banjar' })).toBeInTheDocument();

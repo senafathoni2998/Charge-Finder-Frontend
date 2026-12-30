@@ -10,6 +10,7 @@
     "addCar": "Tambah Mobil",
     "profile": "Profil",
     "trip": "Perencana Perjalanan",
+    "route": "Rute",
     "editCar": "Ubah Mobil"
   },
   "loading": "Memuat data...",

@@ -14,6 +14,7 @@ import TripForm, { type TripEnd } from "./components/TripForm";
 import TripMap from "./components/TripMap";
 import TripPlanResult from "./components/TripPlanResult";
 import { useTripPlanner } from "./hooks/useTripPlanner";
+import { forgetLastTrip, keepLastTrip, readLastTrip } from "./lastTrip";
 import {
   EMPTY_FORM,
   fillIn,
@@ -29,10 +30,11 @@ export default function TripPlannerPage() {
   const { t } = useTranslation("trip");
   const { cars, activeCar } = useCars();
   const geo = useGeoLocation();
-  const planner = useTripPlanner();
-  const { plan } = planner;
+  const [last] = useState(readLastTrip);
+  const planner = useTripPlanner(last);
+  const { plan, planned } = planner;
 
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(last?.form ?? EMPTY_FORM);
   // Mistakes are pointed out once the person has tried to plan the trip.
   const [tried, setTried] = useState(false);
   const [placing, setPlacing] = useState<TripEnd | null>(null);
@@ -54,6 +56,13 @@ export default function TripPlannerPage() {
   useEffect(() => {
     if (plan) bringIntoView(tripRef.current);
   }, [plan]);
+
+  useEffect(() => {
+    // Nothing changed yet. Keeping it again would start its day over at every visit.
+    if (planned && planned === last && form === last.form) return;
+    if (planned?.plan.feasible) keepLastTrip({ form, ...planned });
+    else forgetLastTrip();
+  }, [form, last, planned]);
 
   const change = (patch: Partial<TripFormState>) => {
     setForm((current) => ({ ...current, ...patch }));

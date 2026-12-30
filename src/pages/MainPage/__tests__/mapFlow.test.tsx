@@ -98,7 +98,13 @@ function setup({ path = '/', cars = [] as any[] } = {}) {
             },
         },
     });
-    router = createMemoryRouter([{ path: '/', element: <MainPage /> }], { initialEntries: [path] });
+    router = createMemoryRouter(
+        [
+            { path: '/', element: <MainPage /> },
+            { path: '*', element: null },
+        ],
+        { initialEntries: [path] },
+    );
     render(
         <Provider store={store}>
             <RouterProvider router={router} />
@@ -137,6 +143,34 @@ describe('map page: what the map shows', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
+    });
+
+    it('shows the way to a station itself', async () => {
+        setup();
+        await loaded();
+        await act(async () => map.mapActions.onRoute(map.stationData.stations[0]));
+        expect(url()).toBe('/station/a/route');
+    });
+
+    // The page for the way may not be on the phone yet, and Google Maps can have the map.
+    it('leaves that to Google Maps without a connection', async () => {
+        setup();
+        await loaded();
+        const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        const open = vi.spyOn(window, 'open').mockReturnValue(null);
+        try {
+            const [{ lat, lng }] = map.stationData.stations;
+            await act(async () => map.mapActions.onRoute(map.stationData.stations[0]));
+            expect(url()).not.toContain('/route');
+            expect(open).toHaveBeenCalledWith(
+                `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+                '_blank',
+                'noopener,noreferrer',
+            );
+        } finally {
+            online.mockRestore();
+            open.mockRestore();
+        }
     });
 
     const locate = (loc: { lat: number; lng: number }) =>

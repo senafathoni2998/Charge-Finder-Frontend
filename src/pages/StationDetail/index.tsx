@@ -23,7 +23,7 @@ import { goTo } from "../../utils/goTo";
 import { showBrowserNotification } from "../../utils/notifications";
 import { turnOnPush, type PushProgress, type PushState } from "../../utils/push";
 import { isReal } from "../../utils/stations";
-import { buildMapsUrl } from "../MainPage/utils";
+import { useOpenWay } from "../Route/hooks/useOpenWay";
 import AmenitiesSection from "./components/AmenitiesSection";
 import ChargePanel from "./components/ChargePanel";
 import ChargingDialog from "./components/ChargingDialog";
@@ -123,6 +123,7 @@ function SampleStation({
 }) {
   const { t } = useTranslation("stationDetail");
   const navigate = useNavigate();
+  const openWay = useOpenWay();
   const detour = useDetour();
   const signedIn = useAppSelector((state) => state.auth.isAuthenticated);
   const userId = useAppSelector((state) => state.auth.userId);
@@ -317,13 +318,7 @@ function SampleStation({
           }
           cars={cars}
           distanceKm={distanceKm}
-          onOpenMaps={() =>
-            window.open(
-              buildMapsUrl(station.lat, station.lng),
-              "_blank",
-              "noopener,noreferrer",
-            )
-          }
+          onRoute={() => openWay(station)}
           onShare={() => void shareStation(station, () => openDialog("share"))}
           onReserve={
             signedIn &&

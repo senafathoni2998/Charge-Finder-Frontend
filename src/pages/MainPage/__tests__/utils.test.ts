@@ -1,26 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-    buildMapsUrl,
     countActiveFilters,
     filterSummary,
     pointsToFrame,
     stationPrice,
 } from '../utils';
-
-describe('buildMapsUrl', () => {
-    // It used to open a search for the bare coordinates, which shows a pin with no
-    // name. Someone tapping this wants to drive there.
-    it('opens directions to the station', () => {
-        expect(buildMapsUrl(-6.2009, 106.8167)).toBe(
-            'https://www.google.com/maps/dir/?api=1&destination=-6.2009,106.8167'
-        );
-    });
-
-    it('works anywhere on the map', () => {
-        expect(buildMapsUrl(51.5074, 0.1278)).toContain('destination=51.5074,0.1278');
-        expect(buildMapsUrl(0, 0)).toContain('destination=0,0');
-    });
-});
 
 describe('stationPrice', () => {
     it('is not known of every real station', () => {

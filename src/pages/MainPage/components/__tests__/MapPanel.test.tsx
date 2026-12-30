@@ -53,11 +53,11 @@ vi.mock('../../../components/Map/MapCanvas', () => {
 
 // Mock SelectedStationCard component
 vi.mock('../SelectedStationCard', () => ({
-    default: ({ station, onViewDetails, onOpenMaps }: any) => (
+    default: ({ station, onViewDetails, onRoute }: any) => (
         <div data-testid="selected-station-card">
             <div>{station.name}</div>
             <button onClick={onViewDetails}>View Details</button>
-            <button onClick={onOpenMaps}>Open Maps</button>
+            <button onClick={onRoute}>Route</button>
         </div>
     ),
 }));
@@ -77,7 +77,7 @@ describe('MapPanel', () => {
 
     const createMapActions = (overrides?: Partial<MapPanelActions>): MapPanelActions => ({
         onViewDetails: vi.fn(),
-        onOpenMaps: vi.fn(),
+        onRoute: vi.fn(),
         ...overrides,
     });
 
@@ -210,8 +210,8 @@ describe('MapPanel', () => {
         expect(onViewDetails).toHaveBeenCalledWith('station-1');
     });
 
-    it('should call onOpenMaps with station when Open Maps is clicked', () => {
-        const onOpenMaps = vi.fn();
+    it('should call onRoute with station when Route is clicked', () => {
+        const onRoute = vi.fn();
         const selectedStation: StationWithDistance = {
             ...mockStations[0],
         };
@@ -222,15 +222,15 @@ describe('MapPanel', () => {
                     selectedId: 'station-1',
                     selectedStation,
                 })}
-                mapActions={createMapActions({ onOpenMaps })}
+                mapActions={createMapActions({ onRoute })}
                 viewState={createViewState()}
             />
         );
 
-        const openMapsButton = screen.getByText('Open Maps');
-        fireEvent.click(openMapsButton);
+        const routeButton = screen.getByText('Route');
+        fireEvent.click(routeButton);
 
-        expect(onOpenMaps).toHaveBeenCalledWith(selectedStation);
+        expect(onRoute).toHaveBeenCalledWith(selectedStation);
     });
 
     it('should handle empty stations array', () => {

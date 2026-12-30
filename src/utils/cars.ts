@@ -78,6 +78,21 @@ export const isBatteryRecent = ({
   !lastBatteryUpdatedAt ||
   !(Date.now() - Date.parse(lastBatteryUpdatedAt) > BATTERY_RECENT_MS);
 
+/** What a car uses when its driver did not say. */
+export const KWH_PER_100_KM = 18;
+
+/**
+ * What is left in the battery after so many kilometres, in percent. Below zero when it is
+ * not enough, and null when nobody knows what is in it now.
+ */
+export const batteryAfter = (car: UserCar | null, km: number): number | null =>
+  car?.batteryPercent == null ||
+  !car.batteryCapacity ||
+  !isBatteryRecent(car) ||
+  isCarCharging(car)
+    ? null
+    : car.batteryPercent - (km * KWH_PER_100_KM) / car.batteryCapacity;
+
 /** Whether a car can plug in here. One without listed plugs is not ruled out. */
 export const carFits = (car: UserCar, connectors: Connector[]): boolean =>
   !car.connectorTypes.length ||

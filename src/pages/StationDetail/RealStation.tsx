@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../app/hooks";
 import { SEO } from "../../components";
-import { buildMapsUrl } from "../MainPage/utils";
+import { useOpenWay } from "../Route/hooks/useOpenWay";
 import CloseStation from "./components/CloseStation";
 import ConnectorsSection from "./components/ConnectorsSection";
 import OperatorPanel from "./components/OperatorPanel";
@@ -37,6 +37,7 @@ export default function RealStation({
   const { cars } = garage;
   const [opened, setOpened] = useState<"report" | "share" | null>(null);
   const [thanks, setThanks] = useState(false);
+  const openWay = useOpenWay();
 
   const panel = (
     <OperatorPanel station={station} onFindAnother={() => navigate("/")} />
@@ -61,15 +62,10 @@ export default function RealStation({
           isChargingHere={false}
           cars={cars}
           distanceKm={distanceKm}
-          onOpenMaps={
+          onRoute={
             station.source?.gone
               ? undefined
-              : () =>
-                  window.open(
-                    buildMapsUrl(station.lat, station.lng),
-                    "_blank",
-                    "noopener,noreferrer",
-                  )
+              : () => openWay(station)
           }
           onShare={() => void shareStation(station, () => setOpened("share"))}
           onReport={

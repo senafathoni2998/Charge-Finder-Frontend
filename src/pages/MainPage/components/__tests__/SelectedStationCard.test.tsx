@@ -25,10 +25,10 @@ const mockStation: StationWithDistance = {
 describe('SelectedStationCard', () => {
     it('should render station name', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Test Station')).toBeInTheDocument();
@@ -36,10 +36,10 @@ describe('SelectedStationCard', () => {
 
     it('should render station address', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('123 Test St')).toBeInTheDocument();
@@ -47,10 +47,10 @@ describe('SelectedStationCard', () => {
 
     it('should render all connector chips', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('CCS2 • 150kW')).toBeInTheDocument();
@@ -59,10 +59,10 @@ describe('SelectedStationCard', () => {
 
     it('should render distance', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('5.5 km away')).toBeInTheDocument();
@@ -70,10 +70,10 @@ describe('SelectedStationCard', () => {
 
     it('should render status chip', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Available')).toBeInTheDocument();
@@ -81,11 +81,11 @@ describe('SelectedStationCard', () => {
 
     it('should render Charging status when isChargingHere is true', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
         const chargingStation = { ...mockStation, isChargingHere: true };
 
         render(
-            <SelectedStationCard station={chargingStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={chargingStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Charging')).toBeInTheDocument();
@@ -93,10 +93,10 @@ describe('SelectedStationCard', () => {
 
     it('should call onViewDetails when View details button is clicked', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         const viewDetailsButton = screen.getByText('View details');
@@ -105,26 +105,26 @@ describe('SelectedStationCard', () => {
         expect(onViewDetails).toHaveBeenCalledTimes(1);
     });
 
-    it('should call onOpenMaps when maps button is clicked', () => {
+    it('should call onRoute when the button for the way there is clicked', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
-        const mapsButton = screen.getByLabelText('Open in Google Maps');
-        fireEvent.click(mapsButton);
+        const routeButton = screen.getByRole('button', { name: 'Directions' });
+        fireEvent.click(routeButton);
 
-        expect(onOpenMaps).toHaveBeenCalledTimes(1);
+        expect(onRoute).toHaveBeenCalledTimes(1);
     });
 
     it('should render updated time', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         expect(screen.getByText('Updated just now')).toBeInTheDocument();
@@ -132,10 +132,10 @@ describe('SelectedStationCard', () => {
 
     it('should have View details button as contained variant', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
         const viewDetailsButton = screen.getByText('View details');
@@ -144,14 +144,14 @@ describe('SelectedStationCard', () => {
 
     it('should have maps button as outlined variant', () => {
         const onViewDetails = vi.fn();
-        const onOpenMaps = vi.fn();
+        const onRoute = vi.fn();
 
         render(
-            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onOpenMaps={onOpenMaps} onClose={vi.fn()} />
+            <SelectedStationCard station={mockStation} onViewDetails={onViewDetails} onRoute={onRoute} onClose={vi.fn()} />
         );
 
-        const mapsButton = screen.getByLabelText('Open in Google Maps');
-        expect(mapsButton).toBeInTheDocument();
+        const routeButton = screen.getByRole('button', { name: 'Directions' });
+        expect(routeButton).toBeInTheDocument();
     });
 
     // There was no way to put the card away: it covered the map until another
@@ -162,7 +162,7 @@ describe('SelectedStationCard', () => {
             <SelectedStationCard
                 station={mockStation}
                 onViewDetails={vi.fn()}
-                onOpenMaps={vi.fn()}
+                onRoute={vi.fn()}
                 onClose={onClose}
             />
         );
@@ -179,7 +179,7 @@ describe('SelectedStationCard', () => {
                     connectors: [{ type: 'CCS2', powerKW: 100, ports: 4, availablePorts: 2 }],
                 }}
                 onViewDetails={vi.fn()}
-                onOpenMaps={vi.fn()}
+                onRoute={vi.fn()}
                 onClose={vi.fn()}
             />
         );
@@ -196,7 +196,7 @@ describe('SelectedStationCard', () => {
             <SelectedStationCard
                 station={{ ...mockStation, ...found }}
                 onViewDetails={vi.fn()}
-                onOpenMaps={vi.fn()}
+                onRoute={vi.fn()}
                 onClose={vi.fn()}
             />
         );

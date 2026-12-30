@@ -15,9 +15,11 @@ import {
 } from "@mui/material";
 import DirectionsIcon from "@mui/icons-material/Directions";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { fetchStations } from "../../../api/stations";
 import { StationCredit, StationLink, TrustBadge } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
+import { useOnlineStatus } from "../../../hooks/useOnlineStatus";
 import { useRequest } from "../../../hooks/useRequest";
 import type { ConnectorType, Station } from "../../../models/model";
 import { UI } from "../../../theme/theme";
@@ -25,8 +27,8 @@ import { formatDistance } from "../../../utils/distance";
 import { formatAmount, parseAmount } from "../../../utils/energy";
 import { loadNearbyStations } from "../../../utils/nearbyStationsCache";
 import { formatTimeAgo } from "../../../utils/time";
+import { buildMapsUrl, wayTo } from "../../Route/place";
 import { findReachable, type Reachable } from "../reach";
-import { buildMapsUrl } from "../utils";
 import StationFacts from "./StationFacts";
 
 // Further than a driver with little left can go, so another number needs no new search.
@@ -326,6 +328,7 @@ function Choice({
   rangeKm: number | null;
 }) {
   const { t } = useTranslation("mainPage");
+  const isOnline = useOnlineStatus();
   const distance = formatDistance(roadKm);
   const left = rangeKm === null ? null : rangeKm - roadKm;
   const hasReports = station.trustScore != null || station.trustSampleCount;
@@ -365,17 +368,30 @@ function Choice({
             {t("lowBattery.noReports")}
           </Typography>
         )}
-        <Button
-          variant="contained"
-          component="a"
-          href={buildMapsUrl(station.lat, station.lng)}
-          target="_blank"
-          rel="noopener noreferrer"
-          startIcon={<DirectionsIcon />}
-          sx={{ alignSelf: "flex-start" }}
-        >
-          {t("station.openInMaps")}
-        </Button>
+        {isOnline ? (
+          <Button
+            variant="contained"
+            component={Link}
+            {...wayTo(station)}
+            startIcon={<DirectionsIcon />}
+            sx={{ alignSelf: "flex-start" }}
+          >
+            {t("station.route")}
+          </Button>
+        ) : (
+          // This list works without a connection. The page for the way does not.
+          <Button
+            variant="contained"
+            component="a"
+            href={buildMapsUrl(station)}
+            target="_blank"
+            rel="noopener noreferrer"
+            startIcon={<DirectionsIcon />}
+            sx={{ alignSelf: "flex-start" }}
+          >
+            {t("route:openMaps")}
+          </Button>
+        )}
       </Stack>
     </Box>
   );

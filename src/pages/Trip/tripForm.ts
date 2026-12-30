@@ -2,7 +2,7 @@ import type { PlanInput, SavedTrip, TripPoint } from "../../api/trips";
 import type { UserCar } from "../../features/auth/authSlice";
 import i18n from "../../i18n";
 import type { ConnectorType } from "../../models/model";
-import { isBatteryRecent } from "../../utils/cars";
+import { isBatteryRecent, KWH_PER_100_KM } from "../../utils/cars";
 
 export const CONNECTOR_TYPES: ConnectorType[] = ["CCS2", "Type2", "CHAdeMO"];
 
@@ -52,7 +52,7 @@ export const EMPTY_FORM: TripFormState = {
   chargeToPercent: "80",
   minPowerKW: null,
   maxDetourKm: "25",
-  efficiencyKwhPer100Km: "18",
+  efficiencyKwhPer100Km: String(KWH_PER_100_KM),
   connectorTypes: null,
 };
 

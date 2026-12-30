@@ -1,0 +1,150 @@
+{
+ "credit": "Roads: © OpenStreetMap contributors, ODbL. Asked of Valhalla on 29 December 2026.",
+ "km": 10.755,
+ "minutes": 30.92,
+ "toll": false,
+ "ferry": false,
+ "line": "vi|wJwjkwjE|\\O@eJiEDwBFeXxAiN~@uK~@iPxAe@As@IkLmEqFmCuB}@kB_AgFwBoFhA}KhC}GpAu@jDkC`JeA`Ee@tBuGbVwAfDmBnCwBbBaClAwCz@_CXcBDkEEcC[wR{CyQmCeDYoCG_CJmBb@gB~@yAvAsBhCkArBy@|Bc@pBYbCQbDUt}@?zNAzJC~RAbBY|pAE|EGpdBDfLdF~N~CfFxFbFv@\\bEfAtLVdXZvfBhBnZf@hB@x|@`AhXBteEbDvFFjDBfO[bHg@vG{@hQwBj@EdEUl@c@hAo@fCu@nCUpCHjCj@~At@`At@TPfArAnC@~@?~Cj@lB@hl@yA~EK`CEdZi@hCEf@AxFKfFQfTcAjG[pDKfBCfSg@lEK|I]vZw@fKYxIQfSSdCAtMBnG@|FTpGPzHRlDJb@@fFHdON`UTlABnDHhDHlCDzF?xf@`AzADna@v@jSTxRPbFDtJJxNLvFBnc@n@zPZxDFzF@fJG|DAbt@i@~\\a@zACdf@a@|CEp^YjRMdEe@bDoAxDwBrGqDpAy@dAo@dFmCh@[h@Yj@Wl@Ul@Ql@Qn@Mn@Mp@IJAb@Ep@Cp@Cp@?n@?p@Bp@DX?xAXbAR~@V~@\\z@^z@d@v@f@r@j@jAhAHHhA|APZvCbCl@Zr@Xv@Zr@TvA\\|AP|FFlOInIGjBAvBCzKSjHInPMdGG~KItJD|BElk@e@vS_@`EIvEGhGEvDCjCCzFEtAAtGEbe@DtDBpZNrRl@tOrAzb@vFnWxDrG~@|e@hGlHbAdJ|AxGv@`z@lJtAJjRzAjNv@~i@fDpCJfQr@lx@|DrNr@jBLz[nB|DZ~E`@~@HfEh@tIv@pTvCdSvDnDx@zFtA|^~JlKhD~^vNvT`JxB|@fInDtKnEvQrHhRrHxB|@nTxIlClApSpIdDxAlWbMvDhBjFtCvC|A~QxLvDfCdRhNbDfCjA~@dEfDbGxFjHzGvDnA`GpD|J|FlAnAnHnJhDzGnDfHpAtB^dBr^bg@xMzQJJlJnMX`@tMpQ|Ub\\pEhG`ApAvFzHzJ`NX^zDlFzYba@lKvNtPlUvC`E`i@ht@nRvWxUv\\zd@ln@fe@dn@pJhMhKfNf}@vmA`QdY`b@xt@~LtUxUxb@rC`F`BpCdFlIpBfDzBnDbGhJ~DdGpQtXnJzMhCvDxDlFpCrEjJ|M`CtD~LhQfBhCdCdDbJ`NzOfUfTp[~x@nkAdEfG`NzRrH~KjEvFdWt]tMxPfQpTnBnBpAbA`Ap@rA`@~A^vA\\vDr@nAJ~@Hx@Nx@Vx@^~@h@fAt@tAv@hAjArA~AbBfCXb@pEpGxCvCpEvCvBdAdWhJxYtIbFhAhGrApIzAvEt@~Eh@tFb@zJv@dJj@nM`@`ILlQBb[Abk@E~MJjs@EhGDlG@xvAp@fEDbGDnCDzMCbN@vR?|CCtACjE`@|DFbF?nM?zDBzF@dWDrZDhE?pB@jB?zMAbCEbCUtB]p@AhDE|JChEChEEnIAbKAz@?hb@?vYAxJArG?pBEzB@pBNpM|BdCh@~GxB|T|GzF|ApFR|VIrC@jd@KlA@rWAAvFkJKiVB",
+ "steps": [
+  {
+   "kind": "start",
+   "at": 0,
+   "km": 0.053,
+   "seconds": 17.462,
+   "text": "Berkendara ke arah selatan.",
+   "early": "Berkendara ke arah selatan.",
+   "now": "Berkendara ke arah selatan. Lalu, Belok kiri.",
+   "after": "Lanjutkan sejauh 50 meter."
+  },
+  {
+   "kind": "left",
+   "at": 1,
+   "km": 0.02,
+   "seconds": 8.55,
+   "text": "Belok kiri.",
+   "early": "Belok kiri.",
+   "now": "Belok kiri. Lalu, Belok kiri.",
+   "after": "Lanjutkan sejauh 20 meter."
+  },
+  {
+   "kind": "left",
+   "at": 2,
+   "km": 0.219,
+   "seconds": 74.026,
+   "text": "Belok kiri.",
+   "early": "Belok kiri.",
+   "now": "Belok kiri.",
+   "after": "Lanjutkan sejauh 200 meter."
+  },
+  {
+   "kind": "slightLeft",
+   "at": 15,
+   "km": 0.054,
+   "seconds": 9.15,
+   "text": "Belok sedikit ke kiri untuk masuk ke Jalan Medan Merdeka Timur.",
+   "early": "Belok sedikit ke kiri untuk masuk ke Jalan Medan Merdeka Timur.",
+   "now": "Belok sedikit ke kiri untuk masuk ke Jalan Medan Merdeka Timur. Lalu, Belok kiri ke Jalan Medan Merdeka Utara.",
+   "after": "Lanjutkan sejauh 60 meter."
+  },
+  {
+   "kind": "left",
+   "at": 18,
+   "km": 0.898,
+   "seconds": 149.491,
+   "text": "Belok kiri ke Jalan Medan Merdeka Utara.",
+   "early": "Belok kiri ke Jalan Medan Merdeka Utara.",
+   "now": "Belok kiri ke Jalan Medan Merdeka Utara.",
+   "after": "Lanjutkan sejauh 900 meter."
+  },
+  {
+   "kind": "left",
+   "at": 55,
+   "km": 1.032,
+   "seconds": 176.657,
+   "text": "Belok kiri ke Jalan Medan Merdeka Barat.",
+   "early": "Belok kiri ke Jalan Medan Merdeka Barat.",
+   "now": "Belok kiri ke Jalan Medan Merdeka Barat.",
+   "after": "Lanjutkan sejauh 1 kilometer."
+  },
+  {
+   "kind": "roundabout",
+   "at": 76,
+   "km": 0.06,
+   "seconds": 13.033,
+   "text": "Masuk ke bundaran dan ambil jalur keluar kedua ke Jalan Mohammad Husni Thamrin.",
+   "early": "Masuk ke bundaran dan ambil jalur keluar kedua ke Jalan Mohammad Husni Thamrin.",
+   "now": "Masuk ke bundaran dan ambil jalur keluar kedua ke Jalan Mohammad Husni Thamrin.",
+   "after": ""
+  },
+  {
+   "kind": "roundaboutExit",
+   "at": 86,
+   "km": 1.549,
+   "seconds": 258.106,
+   "text": "Keluar dari bundaran ke Jalan Mohammad Husni Thamrin.",
+   "early": "Keluar dari bundaran ke Jalan Mohammad Husni Thamrin.",
+   "now": "Keluar dari bundaran ke Jalan Mohammad Husni Thamrin.",
+   "after": "Lanjutkan sejauh 1,5 kilometer."
+  },
+  {
+   "kind": "roundabout",
+   "at": 154,
+   "km": 0.092,
+   "seconds": 19.692,
+   "text": "Masuk ke bundaran dan ambil jalur keluar ketiga ke Jalan Jenderal Sudirman.",
+   "early": "Masuk ke bundaran dan ambil jalur keluar ketiga ke Jalan Jenderal Sudirman.",
+   "now": "Masuk ke bundaran dan ambil jalur keluar ketiga ke Jalan Jenderal Sudirman.",
+   "after": ""
+  },
+  {
+   "kind": "roundaboutExit",
+   "at": 184,
+   "km": 2.228,
+   "seconds": 365.188,
+   "text": "Keluar dari bundaran ke Jalan Jenderal Sudirman.",
+   "early": "Keluar dari bundaran ke Jalan Jenderal Sudirman.",
+   "now": "Keluar dari bundaran ke Jalan Jenderal Sudirman.",
+   "after": "Lanjutkan sejauh 2 kilometer."
+  },
+  {
+   "kind": "keepLeft",
+   "at": 271,
+   "km": 3.67,
+   "seconds": 607.541,
+   "text": "Tetap di jalur kiri untuk melanjutkan perjalanan di Jalan Jenderal Sudirman.",
+   "early": "Tetap di jalur kiri untuk melanjutkan perjalanan di Jalan Jenderal Sudirman.",
+   "now": "Tetap di jalur kiri untuk melanjutkan perjalanan di Jalan Jenderal Sudirman.",
+   "after": "Lanjutkan sejauh 4 kilometer."
+  },
+  {
+   "kind": "keepRight",
+   "at": 388,
+   "km": 0.803,
+   "seconds": 131.686,
+   "text": "Tetap di jalur kanan untuk masuk ke Jalan Sisingamangaraja.",
+   "early": "Tetap di jalur kanan untuk masuk ke Jalan Sisingamangaraja.",
+   "now": "Tetap di jalur kanan untuk masuk ke Jalan Sisingamangaraja.",
+   "after": "Lanjutkan sejauh 800 meter."
+  },
+  {
+   "kind": "uturnRight",
+   "at": 429,
+   "km": 0.075,
+   "seconds": 24.616,
+   "text": "Putar balik ke kanan untuk masuk ke Jalan Panglima Polim Raya.",
+   "early": "Putar balik ke kanan untuk masuk ke Jalan Panglima Polim Raya.",
+   "now": "Putar balik ke kanan untuk masuk ke Jalan Panglima Polim Raya.",
+   "after": "Lanjutkan sejauh 80 meter."
+  },
+  {
+   "kind": "arrive",
+   "at": 432,
+   "km": 0,
+   "seconds": 0,
+   "text": "Anda telah tiba di tujuan.",
+   "early": "Anda akan tiba di tujuan.",
+   "now": "Anda telah tiba di tujuan.",
+   "after": ""
+  }
+ ]
+}

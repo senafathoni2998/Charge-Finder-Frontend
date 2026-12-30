@@ -13,12 +13,14 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import DirectionsIcon from "@mui/icons-material/Directions";
 import ErrorRoundedIcon from "@mui/icons-material/ErrorRounded";
 import { useTranslation } from "react-i18next";
+import { Link as RouterLink, type LinkProps } from "react-router";
 import { serverMessage } from "../../../api/messages";
 import type { PlanLeg, TripPlan, TripPoint } from "../../../api/trips";
 import { StationCredit, StationLink, TrustBadge } from "../../../components";
 import { CARD_SX, UI } from "../../../theme/theme";
 import { formatDistance } from "../../../utils/distance";
 import { formatDrive } from "../../../utils/time";
+import { wayTo } from "../../Route/place";
 import type { SaveState } from "../hooks/useTripPlanner";
 import { pointLabel } from "../../../utils/places";
 import { isUnreliable } from "../../../utils/trust";
@@ -89,6 +91,26 @@ const legText = ({ distanceKm, minutes }: PlanLeg) =>
     : `${formatDistance(distanceKm)} (${formatDrive(minutes)})`;
 
 const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" };
+
+/** The way to one of the places, from wherever the car is by then. */
+function RouteLink({
+  name,
+  ...link
+}: Pick<LinkProps, "to" | "state"> & { name: string }) {
+  const { t } = useTranslation("trip");
+  return (
+    <Button
+      component={RouterLink}
+      {...link}
+      size="small"
+      startIcon={<DirectionsIcon />}
+      aria-label={`${t("result.routeHere")}: ${name}`}
+      sx={{ alignSelf: "flex-start", ml: -0.5, mt: 0.25 }}
+    >
+      {t("result.routeHere")}
+    </Button>
+  );
+}
 
 /** The planned trip, or why there is none. */
 export default function TripPlanResult({
@@ -191,6 +213,10 @@ export default function TripPlanResult({
                 {isUnreliable(stop.station) ? (
                   <Detail>{t("result.unreliableStop")}</Detail>
                 ) : null}
+                <RouteLink
+                  {...wayTo({ ...stop.station, name: stop.station.name ?? t("result.station") })}
+                  name={stop.station.name ?? t("result.station")}
+                />
               </Step>
             ))}
             <Step pin="B" color={TRIP_COLORS.destination}>
@@ -205,6 +231,18 @@ export default function TripPlanResult({
                   })}
                 </Detail>
               ) : null}
+              <RouteLink
+                to="/route"
+                // Not in the address: it can be where somebody lives.
+                state={{
+                  to: {
+                    lat: plan.destination.lat,
+                    lng: plan.destination.lng,
+                    name: pointLabel(plan.destination),
+                  },
+                }}
+                name={pointLabel(plan.destination)}
+              />
             </Step>
           </Stack>
 

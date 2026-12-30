@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TripPlan } from "../../../../api/trips";
 import TripPlanResult from "../TripPlanResult";
@@ -65,10 +65,51 @@ describe("TripPlanResult", () => {
     const steps = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(steps.map((step) => step.textContent)).toEqual([
       "AJakarta, IndonesiaLeave with 90%",
-      "1Midway ChargeAfter 60 km, arrive with 25%, charge to 80%CCS2, 120 kW",
-      "BKota Bandung, Jawa BaratAfter 70 km, arrive with 57%",
+      "1Midway ChargeAfter 60 km, arrive with 25%, charge to 80%CCS2, 120 kWDirections to here",
+      "BKota Bandung, Jawa BaratAfter 70 km, arrive with 57%Directions to here",
     ]);
     expect(screen.getByRole("link", { name: "Midway Charge" })).toHaveAttribute("href", "/station/s1");
+  });
+
+  it("leads to every stop itself", () => {
+    show();
+    expect(screen.getByRole("link", { name: "Directions to here: Midway Charge" })).toHaveAttribute(
+      "href",
+      "/station/s1/route",
+    );
+  });
+
+  // It can be where somebody lives, and addresses are remembered and counted.
+  it("leads to the destination without putting it in the address", () => {
+    const Elsewhere = () => {
+      const { pathname, search, state } = useLocation();
+      return <p>{JSON.stringify([pathname + search, state])}</p>;
+    };
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <TripPlanResult
+                plan={plan}
+                onSave={onSave}
+                saveState={{ saving: false, saved: false, error: null }}
+              />
+            }
+          />
+          <Route path="*" element={<Elsewhere />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      screen.getByRole("link", { name: "Directions to here: Kota Bandung, Jawa Barat" }),
+    );
+    expect(
+      screen.getByText(
+        JSON.stringify(["/route", { to: { lat: -6.9, lng: 107.6, name: "Kota Bandung, Jawa Barat" } }]),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says whose data the stations are, when there are any", () => {
@@ -146,8 +187,8 @@ describe("TripPlanResult", () => {
       const steps = within(screen.getByRole("list")).getAllByRole("listitem");
       expect(steps.map((step) => step.textContent)).toEqual([
         "AJakarta, IndonesiaLeave with 90%",
-        "1Midway ChargeAfter 60 km (50 min), arrive with 25%, charge to 80%CCS2, 120 kW",
-        "BKota Bandung, Jawa BaratAfter 70 km (2 hr 10 min), arrive with 57%",
+        "1Midway ChargeAfter 60 km (50 min), arrive with 25%, charge to 80%CCS2, 120 kWDirections to here",
+        "BKota Bandung, Jawa BaratAfter 70 km (2 hr 10 min), arrive with 57%Directions to here",
       ]);
     });
 

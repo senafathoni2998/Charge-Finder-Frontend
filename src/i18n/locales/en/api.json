@@ -43,6 +43,9 @@
   "history": {
     "loadFailed": "Could not load charging history."
   },
+  "directions": {
+    "failed": "Directions are not available right now."
+  },
   "geocode": {
     "invalidCoordinates": "Invalid coordinates.",
     "resolveFailed": "Could not resolve address.",

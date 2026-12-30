@@ -22,6 +22,7 @@ import enAddStation from "./locales/en/addStation.json";
 import enEditStation from "./locales/en/editStation.json";
 import enAddUser from "./locales/en/addUser.json";
 import enTrip from "./locales/en/trip.json";
+import enRoute from "./locales/en/route.json";
 import enNotFound from "./locales/en/notFound.json";
 import enRouteError from "./locales/en/routeError.json";
 import enSeo from "./locales/en/seo.json";
@@ -43,6 +44,7 @@ import idAddStation from "./locales/id/addStation.json";
 import idEditStation from "./locales/id/editStation.json";
 import idAddUser from "./locales/id/addUser.json";
 import idTrip from "./locales/id/trip.json";
+import idRoute from "./locales/id/route.json";
 import idNotFound from "./locales/id/notFound.json";
 import idRouteError from "./locales/id/routeError.json";
 import idSeo from "./locales/id/seo.json";
@@ -64,6 +66,7 @@ export const namespaces = [
   "editStation",
   "addUser",
   "trip",
+  "route",
   "notFound",
   "routeError",
   "seo",
@@ -92,6 +95,7 @@ export const resources = {
     editStation: enEditStation,
     addUser: enAddUser,
     trip: enTrip,
+    route: enRoute,
     notFound: enNotFound,
     routeError: enRouteError,
     seo: enSeo,
@@ -114,6 +118,7 @@ export const resources = {
     editStation: idEditStation,
     addUser: idAddUser,
     trip: idTrip,
+    route: idRoute,
     notFound: idNotFound,
     routeError: idRouteError,
     seo: idSeo,
