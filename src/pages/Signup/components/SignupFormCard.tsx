@@ -19,7 +19,13 @@ import LocationCityIcon from "@mui/icons-material/LocationCity";
 import LockIcon from "@mui/icons-material/Lock";
 import PersonIcon from "@mui/icons-material/Person";
 import { useTranslation } from "react-i18next";
-import { AuthCard, PasswordField, PhotoPicker, TermsNote } from "../../../components";
+import {
+  AuthCard,
+  GoogleSignIn,
+  PasswordField,
+  PhotoPicker,
+  TermsNote,
+} from "../../../components";
 import { usePhoto } from "../../../hooks/usePhoto";
 import { UI } from "../../../theme/theme";
 import { bringIntoView } from "../../../utils/scroll";
@@ -75,6 +81,9 @@ export default function SignupFormCard({
 
   return (
     <AuthCard title={t("card.title")} subtitle={t("card.subtitle")}>
+      {/* First, as it saves them the whole form. */}
+      <GoogleSignIn side="above" />
+
       <Stack component="form" onSubmit={submit} noValidate spacing={2}>
         <TextField
           placeholder={t("fields.name.placeholder")}

@@ -76,3 +76,35 @@ export async function changePasswordRequest({
   });
   return result.ok ? { ok: true } : { ok: false, error: result.error };
 }
+
+/** Everything that the app keeps about this person, for them to take along. */
+export async function ownDataRequest(): Promise<
+  { ok: true; data: unknown } | { ok: false; error: string }
+> {
+  const failed = i18n.t("profile.copyFailed", { ns: "api" });
+  const result = await apiRequest<{ account?: unknown }>("/profile/export", {
+    // It can have a photo in it, and the history of years.
+    timeoutMs: 60_000,
+    fallbackError: failed,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  // They may delete the account next, so this has to be the real thing.
+  return result.data?.account
+    ? { ok: true, data: result.data }
+    : { ok: false, error: failed };
+}
+
+/**
+ * Deletes the account of this person, and what belongs to it. There is no way back. An
+ * account without a password takes its address instead.
+ */
+export async function deleteAccountRequest(
+  proof: { currentPassword: string } | { email: string },
+): Promise<ProfileRequestResult> {
+  const result = await apiRequest("/profile/delete-account", {
+    method: "POST",
+    body: proof,
+    fallbackError: i18n.t("profile.deleteFailed", { ns: "api" }),
+  });
+  return result.ok ? { ok: true } : { ok: false, error: result.error };
+}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import ChangeEmailDialog from "../ChangeEmailDialog";
@@ -33,6 +33,14 @@ describe("ChangeEmailDialog", () => {
         currentPassword: "secret1",
       }),
     );
+  });
+
+  it("says what happens to signing in with Google, to whoever does", () => {
+    show();
+    expect(screen.queryByText(/Google/)).toBeNull();
+    cleanup();
+    show({ hasGoogle: true });
+    expect(screen.getByText(/Google as before no longer opens this account/)).toBeInTheDocument();
   });
 
   it.each([

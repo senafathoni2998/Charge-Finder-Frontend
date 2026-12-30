@@ -51,6 +51,10 @@ vi.mock('../../pages/Login', () => ({
     default: () => 'Login', 
     loginAction: () => 'loginAction' 
 }));
+vi.mock('../../pages/GoogleReturn', () => ({
+    default: () => 'GoogleReturn',
+    googleReturnLoader: () => 'googleReturnLoader',
+}));
 vi.mock('../../pages/Signup', () => ({ 
     default: () => 'Signup', 
     signupAction: () => 'signupAction' 
@@ -88,6 +92,7 @@ describe('Router Configuration', () => {
         expect(routeConfig.map((route: any) => route.path)).toEqual([
             '/',
             '/login',
+            '/login/google',
             '/signup',
             '/forgot-password',
             '/reset-password',
@@ -189,6 +194,15 @@ describe('Router Configuration', () => {
         expect(addUserLoaded.Component()).toBe('AddUser');
         // AddUser is now a client-side react-hook-form form — no route action.
         expect(addUserLoaded.action).toBeUndefined();
+    });
+
+    // Not behind the guard: it signs somebody in, also when somebody else was before.
+    it('should let somebody in who comes back from Google', async () => {
+        const page = findRoute(getRouteConfig(), '/login/google');
+        const loaded = await page.lazy();
+        expect(loaded.Component()).toBe('GoogleReturn');
+        expect(loaded.loader()).toBe('googleReturnLoader');
+        expect(page.errorElement).toBeDefined();
     });
 
     // Somebody who is still signed in on this device can have forgotten it as well.

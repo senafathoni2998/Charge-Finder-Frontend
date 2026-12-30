@@ -38,6 +38,7 @@
         "title": "Yang disimpan di akun Anda",
         "items": [
           "Nama, email, wilayah, dan foto profil. Kata sandi disimpan dalam bentuk acak, jadi kami pun tidak bisa membacanya.",
+          "Kalau Anda masuk dengan Google, nomor akun Google Anda, supaya kami mengenali Anda lagi. Kami juga mencatat kapan email Anda terbukti milik Anda.",
           "Mobil dan isi baterainya, tiket, riwayat pengisian daya, reservasi, dan perjalanan yang Anda simpan, termasuk titik asal dan tujuannya.",
           "Ulasan dan laporan kondisi. Laporan kondisi menyimpan posisi Anda saat itu, untuk memastikan Anda memang berada di stasiunnya.",
           "Kalau Anda menyalakan pemberitahuan, alamat dari browser Anda untuk mengirimnya."
@@ -59,6 +60,7 @@
           "FOSSGIS menerima titik asal dan tujuan untuk menghitung rute dan jarak, tanpa nama Anda.",
           "Google Maps menerima titik rute Anda, hanya kalau Anda memilih membukanya di sana.",
           "Resend mengirim email kami. Alamat email Anda dan isi emailnya tersimpan di sana selama 30 hari.",
+          "Google tahu bahwa Anda memakai ChargeFinder, hanya kalau Anda memilih masuk dengan Google. Dari sana kami menerima nama, alamat email, dan nomor akun Anda, bukan kata sandinya.",
           "Google, Apple, Mozilla, atau Microsoft meneruskan pemberitahuan yang Anda nyalakan, dalam bentuk terenkripsi.",
           "Vercel, Cloudflare, MongoDB Atlas, dan penyedia server kami menjalankan halaman, server, dan databasenya. Vercel juga menghitung kunjungan dan kecepatan halaman."
         ]
@@ -79,9 +81,9 @@
       },
       {
         "title": "Hak Anda",
-        "body": "Di halaman Profil, Anda bisa melihat dan mengubah data akun Anda, dan menghapus mobil Anda. Ulasan dan perjalanan yang disimpan juga bisa Anda hapus sendiri."
+        "body": "Di halaman Profil, Anda bisa melihat dan mengubah data akun Anda, mengunduh salinan semua yang disimpan tentang Anda, dan menghapus akun Anda. Mobil, ulasan, dan perjalanan juga bisa Anda hapus satu per satu."
       }
     ]
   },
-  "contact": "Untuk meminta salinan data Anda atau menghapus akun, kirim email ke <a>{{email}}</a> dari alamat email akun Anda. Kami mengerjakannya paling lama dalam 3 hari."
+  "contact": "Tidak bisa masuk, atau ada pertanyaan tentang data Anda? Kirim email ke <a>{{email}}</a>, dari alamat email akun Anda kalau punya akun. Kami menjawab paling lama dalam 3 hari."
 }

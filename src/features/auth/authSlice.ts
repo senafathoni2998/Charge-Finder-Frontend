@@ -12,6 +12,8 @@ export type AuthState = {
   activeCarId: string | null;
   /** Why the server signed them out, until they have seen it. */
   notice: string | null;
+  /** They have just deleted their account, and have not been told yet that it is done. */
+  isFarewell?: boolean;
 };
 
 type UserRole = "admin" | "user";
@@ -24,6 +26,8 @@ export type SignedInUser = {
   region?: string;
   role?: string;
   token?: string;
+  /** False for whoever only signs in with Google. */
+  hasPassword?: boolean;
 };
 
 export type UserCar = {
@@ -244,6 +248,7 @@ const authSlice = createSlice({
       state.region = action.payload.region;
       state.role = normalizeRole(action.payload.role);
       state.notice = null;
+      delete state.isFarewell;
     },
     updateProfile(
       state,
@@ -296,13 +301,16 @@ const authSlice = createSlice({
       ...SIGNED_OUT,
       notice: action.payload,
     }),
+    accountDeleted: () => ({ ...SIGNED_OUT, isFarewell: true }),
     noticeSeen(state) {
       state.notice = null;
+      delete state.isFarewell;
     },
   },
 });
 
 export const {
+  accountDeleted,
   login,
   logout,
   noticeSeen,

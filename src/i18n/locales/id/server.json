@@ -27,6 +27,8 @@
 
   "Could not update password, please try again": "Kata sandi gagal diubah. Coba lagi.",
   "Current password is incorrect.": "Kata sandi Anda yang sekarang salah.",
+  "This account has no password yet.": "Akun ini belum punya kata sandi.",
+  "That is not the address of this account.": "Itu bukan email akun ini.",
   "Password update failed, please try again.": "Kata sandi gagal diubah. Coba lagi.",
 
   "Asking for a new password failed, please try again.": "Tautannya gagal diminta. Coba lagi.",
@@ -35,6 +37,10 @@
   "Your password was changed. Sign in with the new one.": "Kata sandi Anda sudah diganti. Silakan masuk dengan yang baru.",
 
   "Updating the email failed, please try again.": "Email gagal diperbarui. Coba lagi.",
+  "An admin can only be deleted by another admin.": "Admin hanya bisa dihapus oleh admin lain.",
+  "The example account cannot be deleted.": "Akun contoh dipakai bersama, jadi tidak bisa dihapus.",
+  "Deleting your account failed, please try again.": "Akun Anda gagal dihapus. Coba lagi.",
+  "Collecting your data failed, please try again.": "Data Anda gagal dikumpulkan. Coba lagi.",
   "The example account keeps its address.": "Akun contoh dipakai bersama, jadi alamatnya tetap.",
   "Notifications aren't available yet.": "Notifikasi belum tersedia.",
   "Email is already in use.": "Email ini sudah dipakai.",

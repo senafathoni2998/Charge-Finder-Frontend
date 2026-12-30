@@ -243,6 +243,8 @@ describe('resetPasswordRequest', () => {
     it.each([
         ['rina@example.com', true],
         [null, false],
+        // Of somebody else, on a device that they share.
+        ['sari@example.com', false],
     ])('signs in with the new password, and remembers no more than before (%s)', async (kept, remember) => {
         vi.mocked(loginStorage.getRememberedLoginEmail).mockReturnValue(kept);
 

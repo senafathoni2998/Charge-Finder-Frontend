@@ -118,6 +118,16 @@ const router = createBrowserRouter([
     ],
   },
   {
+    // Not behind the guard: somebody else can still be signed in on this browser.
+    path: "/login/google",
+    HydrateFallback: NothingYet,
+    lazy: lazyPage(
+      () => import("../pages/GoogleReturn"),
+      ({ googleReturnLoader }) => ({ loader: googleReturnLoader }),
+    ),
+    errorElement: routeErrorElement,
+  },
+  {
     path: "/signup",
     Component: RedirectIfAuth,
     HydrateFallback: NothingYet,

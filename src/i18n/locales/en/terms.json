@@ -38,6 +38,7 @@
         "title": "What your account keeps",
         "items": [
           "Your name, email address, region and profile photo. Your password is stored scrambled, so that even we cannot read it.",
+          "If you sign in with Google, the number of your Google account, to recognise you the next time. We also note when your email address turned out to be yours.",
           "Your cars and their battery level, tickets, charging history, reservations, and the trips you save, with where they start and end.",
           "Your reviews and condition reports. A condition report keeps where you were at that moment, to make sure that you really were at the station.",
           "If you turn on notifications, the address that your browser gives us to send them to."
@@ -59,6 +60,7 @@
           "FOSSGIS receives where you start and where you are going, to work out directions and distances, without your name.",
           "Google Maps receives the points of your route, only if you choose to open it there.",
           "Resend delivers our emails. Your email address and the content of the email stay there for 30 days.",
+          "Google knows that you use ChargeFinder, only if you choose to sign in with Google. From there we receive your name, email address and account number, not your password.",
           "Google, Apple, Mozilla or Microsoft pass on the notifications that you turned on, in encrypted form.",
           "Vercel, Cloudflare, MongoDB Atlas and our server provider run the pages, the server and the database. Vercel also counts visits and measures how fast the pages are."
         ]
@@ -79,9 +81,9 @@
       },
       {
         "title": "Your rights",
-        "body": "On the Profile page you can see and change the details of your account, and delete your cars. You can also delete your own reviews and saved trips."
+        "body": "On the Profile page you can see and change the details of your account, download a copy of everything that is kept about you, and delete your account. You can also delete cars, reviews and trips one by one."
       }
     ]
   },
-  "contact": "For a copy of your data, or to have your account deleted, send an email to <a>{{email}}</a> from the address of your account. We take care of it within 3 days."
+  "contact": "Can't sign in, or do you have a question about your data? Send an email to <a>{{email}}</a>, from the address of your account if you have one. We answer within 3 days."
 }

@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { changeEmailRequest, changePasswordRequest, updateProfileRequest } from '../profileRequests';
+import {
+    changeEmailRequest,
+    changePasswordRequest,
+    deleteAccountRequest,
+    ownDataRequest,
+    updateProfileRequest,
+} from '../profileRequests';
 
 describe('updateProfileRequest', () => {
     beforeEach(() => {
@@ -141,5 +147,56 @@ describe('changeEmailRequest', () => {
     it('says why not', async () => {
         reply(false, { message: 'Email is already in use.' });
         expect(await changeEmailRequest(body)).toMatchObject({ ok: false, error: expect.any(String) });
+    });
+});
+
+describe('taking your data along, and leaving', () => {
+    beforeEach(() => {
+        vi.stubEnv('VITE_APP_BACKEND_URL', 'https://api.test.com');
+        global.fetch = vi.fn();
+    });
+    const answer = (status: number, body: unknown) =>
+        vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(body), { status }));
+
+    it('gets the copy the way the server made it', async () => {
+        const copy = { account: { name: 'Sari' }, trips: [] };
+        answer(200, copy);
+        expect(await ownDataRequest()).toEqual({ ok: true, data: copy });
+        expect(vi.mocked(fetch).mock.calls[0][0]).toBe('https://api.test.com/profile/export');
+    });
+
+    // Somebody could delete their account next, believing that they have everything.
+    it.each([{}, { message: 'ok' }, { account: null }])('does not call %j a copy', async (body) => {
+        answer(200, body);
+        expect(await ownDataRequest()).toEqual({ ok: false, error: 'Your data could not be downloaded.' });
+    });
+
+    it('sends the password to leave, and says what is wrong with it', async () => {
+        answer(200, { message: 'Your account is deleted.' });
+        expect(await deleteAccountRequest({ currentPassword: 'secret1' })).toEqual({ ok: true });
+        const [url, options] = vi.mocked(fetch).mock.calls[0];
+        expect(url).toBe('https://api.test.com/profile/delete-account');
+        expect(options).toMatchObject({ method: 'POST', body: '{"currentPassword":"secret1"}' });
+
+        answer(401, { message: 'Current password is incorrect.' });
+        expect(await deleteAccountRequest({ currentPassword: 'wrong' })).toEqual({ ok: false, error: 'Current password is incorrect.' });
+    });
+
+    // It can have a photo in it, and a history of years.
+    it('waits a minute for the copy', async () => {
+        vi.useFakeTimers();
+        vi.mocked(fetch).mockImplementation(
+            (_url, options) =>
+                new Promise((_resolve, reject) => {
+                    options?.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+                })
+        );
+        const ended = vi.fn();
+        void ownDataRequest().then(ended);
+        await vi.advanceTimersByTimeAsync(59_000);
+        expect(ended).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(ended).toHaveBeenCalledWith({ ok: false, error: 'Request timed out.' });
+        vi.useRealTimers();
     });
 });

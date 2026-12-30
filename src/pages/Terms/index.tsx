@@ -5,7 +5,7 @@ import { UI } from "../../theme/theme";
 import { contactEmail } from "../../utils/contactEmail";
 
 /** Since when the text counts. It changes together with the text. */
-const SINCE = new Date(2026, 11, 30);
+const SINCE = new Date(2026, 11, 31);
 
 type Section = { title: string; body?: string; items?: string[] };
 

@@ -75,6 +75,8 @@
     "userMissing": "Sesi pengguna tidak ditemukan."
   },
   "profile": {
+    "copyFailed": "Data Anda tidak bisa diunduh.",
+    "deleteFailed": "Akun Anda tidak bisa dihapus.",
     "updateFailed": "Tidak dapat memperbarui profil.",
     "emailUpdateFailed": "Gagal memperbarui email.",
     "passwordUpdateFailed": "Gagal memperbarui kata sandi."

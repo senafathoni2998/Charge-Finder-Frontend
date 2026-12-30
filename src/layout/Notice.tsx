@@ -14,8 +14,9 @@ import { UI } from "../theme/theme";
 type NoticeProps = {
   open: boolean;
   severity: AlertColor;
-  action: string;
-  onAction: () => void;
+  /** What the button says, if there is something to do about it. */
+  action?: string;
+  onAction?: () => void;
   onClose: () => void;
   children: ReactNode;
 };
@@ -47,14 +48,16 @@ export default function Notice({
           }}
           action={
             <>
-              <Button
-                color="inherit"
-                size="small"
-                onClick={onAction}
-                sx={{ whiteSpace: "nowrap" }}
-              >
-                {action}
-              </Button>
+              {action ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={onAction}
+                  sx={{ whiteSpace: "nowrap" }}
+                >
+                  {action}
+                </Button>
+              ) : null}
               <IconButton
                 color="inherit"
                 size="small"

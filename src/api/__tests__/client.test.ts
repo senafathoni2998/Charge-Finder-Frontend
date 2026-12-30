@@ -114,6 +114,38 @@ describe("apiRequest", () => {
     expect(res).toEqual({ ok: false, status: 0, error: "boom" });
   });
 
+  // Half an answer would look like an empty one, and "done" would be a lie.
+  it("does not take an answer that breaks off on the way for one", async () => {
+    const answerWith = (json: () => Promise<unknown>) =>
+      vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json } as Response);
+    answerWith(() => Promise.reject(new TypeError("network error")));
+    expect(await apiRequest("/x")).toEqual({
+      ok: false,
+      status: 0,
+      error: i18n.t("client.offline", { ns: "api" }),
+    });
+    // Nothing at all is fine: some requests are only about being done.
+    answerWith(() => Promise.reject(new SyntaxError("Unexpected end of JSON input")));
+    expect(await apiRequest("/x")).toEqual({ ok: true, status: 200, data: {} });
+  });
+
+  it("gives up on an answer that begins and never ends", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockImplementation(async (_url, options) => {
+      const json = () =>
+        new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        });
+      return { ok: true, status: 200, json } as Response;
+    });
+    const promise = apiRequest("/x", { timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await promise).toMatchObject({ ok: false, error: "Request timed out." });
+    vi.useRealTimers();
+  });
+
   const neverAnswer = () =>
     (global.fetch as any).mockImplementation(
       (_url: string, opts: { signal: AbortSignal }) =>
