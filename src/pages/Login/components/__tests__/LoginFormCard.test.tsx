@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import * as session from '../../../../api/session';
 import LoginFormCard from '../LoginFormCard';
 
 type Overrides = Partial<React.ComponentProps<typeof LoginFormCard>>;
@@ -15,11 +17,20 @@ function renderCard(overrides: Overrides = {}) {
         onForgotPassword: vi.fn(),
         ...overrides,
     };
-    render(<LoginFormCard {...props} />);
+    render(<LoginFormCard {...props} />, { wrapper: MemoryRouter });
     return props;
 }
 
 describe('LoginFormCard', () => {
+    // It comes in later than the rest, and must not push the form down.
+    it('should offer Google after the form', async () => {
+        vi.spyOn(session, 'canSignInWithGoogle').mockResolvedValue(true);
+        renderCard();
+        const google = await screen.findByRole('link', { name: 'Continue with Google' });
+        const position = google.compareDocumentPosition(screen.getByRole('button', { name: 'Sign in' }));
+        expect(position & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    });
+
     it('should render the login card', () => {
         renderCard();
         expect(screen.getByText('Welcome back')).toBeInTheDocument();

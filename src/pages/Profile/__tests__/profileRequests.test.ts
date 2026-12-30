@@ -173,13 +173,13 @@ describe('taking your data along, and leaving', () => {
 
     it('sends the password to leave, and says what is wrong with it', async () => {
         answer(200, { message: 'Your account is deleted.' });
-        expect(await deleteAccountRequest('secret1')).toEqual({ ok: true });
+        expect(await deleteAccountRequest({ currentPassword: 'secret1' })).toEqual({ ok: true });
         const [url, options] = vi.mocked(fetch).mock.calls[0];
         expect(url).toBe('https://api.test.com/profile/delete-account');
         expect(options).toMatchObject({ method: 'POST', body: '{"currentPassword":"secret1"}' });
 
         answer(401, { message: 'Current password is incorrect.' });
-        expect(await deleteAccountRequest('wrong')).toEqual({ ok: false, error: 'Current password is incorrect.' });
+        expect(await deleteAccountRequest({ currentPassword: 'wrong' })).toEqual({ ok: false, error: 'Current password is incorrect.' });
     });
 
     // It can have a photo in it, and a history of years.

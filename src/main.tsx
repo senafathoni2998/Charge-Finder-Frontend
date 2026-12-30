@@ -13,19 +13,14 @@ import { muiTheme } from "./theme/muiTheme";
 import { updateReady } from "./hooks/useAppUpdate";
 import { registerServiceWorker } from "./utils/registerServiceWorker";
 import { watchSession } from "./utils/session";
+import { onlyThePage } from "./utils/visits";
 
 watchSession();
 
-// What comes after the # can be the code from an email about a forgotten password.
-const withoutHash = <T extends { url: string }>(event: T): T => ({
-  ...event,
-  url: event.url.split("#")[0],
-});
-
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <SpeedInsights beforeSend={withoutHash} />
-    <Analytics beforeSend={withoutHash} />
+    <SpeedInsights beforeSend={onlyThePage} />
+    <Analytics beforeSend={onlyThePage} />
     <ThemeProvider theme={muiTheme}>
       <Provider store={store}>
         <RouterProvider router={router} />

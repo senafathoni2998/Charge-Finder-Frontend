@@ -9,12 +9,14 @@ import {
   DialogContent,
   DialogTitle,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
 import { useTranslation } from "react-i18next";
 import { PasswordField, type BusyProps } from "../../../components";
 import {
+  deleteAccountByEmailFormSchema,
   deleteAccountFormSchema,
   type DeleteAccountValues,
 } from "../../../forms/schemas";
@@ -31,10 +33,13 @@ type DeleteAccountDialogProps = {
   onDismissError: () => void;
   /** Saves a copy of their data. The dialog says how that went. */
   onDownload: () => Promise<Outcome>;
-  onSubmit: (currentPassword: string) => void | Promise<void>;
+  /** Their own, for an account without a password. They type this instead. */
+  address?: string;
+  /** With the password, or the address. */
+  onSubmit: (proof: string) => void | Promise<void>;
 };
 
-/** Asks for the password before the account goes for good. The page does the rest. */
+/** Makes sure that it is them before the account goes for good. The page does the rest. */
 export default function DeleteAccountDialog(props: DeleteAccountDialogProps) {
   const { t } = useTranslation("profile");
   const [busy, setBusy] = useState(false);
@@ -59,6 +64,7 @@ function DeleteAccountForm({
   serverError,
   onDismissError,
   onDownload,
+  address,
   onSubmit,
   busy,
   onBusy,
@@ -69,11 +75,14 @@ function DeleteAccountForm({
     handleSubmit,
     formState: { errors },
   } = useForm<DeleteAccountValues>({
-    resolver: zodResolver(deleteAccountFormSchema),
-    defaultValues: { currentPassword: "" },
+    resolver: zodResolver(
+      address ? deleteAccountByEmailFormSchema : deleteAccountFormSchema,
+    ),
+    defaultValues: { proof: "" },
     mode: "onTouched",
   });
-  const { ref: passwordRef, ...passwordField } = register("currentPassword");
+  const { ref: proofRef, ...proofField } = register("proof");
+  const problem = tValidation(t, errors.proof?.message);
   const [downloading, setDownloading] = useState(false);
   const [copy, setCopy] = useState<Outcome | null>(null);
 
@@ -84,9 +93,9 @@ function DeleteAccountForm({
     setDownloading(false);
   };
 
-  const submit = handleSubmit(async ({ currentPassword }) => {
+  const submit = handleSubmit(async ({ proof }) => {
     onBusy(true);
-    await onSubmit(currentPassword);
+    await onSubmit(proof);
     onBusy(false);
   });
 
@@ -119,14 +128,27 @@ function DeleteAccountForm({
               {copy.text}
             </Alert>
           ) : null}
-          <PasswordField
-            label={t("passwordDialog.current")}
-            inputRef={passwordRef}
-            {...passwordField}
-            autoComplete="current-password"
-            error={!!errors.currentPassword}
-            helperText={tValidation(t, errors.currentPassword?.message)}
-          />
+          {address ? (
+            <TextField
+              label={t("deleteDialog.email")}
+              type="email"
+              inputRef={proofRef}
+              {...proofField}
+              autoComplete="off"
+              fullWidth
+              error={!!errors.proof}
+              helperText={problem || t("deleteDialog.emailHint", { email: address })}
+            />
+          ) : (
+            <PasswordField
+              label={t("passwordDialog.current")}
+              inputRef={proofRef}
+              {...proofField}
+              autoComplete="current-password"
+              error={!!errors.proof}
+              helperText={problem}
+            />
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>

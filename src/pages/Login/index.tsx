@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import { AuthPage } from "../../components";
 import { noticeSeen } from "../../features/auth/authSlice";
@@ -17,7 +17,26 @@ export default function ChargeFinderLoginPage() {
   const { search, state } = useLocation();
   const { t } = useTranslation("login");
 
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Google can have sent them back here without signing in.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const reason = searchParams.get("google");
+  const [serverError, setServerError] = useState<string | null>(() =>
+    reason && reason !== "cancelled"
+      ? t([`google.refused.${reason}`, "google.failed"])
+      : null,
+  );
+  // Said once. A reload would say it again.
+  useEffect(() => {
+    if (!reason) return;
+    setSearchParams(
+      (params) => {
+        params.delete("google");
+        return params;
+      },
+      { replace: true, state },
+    );
+  }, [reason, setSearchParams, state]);
+
   // Stays on this page, and is not said again on the next.
   const [notice] = useState(useAppSelector((state) => state.auth.notice));
   const dispatch = useAppDispatch();

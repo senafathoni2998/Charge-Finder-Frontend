@@ -64,6 +64,20 @@ describe("DeleteAccountDialog", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("secret1"));
   });
 
+  // Whoever signs in with Google has none.
+  it("needs the address of an account without a password", async () => {
+    const { onSubmit } = show({ address: "sari@mail.test" });
+    expect(screen.queryByLabelText("Current password")).toBeNull();
+    const field = screen.getByLabelText("Your email address");
+    expect(field).toHaveAccessibleDescription(/sari@mail\.test/);
+    confirm();
+    expect(await screen.findByText("Please enter a valid email address.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: " sari@mail.test " } });
+    confirm();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("sari@mail.test"));
+  });
+
   it("asks once, and cannot be closed while it is being done", async () => {
     const onSubmit = vi.fn(() => new Promise<void>(() => {}));
     const { onClose } = show({ onSubmit });

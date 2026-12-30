@@ -24,6 +24,8 @@ type AccountCardProps = {
   onEditProfile: () => void;
   onChangeEmail: () => void;
   onChangePassword: () => void;
+  /** Whoever signs in with Google may have none. */
+  hasPassword: boolean;
   onDownload: () => void;
   downloading: boolean;
   /** Left out for whoever cannot delete their account themselves. */
@@ -41,6 +43,7 @@ export default function AccountCard({
   onEditProfile,
   onChangeEmail,
   onChangePassword,
+  hasPassword,
   onDownload,
   downloading,
   onDelete,
@@ -74,7 +77,9 @@ export default function AccountCard({
             <Icon>
               <LockIcon />
             </Icon>
-            <ListItemText primary={t("account.password")} />
+            <ListItemText
+              primary={t(hasPassword ? "account.password" : "account.newPassword")}
+            />
             <ChevronRightIcon sx={{ color: UI.text3 }} />
           </ListItemButton>
         </ListItem>

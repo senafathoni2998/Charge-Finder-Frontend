@@ -94,13 +94,16 @@ export async function ownDataRequest(): Promise<
     : { ok: false, error: failed };
 }
 
-/** Deletes the account of this person, and what belongs to it. There is no way back. */
+/**
+ * Deletes the account of this person, and what belongs to it. There is no way back. An
+ * account without a password takes its address instead.
+ */
 export async function deleteAccountRequest(
-  currentPassword: string,
+  proof: { currentPassword: string } | { email: string },
 ): Promise<ProfileRequestResult> {
   const result = await apiRequest("/profile/delete-account", {
     method: "POST",
-    body: { currentPassword },
+    body: proof,
     fallbackError: i18n.t("profile.deleteFailed", { ns: "api" }),
   });
   return result.ok ? { ok: true } : { ok: false, error: result.error };

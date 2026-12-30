@@ -2,7 +2,8 @@
   "toast": {
     "dataDownloaded": "Data Anda sudah diunduh.",
     "emailUpdated": "Email diperbarui. Mulai sekarang masuk dengan {{email}}.",
-    "passwordUpdated": "Kata sandi diperbarui."
+    "passwordUpdated": "Kata sandi diperbarui.",
+    "linkSent": "Tautannya sedang dikirim ke {{email}}, dan berlaku 1 jam."
   },
   "overview": {
     "defaultName": "Pengemudi"
@@ -79,6 +80,7 @@
     "edit": "Ubah profil",
     "email": "Ubah email",
     "password": "Ubah kata sandi",
+    "newPassword": "Buat kata sandi",
     "terms": "Ketentuan dan Privasi",
     "download": "Unduh data saya",
     "delete": "Hapus akun",
@@ -89,7 +91,9 @@
     "goes": "Nama, email, foto, mobil, tiket, riwayat pengisian daya, reservasi, dan perjalanan Anda langsung dihapus. Ini tidak bisa dibatalkan.",
     "stays": "Ulasan dan laporan kondisi tetap ada, tanpa nama Anda. Di salinan cadangan, data Anda hilang paling lama 90 hari lagi.",
     "copyFirst": "Unduh data saya dulu",
-    "deleting": "Menghapus…"
+    "deleting": "Menghapus…",
+    "email": "Email Anda",
+    "emailHint": "Ketik {{email}} untuk memastikan."
   },
   "editDialog": {
     "title": "Ubah profil",
@@ -105,7 +109,8 @@
     "title": "Ubah email",
     "current": "Sekarang: {{email}}",
     "new": "Email baru",
-    "hint": "Periksa ejaannya. Dengan alamat ini Anda masuk."
+    "hint": "Periksa ejaannya. Dengan alamat ini Anda masuk.",
+    "google": "Sesudah ini, masuk dengan Google seperti biasa tidak membuka akun ini lagi. Masuklah dengan email yang baru dan kata sandi Anda."
   },
   "passwordDialog": {
     "title": "Ubah kata sandi",
@@ -120,5 +125,9 @@
     },
     "update": "Perbarui kata sandi",
     "saving": "Menyimpan…"
+  },
+  "newPasswordDialog": {
+    "message": "Akun Anda belum punya kata sandi, karena Anda masuk dengan Google. Kami kirim tautan ke {{email}} untuk membuatnya. Buka tautan itu di browser ini. Sesudah itu, email akun Anda juga bisa diubah.",
+    "send": "Kirim tautan"
   }
 }

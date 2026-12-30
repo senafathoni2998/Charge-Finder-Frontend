@@ -83,6 +83,40 @@ describe('ChargeFinderLoginPage', () => {
         expect(screen.queryByText('Invalid email or password.')).not.toBeInTheDocument();
     });
 
+    describe('for somebody who comes back from Google without being signed in', () => {
+        it.each([
+            ['failed', 'Signing in with Google failed. Try again.'],
+            ['unverified', /has not checked/],
+            ['known', /already an account with that email.*Forgot password/],
+            ['closed', /signing up is closed/],
+            ['suspended', 'This account is suspended.'],
+            ['lost', /took too long.*allow cookies/],
+            // Somebody made it up, or this page is older than the server.
+            ['whatever', 'Signing in with Google failed. Try again.'],
+            ['constructor', 'Signing in with Google failed. Try again.'],
+            ['common:actions', 'Signing in with Google failed. Try again.'],
+        ])('should say why: %s', (reason, text) => {
+            open(`/login?google=${reason}&next=%2Ftrip`);
+            expect(screen.getByRole('alert')).toHaveTextContent(text);
+        });
+
+        it('should say nothing when they changed their mind', () => {
+            open('/login?google=cancelled&next=%2Ftrip');
+            expect(screen.queryByRole('alert')).toBeNull();
+        });
+
+        // A reload, or coming back from signing up, would say it once more.
+        it('should say it once, and still know where they were heading', async () => {
+            const router = open('/login?google=failed&next=%2Ftrip', { email: 'rina@example.com' });
+            await waitFor(() => expect(router.state.location.search).toBe('?next=%2Ftrip'));
+            expect(router.state.historyAction).toBe('REPLACE');
+            expect(router.state.location.state).toEqual({ email: 'rina@example.com' });
+            expect(screen.getByRole('alert')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+            expect(screen.queryByRole('alert')).toBeNull();
+        });
+    });
+
     it('should say why the person was sent here, once', () => {
         store.dispatch(sessionEnded('Your session has expired.'));
         open();

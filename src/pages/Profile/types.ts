@@ -5,5 +5,8 @@ export type ProfileLoaderData = {
     region?: string | null;
     role?: string | null;
     image?: string | null;
+    /** False for whoever only signs in with Google. */
+    hasPassword?: boolean;
+    hasGoogle?: boolean;
   } | null;
 };

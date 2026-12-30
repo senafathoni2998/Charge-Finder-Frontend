@@ -11,6 +11,8 @@ const small = new File(["x"], "photo.jpg", { type: "image/jpeg" });
 const shrinkPhoto = vi.fn(async () => small);
 vi.mock("../../../../utils/photo", () => ({ shrinkPhoto: () => shrinkPhoto() }));
 
+import { MemoryRouter } from "react-router";
+import * as session from "../../../../api/session";
 import SignupFormCard from "../SignupFormCard";
 
 type Overrides = Partial<React.ComponentProps<typeof SignupFormCard>>;
@@ -23,7 +25,7 @@ function renderCard(overrides: Overrides = {}) {
     onNavigateToLogin: vi.fn(),
     ...overrides,
   };
-  render(<SignupFormCard {...props} />);
+  render(<SignupFormCard {...props} />, { wrapper: MemoryRouter });
   return props;
 }
 
@@ -43,6 +45,15 @@ const fillValid = () => {
 };
 
 describe("SignupFormCard", () => {
+  // Somebody who has filled in the whole form already does not need it any more.
+  it("offers Google before the form", async () => {
+    vi.spyOn(session, "canSignInWithGoogle").mockResolvedValue(true);
+    renderCard();
+    const google = await screen.findByRole("link", { name: "Continue with Google" });
+    const position = google.compareDocumentPosition(screen.getByLabelText("Name"));
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   // In this tab, what they had typed would be gone when they come back.
   it("lets people read what they agree to, in a tab of its own", () => {
     renderCard();
@@ -230,6 +241,7 @@ describe("SignupFormCard", () => {
         onSubmit={vi.fn()}
         onNavigateToLogin={vi.fn()}
       />,
+      { wrapper: MemoryRouter },
     );
     expect(container.querySelector(".MuiCard-root")).toBeInTheDocument();
   });

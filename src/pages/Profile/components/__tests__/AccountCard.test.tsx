@@ -3,7 +3,10 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import AccountCard from '../AccountCard';
 
-const show = (action = vi.fn(async () => null), over: { downloading?: boolean; onDelete?: undefined } = {}) => {
+const show = (
+    action = vi.fn(async () => null),
+    over: { downloading?: boolean; onDelete?: undefined; hasPassword?: boolean } = {}
+) => {
     const props = {
         onEditProfile: vi.fn(),
         onChangeEmail: vi.fn(),
@@ -11,6 +14,7 @@ const show = (action = vi.fn(async () => null), over: { downloading?: boolean; o
         onDownload: vi.fn(),
         onDelete: vi.fn() as (() => void) | undefined,
         downloading: false,
+        hasPassword: true,
         ...over,
     };
     const router = createMemoryRouter(
@@ -40,6 +44,13 @@ describe('AccountCard', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
         expect(onChangePassword).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('group', { name: 'Change language' })).toBeInTheDocument();
+    });
+
+    it('does not speak of changing a password that is not there', () => {
+        const { onChangePassword } = show(undefined, { hasPassword: false });
+        expect(screen.queryByRole('button', { name: 'Change password' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Create a password' }));
+        expect(onChangePassword).toHaveBeenCalledTimes(1);
     });
 
     it('gives a copy of the data, once at a time', () => {

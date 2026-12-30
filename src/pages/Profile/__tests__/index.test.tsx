@@ -34,6 +34,8 @@ vi.mock('../../../api/chargingHistory', () => ({
         total: { sessions: 0, deliveredKwh: 0, amountIdr: 0, unpriced: 0 },
     })),
 }));
+const requestResetLink = vi.hoisted(() => vi.fn());
+vi.mock('../../Login/loginRoute', () => ({ requestResetLink }));
 const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));
 
@@ -45,6 +47,8 @@ vi.mock('../../../utils/push', () => ({ syncPush }));
 import ProfilePage from '../index';
 
 let image: string | null;
+let hasPassword: boolean | undefined;
+let hasGoogle: boolean | undefined;
 
 const show = async (auth: { name?: string | null; region?: string | null; role?: string } = {}) => {
     const store = configureStore({
@@ -65,7 +69,7 @@ const show = async (auth: { name?: string | null; region?: string | null; role?:
         },
     });
     const router = createMemoryRouter(
-        [{ path: '/profile', Component: ProfilePage, loader: () => ({ user: { image } }) }],
+        [{ path: '/profile', Component: ProfilePage, loader: () => ({ user: { image, hasPassword, hasGoogle } }) }],
         { initialEntries: ['/profile'], hydrationData: { loaderData: {} } }
     );
     render(
@@ -83,6 +87,8 @@ describe('ProfilePage', () => {
         vi.clearAllMocks();
         window.localStorage.clear();
         image = null;
+        hasPassword = undefined;
+        hasGoogle = undefined;
         URL.createObjectURL = vi.fn(() => 'blob:preview');
         URL.revokeObjectURL = vi.fn();
     });
@@ -138,7 +144,7 @@ describe('ProfilePage', () => {
             deleteAccountRequest.mockResolvedValue({ ok: true });
             const { store } = await ask();
             await waitFor(() => expect(store.getState().auth.isAuthenticated).toBe(false));
-            expect(deleteAccountRequest).toHaveBeenCalledWith('secret1');
+            expect(deleteAccountRequest).toHaveBeenCalledWith({ currentPassword: 'secret1' });
             expect(store.getState().auth.isFarewell).toBe(true);
             expect(window.localStorage.getItem('cf_auth_email')).toBeNull();
             expect(window.localStorage.getItem('cf_login_email')).toBeNull();
@@ -155,6 +161,60 @@ describe('ProfilePage', () => {
         it('is not there for an admin, who may be the last one', async () => {
             await show({ role: 'admin' });
             expect(screen.queryByRole('button', { name: 'Delete account' })).toBeNull();
+        });
+    });
+
+    it('warns whoever signs in with Google before the address changes', async () => {
+        hasGoogle = true;
+        await show();
+        await waitFor(() => {
+            fireEvent.click(screen.getByRole('button', { name: 'Change email' }));
+            expect(screen.getByRole('dialog')).toHaveTextContent(/Google as before/);
+        });
+    });
+
+    // Whoever only signs in with Google.
+    describe('without a password', () => {
+        beforeEach(() => {
+            hasPassword = false;
+        });
+
+        it.each(['Create a password', 'Change email'])('gets a link for the first one: %s', async (row) => {
+            requestResetLink.mockResolvedValue({ ok: true });
+            await show();
+            fireEvent.click(await screen.findByRole('button', { name: 'Create a password' }));
+            fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+            expect(requestResetLink).not.toHaveBeenCalled();
+
+            fireEvent.click(screen.getByRole('button', { name: row }));
+            const dialog = await screen.findByRole('dialog', { name: 'Create a password' });
+            expect(dialog).toHaveTextContent(/sari@mail\.test.*in this browser/);
+            fireEvent.click(within(dialog).getByRole('button', { name: 'Send link' }));
+            expect(await screen.findByRole('alert')).toHaveTextContent(/on its way to sari@mail\.test/);
+            expect(requestResetLink).toHaveBeenCalledExactlyOnceWith('sari@mail.test');
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        });
+
+        it('hears why there is no link', async () => {
+            requestResetLink.mockResolvedValue({ ok: false, error: 'Too many requests, please slow down.' });
+            await show();
+            fireEvent.click(await screen.findByRole('button', { name: 'Create a password' }));
+            const dialog = within(await screen.findByRole('dialog', { name: 'Create a password' }));
+            fireEvent.click(dialog.getByRole('button', { name: 'Send link' }));
+            expect(await dialog.findByRole('alert')).toHaveTextContent('Too many requests, please slow down.');
+        });
+
+        it('can still be deleted, by typing the address', async () => {
+            deleteAccountRequest.mockResolvedValue({ ok: true });
+            const store = await show();
+            await screen.findByRole('button', { name: 'Create a password' });
+            fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+            const dialog = within(await screen.findByRole('dialog', { name: 'Delete your account?' }));
+            fireEvent.change(dialog.getByLabelText('Your email address'), { target: { value: 'sari@mail.test' } });
+            fireEvent.click(dialog.getByRole('button', { name: 'Delete account' }));
+            await waitFor(() => expect(store.getState().auth.isAuthenticated).toBe(false));
+            expect(deleteAccountRequest).toHaveBeenCalledWith({ email: 'sari@mail.test' });
         });
     });
 

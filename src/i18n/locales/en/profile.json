@@ -2,7 +2,8 @@
   "toast": {
     "dataDownloaded": "Your data is downloaded.",
     "emailUpdated": "Email updated. From now on, sign in with {{email}}.",
-    "passwordUpdated": "Password updated."
+    "passwordUpdated": "Password updated.",
+    "linkSent": "The link is on its way to {{email}}. It works for 1 hour."
   },
   "overview": {
     "defaultName": "Driver"
@@ -81,6 +82,7 @@
     "edit": "Edit profile",
     "email": "Change email",
     "password": "Change password",
+    "newPassword": "Create a password",
     "terms": "Terms and Privacy",
     "download": "Download my data",
     "delete": "Delete account",
@@ -91,7 +93,9 @@
     "goes": "Your name, email address, photo, cars, tickets, charging history, reservations and trips are deleted at once. This cannot be undone.",
     "stays": "Your reviews and condition reports stay, without your name. From the backup copies, your data is gone within 90 days.",
     "copyFirst": "Download my data first",
-    "deleting": "Deleting…"
+    "deleting": "Deleting…",
+    "email": "Your email address",
+    "emailHint": "Type {{email}} to make sure."
   },
   "editDialog": {
     "title": "Edit profile",
@@ -107,7 +111,8 @@
     "title": "Change email",
     "current": "Now: {{email}}",
     "new": "New email",
-    "hint": "Check the spelling. You sign in with this address."
+    "hint": "Check the spelling. You sign in with this address.",
+    "google": "After this, signing in with Google as before no longer opens this account. Use the new address and your password instead."
   },
   "passwordDialog": {
     "title": "Change password",
@@ -122,5 +127,9 @@
     },
     "update": "Update password",
     "saving": "Saving…"
+  },
+  "newPasswordDialog": {
+    "message": "Your account has no password yet, because you sign in with Google. We will send a link to {{email}} to create one. Open that link in this browser. After that, you can also change the email address of your account.",
+    "send": "Send link"
   }
 }

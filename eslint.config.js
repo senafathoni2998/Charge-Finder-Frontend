@@ -39,7 +39,10 @@ export default defineConfig([
       // A route module exports these next to its page.
       'react-refresh/only-export-components': [
         'error',
-        { allowConstantExport: true, allowExportNames: ['profileAction', 'profileLoader'] },
+        {
+          allowConstantExport: true,
+          allowExportNames: ['googleReturnLoader', 'profileAction', 'profileLoader'],
+        },
       ],
     },
   },

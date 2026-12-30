@@ -45,6 +45,7 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 **Accounts & profile**
 - Email/password login and signup with cookie-based sessions.
+- Signing in with Google, when the server is set up for it (`GOOGLE_CLIENT_ID` there). The browser goes to the server, on to Google, and comes back to `/login/google` signed in. No script of Google runs on any page. Whoever has no password yet can create one from the profile.
 - Profile screen (react-router `loader`/`action`) with edit-profile (multipart avatar upload), change-email, change-password, reservations, charging history per month with its total and receipts, and logout.
 - Manage vehicles/cars: add and edit cars with connector types, power and what is in the battery; an active car can be used to filter the map. A battery level is shown with its age, and one older than three hours is not used for any advice.
 
@@ -96,13 +97,14 @@ index.html → main.tsx
             │                   ├─ src/api/* → apiRequest<T>()  → HTTP (credentials: include)
             │                   └─ WebSocket (StationDetail)     → live charging progress
             ├─ /login  (RedirectIfAuth, own shell)
+            ├─ /login/google (own shell)
             └─ /signup (RedirectIfAuth, own shell)
 ```
 
 **Request/data flow**
 - **Routing → pages:** `src/router/route.ts` defines three top-level trees. Every page is code-split via `lazy:` importers and shares an `errorElement` (`RouteError`). Guards (`RequireAuth`, `RequireAdmin`, `RedirectIfAuth`) read `state.auth` from Redux and are wired as pathless layout routes.
 - **Pages → API:** Most data access goes through `src/api/client.ts`'s `apiRequest<T>()`, which returns a discriminated `ApiResult<T>` (`{ ok:true, status, data } | { ok:false, status, error, aborted? }`), prepends `VITE_APP_BACKEND_URL`, sends `credentials: "include"`, applies a timeout (15 s, or 60 s for a photo) merged with the caller's `AbortSignal`, and localizes errors via the `api` i18n namespace. Domain modules (`stations`, `charging`, `tickets`, `reservations`, `reviews`, `trips`, …) wrap it. It is the only place that calls `fetch`.
-- **Auth/session:** Cookie-based — every request carries the backend session cookie. A JWT is also stored in `localStorage` for client-side use only (there is no `Authorization`/`Bearer` header). The `auth` slice is hydrated from `localStorage` on startup; page-level storage modules handle persistence. `src/utils/session.ts` asks `GET /auth/session` whether the person is still signed in: when the app opens, after any 401 or 403, when the server closes the charging socket with 1008, and when another tab signs in or out. Whoever is not any more is signed out here and told why; without an answer nothing changes.
+- **Auth/session:** Cookie-based — every request carries the backend session cookie. A JWT is also stored in `localStorage` for client-side use only (there is no `Authorization`/`Bearer` header); after Google it is only the time of signing in. The `auth` slice is hydrated from `localStorage` on startup; page-level storage modules handle persistence. `src/utils/session.ts` asks `GET /auth/session` whether the person is still signed in: when the app opens, after any 401 or 403, when the server closes the charging socket with 1008, and when another tab signs in or out. Whoever is not any more is signed out here and told why; without an answer nothing changes.
 - **Live charging:** `buildChargingSocketUrl(stationId)` derives `ws`/`wss` from `VITE_APP_BACKEND_URL` and opens `new WebSocket(...)` in `StationDetail`; live charging state lives in component state, not Redux.
 - **Offline and updates:** `public/sw.js` keeps the app's files, the map tiles that were looked at, and the last lists of stations. A new version is installed in the background and used from the next page load on. Pages that are open keep running the version they have and offer to reload; nothing is reloaded while somebody is filling in a form. `vite.config.ts` gives every build a `sw.js` of its own, which is how browsers notice.
 - **Theming:** `src/theme/muiTheme.ts` gives MUI's own controls the app's look, through the `ThemeProvider` in `src/main.tsx`. The design tokens in `src/theme/theme.ts` (`UI`, purple→cyan brand gradient) are applied through the `sx` prop. The app is light-only.
@@ -205,7 +207,8 @@ Defined in `src/router/route.ts` via `createBrowserRouter`. All pages are lazy-l
 
 | Path | Screen | Guard |
 |---|---|---|
-| `/login` | Login | `RedirectIfAuth` |
+| `/login` | Login. `?google=<reason>` says why somebody came back from Google without being signed in | `RedirectIfAuth` |
+| `/login/google` | Finishes signing in with Google, and goes on. Only a page when there is something to say | Public |
 | `/signup` | Signup | `RedirectIfAuth` |
 
 **Guards** (`src/router/guards.tsx`): `RequireAuth` redirects unauthenticated users to `/login?next=<encoded path>` (with a one-shot post-logout redirect to `/`); `RedirectIfAuth` bounces authenticated users off login/signup using an open-redirect-safe `next` target; `RequireAdmin` requires `state.auth.role === "admin"`.

@@ -18,8 +18,8 @@ describe("TermsPage", () => {
   });
 
   it.each([
-    ["en", en, "December 30, 2026"],
-    ["id", id, "30 Desember 2026"],
+    ["en", en, "December 31, 2026"],
+    ["id", id, "31 Desember 2026"],
   ])("shows every word of it in %s", async (language, text, since) => {
     await act(() => i18n.changeLanguage(language));
     render(<TermsPage />);

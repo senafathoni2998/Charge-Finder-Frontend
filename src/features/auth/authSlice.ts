@@ -26,6 +26,8 @@ export type SignedInUser = {
   region?: string;
   role?: string;
   token?: string;
+  /** False for whoever only signs in with Google. */
+  hasPassword?: boolean;
 };
 
 export type UserCar = {

@@ -27,6 +27,8 @@
 
   "Could not update password, please try again": "Kata sandi gagal diubah. Coba lagi.",
   "Current password is incorrect.": "Kata sandi Anda yang sekarang salah.",
+  "This account has no password yet.": "Akun ini belum punya kata sandi.",
+  "That is not the address of this account.": "Itu bukan email akun ini.",
   "Password update failed, please try again.": "Kata sandi gagal diubah. Coba lagi.",
 
   "Asking for a new password failed, please try again.": "Tautannya gagal diminta. Coba lagi.",

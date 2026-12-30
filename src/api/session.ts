@@ -18,6 +18,12 @@ export const fetchSession = async (): Promise<SessionAnswer | null> => {
     : null;
 };
 
+/** Whether the server also lets people in through Google. Null when it does not say. */
+export const canSignInWithGoogle = async (): Promise<boolean | null> => {
+  const result = await apiRequest<{ google?: boolean }>("/auth/options");
+  return result.ok ? result.data?.google === true : null;
+};
+
 /**
  * Whether this browser threw away the session that the server just gave it. Some do that
  * to every cookie of another site than the one in the address bar.

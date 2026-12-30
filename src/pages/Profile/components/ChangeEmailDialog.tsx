@@ -25,6 +25,8 @@ type ChangeEmailDialogProps = {
   open: boolean;
   /** The address of the account now. */
   current: string | null;
+  /** They also sign in with Google, which goes by that address. */
+  hasGoogle?: boolean;
   onClose: () => void;
   serverError: string | null;
   onDismissError: () => void;
@@ -53,6 +55,7 @@ export default function ChangeEmailDialog(props: ChangeEmailDialogProps) {
 
 function ChangeEmailForm({
   current,
+  hasGoogle,
   onClose,
   serverError,
   onDismissError,
@@ -109,6 +112,11 @@ function ChangeEmailForm({
             }
             fullWidth
           />
+          {hasGoogle ? (
+            <Typography variant="body2" sx={{ color: UI.text2 }}>
+              {t("emailDialog.google")}
+            </Typography>
+          ) : null}
           <PasswordField
             label={t("passwordDialog.current")}
             inputRef={passwordRef}

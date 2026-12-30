@@ -15,7 +15,7 @@ import {
 import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
 import { useTranslation } from "react-i18next";
-import { AuthCard, PasswordField, TermsNote } from "../../../components";
+import { AuthCard, GoogleSignIn, PasswordField, TermsNote } from "../../../components";
 import { UI } from "../../../theme/theme";
 import { bringIntoView } from "../../../utils/scroll";
 import { loginSchema, type LoginValues } from "../../../forms/schemas";
@@ -161,6 +161,8 @@ export default function LoginFormCard({
           {isSubmitting ? t("actions.signingIn") : t("actions.signIn")}
         </Button>
       </Stack>
+
+      <GoogleSignIn side="below" />
 
       <Typography variant="body2" sx={{ color: UI.text2 }}>
         {t("signup.prompt")}{" "}

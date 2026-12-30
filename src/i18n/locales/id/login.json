@@ -51,5 +51,26 @@
     "incomplete": "Tautan ini tidak lengkap. Buka lagi dari emailnya, atau minta yang baru.",
     "notKept": "Kata sandi Anda sudah diganti, tetapi browser ini tidak menyimpan status masuk Anda. Izinkan cookie untuk situs ini, atau masuk di browser lain.",
     "failed": "Kata sandi gagal diubah. Coba lagi."
+  },
+  "google": {
+    "continue": "Lanjutkan dengan Google",
+    "or": "atau",
+    "title": "Masuk dengan Google",
+    "notDone": "Tinggal satu langkah lagi.",
+    "tryAgain": "Coba lagi",
+    "failed": "Masuk dengan Google gagal. Coba lagi.",
+    "refused": {
+      "unverified": "Google belum memeriksa bahwa alamat email itu milik Anda. Pilih akun Google lain, atau masuk dengan kata sandi.",
+      "known": "Sudah ada akun dengan email itu. Masuk dengan kata sandinya, atau buat yang baru lewat \"Lupa kata sandi?\".",
+      "closed": "Belum ada akun dengan email itu, dan pendaftaran sedang ditutup.",
+      "suspended": "Akun ini sedang ditangguhkan.",
+      "lost": "Langkahnya terputus atau terlalu lama. Coba lagi. Kalau terus begitu, izinkan cookie untuk situs ini."
+    },
+    "passwordGone": {
+      "title": "Kata sandi lama Anda tidak berlaku lagi",
+      "why": "Akun dengan email ini sudah ada. Google memastikan bahwa email ini milik Anda, jadi akunnya sekarang Anda buka dengan Google. Kata sandi lamanya dihapus dan perangkat lain dikeluarkan, supaya tidak ada orang lain yang bisa masuk.",
+      "next": "Mau tetap memakai kata sandi? Buat yang baru di halaman Profil.",
+      "goOn": "Lanjutkan"
+    }
   }
 }

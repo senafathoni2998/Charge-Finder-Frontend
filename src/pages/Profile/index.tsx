@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Box, Snackbar, Stack } from "@mui/material";
 import { useLoaderData, useRevalidator } from "react-router";
 import { useTranslation } from "react-i18next";
+import { ConfirmDialog } from "../../components";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
   accountDeleted,
@@ -17,6 +18,7 @@ import { UI } from "../../theme/theme";
 import { resolveAssetUrl } from "../../utils/assets";
 import { syncPush } from "../../utils/push";
 import { saveJson } from "../../utils/saveFile";
+import { requestResetLink } from "../Login/loginRoute";
 import { forgetRememberedLoginEmail } from "../Login/loginStorage";
 import AccountCard from "./components/AccountCard";
 import CarsCard from "./components/CarsCard";
@@ -43,7 +45,7 @@ import type { ProfileLoaderData } from "./types";
 
 export { profileAction, profileLoader } from "./profileRoute";
 
-type DialogName = "profile" | "email" | "password" | "delete";
+type DialogName = "profile" | "email" | "password" | "newPassword" | "delete";
 
 export default function ProfilePage() {
   const dispatch = useAppDispatch();
@@ -57,6 +59,8 @@ export default function ProfilePage() {
   const [saidOpen, setSaidOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const avatarUrl = resolveAssetUrl(loaderData?.user?.image);
+  // Whoever signs in with Google may have none, and needs one to change the address.
+  const hasPassword = loaderData?.user?.hasPassword !== false;
 
   const say = (outcome: Outcome) => {
     setSaid(outcome);
@@ -103,6 +107,13 @@ export default function ProfilePage() {
     close();
   };
 
+  /** Answers why there is no link, if there is none. */
+  const handleCreatePassword = async () => {
+    const result = await requestResetLink(email ?? "");
+    if (!result.ok) return result.error;
+    say({ text: t("toast.linkSent", { email }), severity: "success" });
+  };
+
   const handleChangeEmail = async (values: ChangeEmailValues) => {
     setError(null);
     const result = await changeEmailRequest(values);
@@ -123,9 +134,11 @@ export default function ProfilePage() {
     return { text: t("toast.dataDownloaded"), severity: "success" };
   };
 
-  const handleDeleteAccount = async (currentPassword: string) => {
+  const handleDeleteAccount = async (proof: string) => {
     setError(null);
-    const result = await deleteAccountRequest(currentPassword);
+    const result = await deleteAccountRequest(
+      hasPassword ? { currentPassword: proof } : { email: proof },
+    );
     if (!result.ok) return setError(result.error);
     // Before the page notices, which leads whoever is signed out away from here.
     clearAuthStorage();
@@ -176,8 +189,9 @@ export default function ProfilePage() {
         <Box sx={{ gridColumn: { md: 2 }, gridRow: { md: 2 } }}>
           <AccountCard
             onEditProfile={() => open("profile")}
-            onChangeEmail={() => open("email")}
-            onChangePassword={() => open("password")}
+            onChangeEmail={() => open(hasPassword ? "email" : "newPassword")}
+            onChangePassword={() => open(hasPassword ? "password" : "newPassword")}
+            hasPassword={hasPassword}
             onDownload={() => void download().then(say)}
             downloading={downloading}
             // The server refuses it too: this one may be the last.
@@ -200,6 +214,7 @@ export default function ProfilePage() {
       <ChangeEmailDialog
         open={dialog === "email"}
         current={email}
+        hasGoogle={loaderData?.user?.hasGoogle}
         onClose={close}
         serverError={error}
         onDismissError={() => setError(null)}
@@ -212,6 +227,15 @@ export default function ProfilePage() {
         onDismissError={() => setError(null)}
         onSubmit={handleChangePassword}
       />
+      <ConfirmDialog
+        open={dialog === "newPassword"}
+        title={t("account.newPassword")}
+        message={t("newPasswordDialog.message", { email })}
+        confirmLabel={t("newPasswordDialog.send")}
+        harmless
+        onConfirm={handleCreatePassword}
+        onClose={close}
+      />
 
       <DeleteAccountDialog
         open={dialog === "delete"}
@@ -219,6 +243,7 @@ export default function ProfilePage() {
         serverError={error}
         onDismissError={() => setError(null)}
         onDownload={download}
+        address={hasPassword ? undefined : (email ?? undefined)}
         onSubmit={handleDeleteAccount}
       />
 

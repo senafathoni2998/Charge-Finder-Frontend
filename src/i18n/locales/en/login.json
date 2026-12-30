@@ -51,5 +51,26 @@
     "incomplete": "This link is not complete. Open it again from the email, or ask for a new one.",
     "notKept": "Your password was changed, but this browser did not keep you signed in. Allow cookies for this site, or sign in with another browser.",
     "failed": "Changing the password failed. Try again."
+  },
+  "google": {
+    "continue": "Continue with Google",
+    "or": "or",
+    "title": "Sign in with Google",
+    "notDone": "There is one more step to go.",
+    "tryAgain": "Try again",
+    "failed": "Signing in with Google failed. Try again.",
+    "refused": {
+      "unverified": "Google has not checked that this email address is yours. Choose another Google account, or sign in with a password.",
+      "known": "There is already an account with that email. Sign in with its password, or choose a new one through \"Forgot password?\".",
+      "closed": "There is no account with that email yet, and signing up is closed right now.",
+      "suspended": "This account is suspended.",
+      "lost": "That was interrupted, or took too long. Try again. If it keeps happening, allow cookies for this site."
+    },
+    "passwordGone": {
+      "title": "Your old password no longer works",
+      "why": "There already was an account with this email address. Google confirms that the address is yours, so from now on you open the account with Google. Its old password is gone and other devices are signed out, so that nobody else can get in.",
+      "next": "Would you still like to use a password? Create a new one on the Profile page.",
+      "goOn": "Go on"
+    }
   }
 }
