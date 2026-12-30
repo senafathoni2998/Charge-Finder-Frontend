@@ -94,6 +94,8 @@ const LOST_AFTER_SEEN = 3;
 const EARLY = { seconds: 25, least: 200, most: 1500 };
 const NOW = { seconds: 6, least: 30 };
 const PASSED_M = 10;
+/** A wide crossing still bends for most of this. "Go on" sounds like straight on in there. */
+const TURNED_M = 100;
 const LONG_M = 1000;
 const ARRIVED_M = 30;
 /** Next to the place, and as good as standing still. */
@@ -293,9 +295,10 @@ const speak = ({ turns }: Track, drive: Drive): Said | null => {
     passed > 0 &&
     said.now === passed &&
     said.after < passed &&
+    said.early < turn &&
     leg > LONG_M &&
     before.after &&
-    metres >= before.metres + PASSED_M
+    metres >= before.metres + TURNED_M
   ) {
     drive.said = { ...said, after: passed };
     return { kind: "after", turn: passed, metres: left };
