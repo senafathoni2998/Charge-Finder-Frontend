@@ -8,10 +8,14 @@ import authReducer, { type AuthState } from '../../../features/auth/authSlice';
 const updateProfileRequest = vi.fn();
 const changePasswordRequest = vi.fn();
 const changeEmailRequest = vi.fn();
+const ownDataRequest = vi.fn();
+const deleteAccountRequest = vi.fn();
 vi.mock('../profileRequests', () => ({
     updateProfileRequest: (...args: unknown[]) => updateProfileRequest(...args),
     changePasswordRequest: (...args: unknown[]) => changePasswordRequest(...args),
     changeEmailRequest: (...args: unknown[]) => changeEmailRequest(...args),
+    ownDataRequest: (...args: unknown[]) => ownDataRequest(...args),
+    deleteAccountRequest: (...args: unknown[]) => deleteAccountRequest(...args),
 }));
 vi.mock('../../../api/vehicles', () => ({
     fetchMyVehicles: vi.fn(async () => ({
@@ -33,6 +37,8 @@ vi.mock('../../../api/chargingHistory', () => ({
 const photo = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 vi.mock('../../../utils/photo', () => ({ shrinkPhoto: vi.fn(async () => photo) }));
 
+const saveJson = vi.hoisted(() => vi.fn());
+vi.mock('../../../utils/saveFile', () => ({ saveJson }));
 const syncPush = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/push', () => ({ syncPush }));
 
@@ -40,7 +46,7 @@ import ProfilePage from '../index';
 
 let image: string | null;
 
-const show = async (auth: { name?: string | null; region?: string | null } = {}) => {
+const show = async (auth: { name?: string | null; region?: string | null; role?: string } = {}) => {
     const store = configureStore({
         reducer: { auth: authReducer },
         preloadedState: {
@@ -91,6 +97,65 @@ describe('ProfilePage', () => {
             'Charging history',
             'Account',
         ]);
+    });
+
+    it('saves a copy of the data as a file, by the day', async () => {
+        ownDataRequest.mockResolvedValue({ ok: true, data: { account: { name: 'Sari' } } });
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Download my data' }));
+        await waitFor(() =>
+            expect(saveJson).toHaveBeenCalledWith(
+                expect.stringMatching(/^chargefinder-\d{4}-\d\d-\d\d\.json$/),
+                { account: { name: 'Sari' } }
+            )
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent('Your data is downloaded.');
+    });
+
+    it('says why there is no copy', async () => {
+        ownDataRequest.mockResolvedValue({ ok: false, error: 'Too many requests, please slow down.' });
+        await show();
+        fireEvent.click(screen.getByRole('button', { name: 'Download my data' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests, please slow down.');
+        expect(saveJson).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'Download my data' })).not.toHaveAttribute('aria-disabled', 'true');
+    });
+
+    describe('deleting the account', () => {
+        const ask = async (auth = {}) => {
+            const store = await show(auth);
+            window.localStorage.setItem('cf_auth_email', 'sari@mail.test');
+            // What signing in fills in the next time.
+            window.localStorage.setItem('cf_login_email', 'sari@mail.test');
+            fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+            const dialog = within(await screen.findByRole('dialog', { name: 'Delete your account?' }));
+            fireEvent.change(dialog.getByLabelText('Current password'), { target: { value: 'secret1' } });
+            fireEvent.click(dialog.getByRole('button', { name: 'Delete account' }));
+            return { store, dialog };
+        };
+
+        it('forgets the account on this device, and says so', async () => {
+            deleteAccountRequest.mockResolvedValue({ ok: true });
+            const { store } = await ask();
+            await waitFor(() => expect(store.getState().auth.isAuthenticated).toBe(false));
+            expect(deleteAccountRequest).toHaveBeenCalledWith('secret1');
+            expect(store.getState().auth.isFarewell).toBe(true);
+            expect(window.localStorage.getItem('cf_auth_email')).toBeNull();
+            expect(window.localStorage.getItem('cf_login_email')).toBeNull();
+        });
+
+        it('changes nothing when the password is wrong', async () => {
+            deleteAccountRequest.mockResolvedValue({ ok: false, error: 'Current password is incorrect.' });
+            const { store, dialog } = await ask();
+            expect(await dialog.findByRole('alert')).toHaveTextContent('Current password is incorrect.');
+            expect(store.getState().auth.isAuthenticated).toBe(true);
+            expect(window.localStorage.getItem('cf_auth_email')).toBe('sari@mail.test');
+        });
+
+        it('is not there for an admin, who may be the last one', async () => {
+            await show({ role: 'admin' });
+            expect(screen.queryByRole('button', { name: 'Delete account' })).toBeNull();
+        });
     });
 
     it('falls back to the address when there is no name', async () => {

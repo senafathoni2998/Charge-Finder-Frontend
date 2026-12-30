@@ -8,10 +8,12 @@ import {
 } from "@mui/material";
 import AlternateEmailIcon from "@mui/icons-material/AlternateEmail";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import DownloadIcon from "@mui/icons-material/Download";
 import LanguageIcon from "@mui/icons-material/Language";
 import LockIcon from "@mui/icons-material/Lock";
 import LogoutIcon from "@mui/icons-material/Logout";
 import PersonIcon from "@mui/icons-material/Person";
+import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
 import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
 import { Form, Link, useNavigation } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -22,6 +24,10 @@ type AccountCardProps = {
   onEditProfile: () => void;
   onChangeEmail: () => void;
   onChangePassword: () => void;
+  onDownload: () => void;
+  downloading: boolean;
+  /** Left out for whoever cannot delete their account themselves. */
+  onDelete?: () => void;
 };
 
 const ROW = { borderRadius: 3, px: 1, minHeight: 52 };
@@ -35,6 +41,9 @@ export default function AccountCard({
   onEditProfile,
   onChangeEmail,
   onChangePassword,
+  onDownload,
+  downloading,
+  onDelete,
 }: AccountCardProps) {
   const { t } = useTranslation("profile");
   const signingOut = useNavigation().state !== "idle";
@@ -85,6 +94,25 @@ export default function AccountCard({
             <ChevronRightIcon sx={{ color: UI.text3 }} />
           </ListItemButton>
         </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton onClick={onDownload} disabled={downloading} sx={ROW}>
+            <Icon>
+              <DownloadIcon />
+            </Icon>
+            <ListItemText primary={t("account.download")} />
+          </ListItemButton>
+        </ListItem>
+        {onDelete ? (
+          <ListItem disablePadding>
+            <ListItemButton onClick={onDelete} sx={ROW}>
+              <Icon>
+                <PersonRemoveIcon />
+              </Icon>
+              <ListItemText primary={t("account.delete")} />
+              <ChevronRightIcon sx={{ color: UI.text3 }} />
+            </ListItemButton>
+          </ListItem>
+        ) : null}
         <ListItem disablePadding>
           <Form method="post" style={{ width: "100%" }}>
             <input type="hidden" name="intent" value="logout" />

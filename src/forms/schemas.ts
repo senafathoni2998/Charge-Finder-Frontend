@@ -124,6 +124,8 @@ export const changeEmailFormSchema = z.object({
     .refine((v) => v.trim().length > 0, "Enter your current password."),
 });
 
+export const deleteAccountFormSchema = changeEmailFormSchema.pick({ currentPassword: true });
+
 // Admin "add user" form (react-hook-form).
 export const addUserFormSchema = z.object({
   name: z
@@ -228,6 +230,7 @@ export type SignupFormValues = z.infer<typeof signupFormSchema>;
 export type EditProfileValues = z.infer<typeof editProfileFormSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordFormSchema>;
 export type ChangeEmailValues = z.infer<typeof changeEmailFormSchema>;
+export type DeleteAccountValues = z.infer<typeof deleteAccountFormSchema>;
 export type AddUserFormValues = z.infer<typeof addUserFormSchema>;
 export type CarFormValues = z.infer<typeof carFormSchema>;
 export type StationConnectorDraft = z.infer<typeof stationConnectorDraftSchema>;

@@ -108,7 +108,12 @@ export async function apiRequest<T = unknown>(
       signal: controller.signal,
     });
 
-    const data = await response.json().catch(() => ({}));
+    const data = await response.json().catch((err: unknown) => {
+      // Nothing, or not JSON: only the status counts. Anything else means that the rest of
+      // the answer never came, and half of one must not look like an empty one.
+      if ((err as Error)?.name === "SyntaxError") return {};
+      throw err;
+    });
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {

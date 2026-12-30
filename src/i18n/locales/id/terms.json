@@ -79,9 +79,9 @@
       },
       {
         "title": "Hak Anda",
-        "body": "Di halaman Profil, Anda bisa melihat dan mengubah data akun Anda, dan menghapus mobil Anda. Ulasan dan perjalanan yang disimpan juga bisa Anda hapus sendiri."
+        "body": "Di halaman Profil, Anda bisa melihat dan mengubah data akun Anda, mengunduh salinan semua yang disimpan tentang Anda, dan menghapus akun Anda. Mobil, ulasan, dan perjalanan juga bisa Anda hapus satu per satu."
       }
     ]
   },
-  "contact": "Untuk meminta salinan data Anda atau menghapus akun, kirim email ke <a>{{email}}</a> dari alamat email akun Anda. Kami mengerjakannya paling lama dalam 3 hari."
+  "contact": "Tidak bisa masuk, atau ada pertanyaan tentang data Anda? Kirim email ke <a>{{email}}</a>, dari alamat email akun Anda kalau punya akun. Kami menjawab paling lama dalam 3 hari."
 }

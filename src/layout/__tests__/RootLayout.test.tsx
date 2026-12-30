@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Dialog } from '@mui/material';
 import i18n from '../../i18n';
 import RootLayout from '../RootLayout';
@@ -146,6 +146,15 @@ describe('RootLayout', () => {
     // The app had no landmarks at all: no <main>, no skip link, no <h1>. A screen
     // reader user had to traverse the entire toolbar on every page to reach the
     // content, and a keyboard user had no way to jump past it.
+    it('says goodbye to whoever deleted their account, without asking them to sign in', () => {
+        setup('/', { isFarewell: true });
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent('Your account is deleted.');
+        expect(within(alert).queryByRole('button', { name: 'Sign in' })).toBeNull();
+        fireEvent.click(within(alert).getByRole('button', { name: 'Close' }));
+        expect(mockDispatch).toHaveBeenCalledWith(noticeSeen());
+    });
+
     it('wraps page content in a main landmark', () => {
         setup();
         expect(screen.getByRole('main')).toBeInTheDocument();

@@ -31,6 +31,7 @@
     "install": "Install Charge Finder app"
   },
   "skipToContent": "Skip to main content",
+  "accountDeleted": "Your account is deleted.",
   "signIn": "Sign in",
   "tagline": "Find compatible chargers faster"
 }

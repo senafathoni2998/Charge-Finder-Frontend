@@ -75,6 +75,8 @@
     "userMissing": "User session is missing."
   },
   "profile": {
+    "copyFailed": "Your data could not be downloaded.",
+    "deleteFailed": "Your account could not be deleted.",
     "updateFailed": "Could not update profile.",
     "emailUpdateFailed": "Could not update the email.",
     "passwordUpdateFailed": "Failed to update password."

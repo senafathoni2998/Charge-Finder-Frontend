@@ -56,6 +56,15 @@ export const persistLoginSession = ({
   }
 };
 
+/** For an account that is gone. */
+export const forgetRememberedLoginEmail = () => {
+  try {
+    window.localStorage.removeItem(LOCAL_KEYS.loginEmail);
+  } catch {
+    // ignore
+  }
+};
+
 // Loads the previously remembered login email, if present.
 export const getRememberedLoginEmail = (): string | null => {
   if (typeof window === "undefined") return null;

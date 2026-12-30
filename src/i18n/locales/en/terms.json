@@ -79,9 +79,9 @@
       },
       {
         "title": "Your rights",
-        "body": "On the Profile page you can see and change the details of your account, and delete your cars. You can also delete your own reviews and saved trips."
+        "body": "On the Profile page you can see and change the details of your account, download a copy of everything that is kept about you, and delete your account. You can also delete cars, reviews and trips one by one."
       }
     ]
   },
-  "contact": "For a copy of your data, or to have your account deleted, send an email to <a>{{email}}</a> from the address of your account. We take care of it within 3 days."
+  "contact": "Can't sign in, or do you have a question about your data? Send an email to <a>{{email}}</a>, from the address of your account if you have one. We answer within 3 days."
 }

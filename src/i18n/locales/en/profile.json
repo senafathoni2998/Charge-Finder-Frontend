@@ -1,5 +1,6 @@
 {
   "toast": {
+    "dataDownloaded": "Your data is downloaded.",
     "emailUpdated": "Email updated. From now on, sign in with {{email}}.",
     "passwordUpdated": "Password updated."
   },
@@ -81,7 +82,16 @@
     "email": "Change email",
     "password": "Change password",
     "terms": "Terms and Privacy",
+    "download": "Download my data",
+    "delete": "Delete account",
     "signOut": "Sign out"
+  },
+  "deleteDialog": {
+    "title": "Delete your account?",
+    "goes": "Your name, email address, photo, cars, tickets, charging history, reservations and trips are deleted at once. This cannot be undone.",
+    "stays": "Your reviews and condition reports stay, without your name. From the backup copies, your data is gone within 90 days.",
+    "copyFirst": "Download my data first",
+    "deleting": "Deleting…"
   },
   "editDialog": {
     "title": "Edit profile",

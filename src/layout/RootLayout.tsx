@@ -33,6 +33,7 @@ export default function RootLayout() {
   const dispatch = useAppDispatch();
   const { t, i18n } = useTranslation(["nav", "common"]);
   const notice = useAppSelector((state) => state.auth.notice);
+  const isFarewell = useAppSelector((state) => Boolean(state.auth.isFarewell));
   const isUpdateReady = useAppUpdate();
   const showBack = location.pathname !== "/";
   const isMapPage = location.pathname === "/";
@@ -261,7 +262,14 @@ export default function RootLayout() {
         {notice}
       </Notice>
       <Notice
-        open={isUpdateReady && !notice}
+        open={isFarewell}
+        severity="success"
+        onClose={() => dispatch(noticeSeen())}
+      >
+        {t("accountDeleted")}
+      </Notice>
+      <Notice
+        open={isUpdateReady && !notice && !isFarewell}
         severity="info"
         action={t("update.reload", { ns: "common" })}
         onAction={() => navigate(0)}

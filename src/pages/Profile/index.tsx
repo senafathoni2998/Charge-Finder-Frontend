@@ -3,7 +3,11 @@ import { Alert, Box, Snackbar, Stack } from "@mui/material";
 import { useLoaderData, useRevalidator } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
-import { emailChanged, updateProfile } from "../../features/auth/authSlice";
+import {
+  accountDeleted,
+  emailChanged,
+  updateProfile,
+} from "../../features/auth/authSlice";
 import type {
   ChangeEmailValues,
   ChangePasswordValues,
@@ -12,43 +16,53 @@ import type {
 import { UI } from "../../theme/theme";
 import { resolveAssetUrl } from "../../utils/assets";
 import { syncPush } from "../../utils/push";
+import { saveJson } from "../../utils/saveFile";
+import { forgetRememberedLoginEmail } from "../Login/loginStorage";
 import AccountCard from "./components/AccountCard";
 import CarsCard from "./components/CarsCard";
 import ChangeEmailDialog from "./components/ChangeEmailDialog";
 import ChangePasswordDialog from "./components/ChangePasswordDialog";
 import ChargingHistoryCard from "./components/ChargingHistoryCard";
+import DeleteAccountDialog, { type Outcome } from "./components/DeleteAccountDialog";
 import EditProfileDialog from "./components/EditProfileDialog";
 import ProfileOverviewCard from "./components/ProfileOverviewCard";
 import ReservationsCard from "./components/ReservationsCard";
 import {
   changeEmailRequest,
   changePasswordRequest,
+  deleteAccountRequest,
+  ownDataRequest,
   updateProfileRequest,
 } from "./profileRequests";
-import { persistEmailToStorage, persistProfileToStorage } from "./profileStorage";
+import {
+  clearAuthStorage,
+  persistEmailToStorage,
+  persistProfileToStorage,
+} from "./profileStorage";
 import type { ProfileLoaderData } from "./types";
 
 export { profileAction, profileLoader } from "./profileRoute";
+
+type DialogName = "profile" | "email" | "password" | "delete";
 
 export default function ProfilePage() {
   const dispatch = useAppDispatch();
   const { t } = useTranslation("profile");
   const loaderData = useLoaderData() as ProfileLoaderData | undefined;
   const { revalidate } = useRevalidator();
-  const { email, userId, name, region } = useAppSelector((state) => state.auth);
-  const [dialog, setDialog] = useState<"profile" | "email" | "password" | null>(
-    null,
-  );
+  const { email, userId, name, region, role } = useAppSelector((state) => state.auth);
+  const [dialog, setDialog] = useState<DialogName | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState("");
-  const [doneOpen, setDoneOpen] = useState(false);
+  const [said, setSaid] = useState<Outcome>({ text: "", severity: "success" });
+  const [saidOpen, setSaidOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const avatarUrl = resolveAssetUrl(loaderData?.user?.image);
 
-  const say = (text: string) => {
-    setDone(text);
-    setDoneOpen(true);
+  const say = (outcome: Outcome) => {
+    setSaid(outcome);
+    setSaidOpen(true);
   };
-  const open = (next: "profile" | "email" | "password") => {
+  const open = (next: DialogName) => {
     setError(null);
     setDialog(next);
   };
@@ -85,7 +99,7 @@ export default function ProfilePage() {
     if (!result.ok) return setError(result.error);
     // The server forgets every device of the account with it, this one too.
     void syncPush();
-    say(t("toast.passwordUpdated"));
+    say({ text: t("toast.passwordUpdated"), severity: "success" });
     close();
   };
 
@@ -95,8 +109,28 @@ export default function ProfilePage() {
     if (!result.ok) return setError(result.error);
     dispatch(emailChanged(result.email));
     persistEmailToStorage(result.email);
-    say(t("toast.emailUpdated", { email: result.email }));
+    say({ text: t("toast.emailUpdated", { email: result.email }), severity: "success" });
     close();
+  };
+
+  /** Saves a copy of their data, and answers how that went. */
+  const download = async (): Promise<Outcome> => {
+    setDownloading(true);
+    const result = await ownDataRequest();
+    setDownloading(false);
+    if (!result.ok) return { text: result.error, severity: "error" };
+    saveJson(`chargefinder-${new Date().toISOString().slice(0, 10)}.json`, result.data);
+    return { text: t("toast.dataDownloaded"), severity: "success" };
+  };
+
+  const handleDeleteAccount = async (currentPassword: string) => {
+    setError(null);
+    const result = await deleteAccountRequest(currentPassword);
+    if (!result.ok) return setError(result.error);
+    // Before the page notices, which leads whoever is signed out away from here.
+    clearAuthStorage();
+    forgetRememberedLoginEmail();
+    dispatch(accountDeleted());
   };
 
   return (
@@ -144,6 +178,10 @@ export default function ProfilePage() {
             onEditProfile={() => open("profile")}
             onChangeEmail={() => open("email")}
             onChangePassword={() => open("password")}
+            onDownload={() => void download().then(say)}
+            downloading={downloading}
+            // The server refuses it too: this one may be the last.
+            onDelete={role === "admin" ? undefined : () => open("delete")}
           />
         </Box>
       </Box>
@@ -175,18 +213,27 @@ export default function ProfilePage() {
         onSubmit={handleChangePassword}
       />
 
+      <DeleteAccountDialog
+        open={dialog === "delete"}
+        onClose={close}
+        serverError={error}
+        onDismissError={() => setError(null)}
+        onDownload={download}
+        onSubmit={handleDeleteAccount}
+      />
+
       <Snackbar
-        open={doneOpen}
+        open={saidOpen}
         autoHideDuration={6000}
-        onClose={() => setDoneOpen(false)}
+        onClose={() => setSaidOpen(false)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
         <Alert
-          severity="success"
+          severity={said.severity}
           variant="filled"
-          onClose={() => setDoneOpen(false)}
+          onClose={() => setSaidOpen(false)}
         >
-          {done}
+          {said.text}
         </Alert>
       </Snackbar>
     </Box>

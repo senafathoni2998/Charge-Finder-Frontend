@@ -1,5 +1,6 @@
 {
   "toast": {
+    "dataDownloaded": "Data Anda sudah diunduh.",
     "emailUpdated": "Email diperbarui. Mulai sekarang masuk dengan {{email}}.",
     "passwordUpdated": "Kata sandi diperbarui."
   },
@@ -79,7 +80,16 @@
     "email": "Ubah email",
     "password": "Ubah kata sandi",
     "terms": "Ketentuan dan Privasi",
+    "download": "Unduh data saya",
+    "delete": "Hapus akun",
     "signOut": "Keluar"
+  },
+  "deleteDialog": {
+    "title": "Hapus akun Anda?",
+    "goes": "Nama, email, foto, mobil, tiket, riwayat pengisian daya, reservasi, dan perjalanan Anda langsung dihapus. Ini tidak bisa dibatalkan.",
+    "stays": "Ulasan dan laporan kondisi tetap ada, tanpa nama Anda. Di salinan cadangan, data Anda hilang paling lama 90 hari lagi.",
+    "copyFirst": "Unduh data saya dulu",
+    "deleting": "Menghapus…"
   },
   "editDialog": {
     "title": "Ubah profil",
