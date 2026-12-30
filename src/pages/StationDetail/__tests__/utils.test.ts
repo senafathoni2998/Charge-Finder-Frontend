@@ -12,7 +12,6 @@ describe('StationDetail utils', () => {
             lng: 106.8167,
             status: 'AVAILABLE',
             connectors: [],
-            photos: [],
             amenities: [],
             pricing: {
                 currency: 'IDR',

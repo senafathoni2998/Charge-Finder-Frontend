@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   Controller,
   useFieldArray,
@@ -24,24 +24,21 @@ import {
   stationFormSchema,
   type StationFormValues,
 } from "../../../forms/schemas";
-import { usePhoto } from "../../../hooks/usePhoto";
 import { tValidation } from "../../../i18n/validation";
 import { UI } from "../../../theme/theme";
 import { createDefaultConnector } from "../stationFormUtils";
 import ConnectorFields from "./ConnectorFields";
 import LocationFields from "./LocationFields";
 import PricingFields from "./PricingFields";
-import StationPhoto, { type StationPhotoChange } from "./StationPhoto";
 
 type StationFormCardProps = {
   defaultValues: DefaultValues<StationFormValues>;
-  /** The photo that the station has now. */
-  photoUrl?: string | null;
+  /** What there is to say or do about its photos. */
+  photos: { hint: string; field: ReactNode };
+  /** A photo is still being made smaller. */
+  notReady?: boolean;
   serverError: string | null;
-  onSubmit: (
-    values: StationFormValues,
-    photo: StationPhotoChange,
-  ) => Promise<void>;
+  onSubmit: (values: StationFormValues) => Promise<void>;
   onCancel: () => void;
   submitLabel: string;
   submittingLabel: string;
@@ -77,7 +74,8 @@ function FormSection({
 /** Everything there is to say about a station. Adding and editing one both use it. */
 export default function StationFormCard({
   defaultValues,
-  photoUrl,
+  photos,
+  notReady,
   serverError,
   onSubmit,
   onCancel,
@@ -96,18 +94,7 @@ export default function StationFormCard({
     formState: { errors, isSubmitting },
   } = form;
   const connectors = useFieldArray({ control, name: "connectors" });
-  // A file is not something react-hook-form can hold. This is wide enough for the top
-  // of the station page on a large screen.
-  const photo = usePhoto(1600);
-  const [removed, setRemoved] = useState(false);
-
-  const submit = handleSubmit((values) =>
-    onSubmit(values, { file: photo.file, remove: removed && !photo.file }),
-  );
-  const handleRemovePhoto = () => {
-    photo.clear();
-    setRemoved(Boolean(photoUrl));
-  };
+  const submit = handleSubmit((values) => onSubmit(values));
 
   const { ref: nameRef, ...nameField } = register("name");
   const { ref: amenitiesRef, ...amenitiesField } = register("amenities");
@@ -219,18 +206,24 @@ export default function StationFormCard({
               minRows={2}
               fullWidth
             />
-            <StationPhoto
-              current={removed ? null : photoUrl}
-              photo={photo}
-              onRemove={handleRemovePhoto}
-            />
+            <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
+              <Box>
+                <Typography variant="body2" sx={{ fontWeight: 700, color: UI.text2 }}>
+                  {t("photo.title")}
+                </Typography>
+                <Typography variant="body2" sx={{ color: UI.text2 }}>
+                  {photos.hint}
+                </Typography>
+              </Box>
+              {photos.field}
+            </Stack>
           </FormSection>
 
           <FormActions
             submitLabel={submitLabel}
             submittingLabel={submittingLabel}
             isSubmitting={isSubmitting}
-            notReady={photo.preparing}
+            notReady={notReady}
             error={serverError}
             onCancel={onCancel}
           />

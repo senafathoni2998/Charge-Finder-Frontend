@@ -1,6 +1,5 @@
 {
   "overview": {
-    "featuredAlt": "Foto {{name}}",
     "fits": "Cocok untuk {{cars}}",
     "fitsNot": "Tidak cocok untuk {{cars}}",
     "directions": "Rute",
@@ -341,5 +340,50 @@
     "closed": "Ditutup oleh admin. Stasiun ini tetap ada di peta sebagai nonaktif, dan tidak dipakai di rute.",
     "close": "Tutup stasiun ini",
     "open": "Buka lagi"
+  },
+  "pictures": {
+    "list": "Gambar {{name}}",
+    "photo": "Foto {{name}}",
+    "previous": "Gambar sebelumnya",
+    "next": "Gambar berikutnya",
+    "ofPlace": "Ilustrasi tempat",
+    "ofCharger": "Ilustrasi pengisi daya",
+    "ofPlug": "Konektor {{type}}",
+    "place": {
+      "restArea": "Ilustrasi: rest area dengan tempat mengisi daya",
+      "petrol": "Ilustrasi: SPBU dengan tempat mengisi daya",
+      "utility": "Ilustrasi: kantor layanan listrik dengan tempat mengisi daya",
+      "hotel": "Ilustrasi: hotel dengan tempat mengisi daya",
+      "dealer": "Ilustrasi: dealer mobil dengan tempat mengisi daya",
+      "shopping": "Ilustrasi: pusat perbelanjaan dengan tempat mengisi daya",
+      "civic": "Ilustrasi: gedung umum dengan tempat mengisi daya",
+      "building": "Ilustrasi: gedung bertingkat dengan tempat mengisi daya",
+      "street": "Ilustrasi: tempat parkir dengan tempat mengisi daya"
+    },
+    "charger": {
+      "slow": "Ilustrasi: pengisi daya biasa di tiang kecil, sampai 22 kW",
+      "fast": "Ilustrasi: pengisi daya cepat, 23 sampai 99 kW",
+      "rapid": "Ilustrasi: beberapa pengisi daya sangat cepat di bawah atap, mulai 100 kW"
+    },
+    "plug": "Bentuk konektor {{type}}"
+  },
+  "photos": {
+    "title": "Foto stasiun",
+    "hint": "Selama ada foto, ilustrasinya tidak tampil. Pakai foto yang Anda ambil sendiri, dan hindari wajah serta pelat nomor.",
+    "add": "Tambah foto",
+    "caption": "Keterangan (opsional)",
+    "captionExample": "Misalnya: Basement B1, dekat lift",
+    "upload": "Unggah",
+    "uploading": "Mengunggah…",
+    "full": "Sudah ada lima foto. Hapus satu dulu untuk menambah yang lain.",
+    "main": "Foto utama",
+    "mainHint": "Yang ini tampil di daftar dan di peta.",
+    "makeMain": "Jadikan utama",
+    "editCaption": "Ubah keterangan",
+    "save": "Simpan",
+    "remove": "Hapus",
+    "removeTitle": "Hapus foto ini?",
+    "removeText": "Berkasnya ikut terhapus dan tidak bisa dikembalikan.",
+    "nth": "Foto {{number}}"
   }
 }

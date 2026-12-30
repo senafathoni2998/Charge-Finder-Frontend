@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { shrinkPhoto } from "../utils/photo";
 
-/** Takes a photo from the device, and makes it small enough to upload. */
-export function usePhoto(maxSide?: number) {
+type Prepared = { file: File; thumb: File | null };
+
+/**
+ * Takes a photo from the device, and makes it small enough to upload. With `thumbSide` it
+ * makes a second one for lists.
+ */
+export function usePhoto(maxSide?: number, thumbSide?: number) {
   /** The photo to upload, if one was chosen. */
-  const [file, setFile] = useState<File | null>(null);
+  const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   /** Still being made smaller. Sending the form now would leave it out. */
   const [preparing, setPreparing] = useState(false);
@@ -19,9 +24,10 @@ export function usePhoto(maxSide?: number) {
   const pick = async (original: File) => {
     setPreparing(true);
     try {
-      const photo = await shrinkPhoto(original, maxSide);
-      setFile(photo);
-      setUrl(URL.createObjectURL(photo));
+      const file = await shrinkPhoto(original, maxSide);
+      const thumb = thumbSide ? await shrinkPhoto(original, thumbSide) : null;
+      setPrepared({ file, thumb });
+      setUrl(URL.createObjectURL(file));
       setFailed(false);
     } catch {
       setFailed(true);
@@ -30,12 +36,27 @@ export function usePhoto(maxSide?: number) {
   };
 
   const clear = () => {
-    setFile(null);
+    setPrepared(null);
     setUrl(null);
     setFailed(false);
   };
 
-  return { file, url, preparing, failed, pick, clear };
+  return {
+    file: prepared?.file ?? null,
+    thumb: prepared?.thumb ?? null,
+    url,
+    preparing,
+    failed,
+    pick,
+    clear,
+  };
 }
 
 export type PickedPhoto = ReturnType<typeof usePhoto>;
+
+/** Wide enough for the top of the station page on a large screen, and small for lists. */
+export const useStationPhoto = () => {
+  const photo = usePhoto(1600, 240);
+  const { file: picture, thumb } = photo;
+  return { ...photo, upload: picture && thumb ? { picture, thumb } : null };
+};

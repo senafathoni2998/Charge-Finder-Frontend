@@ -10,7 +10,6 @@ const station: Station = {
     lat: -6.186812345,
     lng: 106.823,
     connectors: [{ type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 }],
-    photos: [{ label: 'Front', gradient: 'linear-gradient(red, blue)' }],
     pricing: { currency: 'IDR', perKwh: 2466.78 },
     amenities: [],
     lastUpdatedISO: '2025-01-24T10:00:00Z',

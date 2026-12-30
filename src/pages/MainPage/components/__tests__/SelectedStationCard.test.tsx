@@ -15,7 +15,6 @@ const mockStation: StationWithDistance = {
         { type: 'CCS2', powerKW: 150, ports: 2, availablePorts: 1 },
         { type: 'Type2', powerKW: 22, ports: 2, availablePorts: 1 },
     ],
-    photos: [],
     pricing: { currency: 'IDR', perKwh: 2500 },
     amenities: [],
     distanceKm: 5.5,

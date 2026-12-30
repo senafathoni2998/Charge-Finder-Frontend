@@ -317,13 +317,17 @@ describe('AddStationPage', () => {
         await act(async () => {
             fireEvent.change(screen.getByLabelText('Choose photo'), { target: { files: [big] } });
         });
-        expect(shrinkPhoto).toHaveBeenCalledWith(big, 1600);
+        // One for the page of the station and one for lists.
+        expect(shrinkPhoto.mock.calls).toEqual([
+            [big, 1600],
+            [big, 240],
+        ]);
         expect(screen.getByAltText('Photo of the station')).toHaveAttribute(
             'src',
             'blob:preview'
         );
         await send();
-        expect(createStation.mock.lastCall?.[1]).toEqual({ image: smaller });
+        expect(createStation.mock.lastCall?.[1]).toEqual({ picture: smaller, thumb: smaller });
     });
 
     // Large photos take a moment, and the station was made without its photo.
@@ -347,7 +351,7 @@ describe('AddStationPage', () => {
         await press('Remove photo');
         expect(screen.queryByAltText('Photo of the station')).not.toBeInTheDocument();
         await send();
-        expect(createStation.mock.lastCall?.[1]).toEqual({ image: null });
+        expect(createStation.mock.lastCall?.[1]).toBeNull();
     });
 
     it('says so when a file is not a photo', async () => {

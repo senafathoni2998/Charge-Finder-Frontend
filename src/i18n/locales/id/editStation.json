@@ -15,5 +15,9 @@
     "message": "Stasiun tidak ditemukan.",
     "description": "Kembali ke konsol admin untuk memilih stasiun lain.",
     "back": "Kembali ke admin"
+  },
+  "photos": {
+    "hint": "Foto diurus di halaman stasiunnya, di kartu \"Foto stasiun\".",
+    "open": "Buka halaman stasiun"
   }
 }

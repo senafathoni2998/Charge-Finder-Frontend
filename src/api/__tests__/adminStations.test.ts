@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  addStationPicture,
+  changeStationPicture,
   createStation,
   deleteStation,
+  removeStationPicture,
   setStationClosed,
   updateStation,
 } from '../adminStations';
@@ -10,7 +13,7 @@ describe('adminStations API', () => {
   const baseUrl = 'http://localhost:3000';
 
   // A fully-shaped station payload (what buildStationPayload produces at runtime),
-  // used by the multipart/feature-image cases.
+  // used by the cases with a photo.
   const fullPayload: any = {
     name: 'Hero Station',
     address: '1 Main St',
@@ -20,7 +23,6 @@ describe('adminStations API', () => {
     connectors: [{ type: 'CCS2', powerKW: 50, ports: 2, availablePorts: 1 }],
     pricing: { currency: 'IDR', perKwh: 2700 },
     amenities: ['Wi-Fi'],
-    photos: [],
     notes: null,
     lastUpdatedISO: '2026-01-01T00:00:00.000Z',
   };
@@ -93,70 +95,84 @@ describe('adminStations API', () => {
       });
     });
 
-    it('sends multipart FormData when a feature image is provided', async () => {
+    const jpeg = (name: string) => new File([name], `${name}.jpg`, { type: 'image/jpeg' });
+    const photo = { picture: jpeg('large'), thumb: jpeg('small') };
+
+    it('sends a photo along in both sizes', async () => {
       (global.fetch as any).mockResolvedValue({
         ok: true,
         json: async () => ({ station: { id: '1' } }),
       });
-      const image = new File(['x'], 'hero.png', { type: 'image/png' });
-
-      const result = await createStation(fullPayload, { image });
-
-      expect(result.ok).toBe(true);
+      expect((await createStation(fullPayload, photo)).ok).toBe(true);
       const [url, init] = (global.fetch as any).mock.calls[0];
       expect(url).toBe(`${baseUrl}/stations/add-station`);
       expect(init.method).toBe('POST');
-      expect(init.body).toBeInstanceOf(FormData);
       const form = init.body as FormData;
-      expect(form.get('featuredImage')).toBe(image);
+      expect(form.get('picture')).toBe(photo.picture);
+      expect(form.get('thumb')).toBe(photo.thumb);
       expect(form.get('name')).toBe('Hero Station');
-      expect(JSON.parse(form.get('connectors') as string)).toEqual(
-        fullPayload.connectors
-      );
-      expect(JSON.parse(form.get('pricing') as string)).toEqual(
-        fullPayload.pricing
-      );
+      expect(JSON.parse(form.get('connectors') as string)).toEqual(fullPayload.connectors);
+      expect(JSON.parse(form.get('pricing') as string)).toEqual(fullPayload.pricing);
     });
 
-    it('rejects a non-image file without calling fetch', async () => {
-      const notImage = new File(['x'], 'a.txt', { type: 'text/plain' });
-
-      const result = await createStation(fullPayload, { image: notImage });
-
-      expect(result).toEqual({
-        ok: false,
-        station: null,
-        error: 'The feature image must be a PNG or JPG image.',
-      });
+    it.each([
+      ['no picture', new File(['x'], 'a.txt', { type: 'text/plain' }), 'The photo must be a PNG or JPG image.'],
+      ['webp', new File(['x'], 'a.webp', { type: 'image/webp' }), 'The photo must be a PNG or JPG image.'],
+      ['too large', new File([new Uint8Array(500_001)], 'a.png', { type: 'image/png' }), 'The photo must be smaller than 500 KB.'],
+    ])('does not even send a file that the server would refuse: %s', async (_, file, error) => {
+      const refused = { ok: false, station: null, error };
+      expect(await createStation(fullPayload, { ...photo, picture: file })).toEqual(refused);
+      expect(await createStation(fullPayload, { ...photo, thumb: file })).toEqual(refused);
+      expect(await addStationPicture('s1', { ...photo, picture: file })).toEqual({ ok: false, error });
       expect(fetch).not.toHaveBeenCalled();
     });
+  });
 
-    it('rejects an image type the backend does not accept (e.g. webp)', async () => {
-      const webp = new File(['x'], 'hero.webp', { type: 'image/webp' });
+  describe('the photos of a station', () => {
+    const jpeg = (name: string) => new File([name], `${name}.jpg`, { type: 'image/jpeg' });
+    const photo = { picture: jpeg('large'), thumb: jpeg('small') };
+    const pictures = [{ id: 'p1', path: 'uploads/a.jpeg', thumb: 'uploads/b.jpeg' }];
+    const lastCall = () => {
+      const [url, init] = (global.fetch as any).mock.lastCall;
+      return { url: url.replace(baseUrl, ''), method: init.method, body: init.body };
+    };
 
-      const result = await createStation(fullPayload, { image: webp });
-
-      expect(result).toEqual({
-        ok: false,
-        station: null,
-        error: 'The feature image must be a PNG or JPG image.',
-      });
-      expect(fetch).not.toHaveBeenCalled();
+    beforeEach(() => {
+      (global.fetch as any).mockResolvedValue({ ok: true, json: async () => ({ pictures }) });
     });
 
-    it('rejects an oversized image without calling fetch', async () => {
-      const big = new File([new Uint8Array(500001)], 'big.png', {
-        type: 'image/png',
+    it('can be added, with a caption', async () => {
+      expect(await addStationPicture('s 1', photo, '  Gate 2 ')).toEqual({ ok: true, pictures });
+      const { url, method, body } = lastCall();
+      expect([method, url]).toEqual(['POST', '/stations/s%201/pictures']);
+      expect(body.get('picture')).toBe(photo.picture);
+      expect(body.get('thumb')).toBe(photo.thumb);
+      expect(body.get('label')).toBe('Gate 2');
+      await addStationPicture('s1', photo, '  ');
+      expect(lastCall().body.has('label')).toBe(false);
+    });
+
+    it('can be changed and removed', async () => {
+      expect(await changeStationPicture('s1', 'p1', { first: true })).toEqual({ ok: true, pictures });
+      expect(lastCall()).toEqual({
+        method: 'PATCH',
+        url: '/stations/s1/pictures/p1',
+        body: JSON.stringify({ first: true }),
       });
+      expect(await removeStationPicture('s1', 'p1')).toEqual({ ok: true, pictures });
+      expect(lastCall()).toMatchObject({ method: 'DELETE', url: '/stations/s1/pictures/p1' });
+    });
 
-      const result = await createStation(fullPayload, { image: big });
-
-      expect(result).toEqual({
+    it('say why something did not work', async () => {
+      (global.fetch as any).mockResolvedValue({
         ok: false,
-        station: null,
-        error: 'The feature image must be smaller than 500 KB.',
+        status: 409,
+        json: async () => ({ message: 'This station has five photos already. Take one away first.' }),
       });
-      expect(fetch).not.toHaveBeenCalled();
+      expect(await addStationPicture('s1', photo)).toEqual({
+        ok: false,
+        error: 'This station has five photos already. Take one away first.',
+      });
     });
   });
 
@@ -210,43 +226,6 @@ describe('adminStations API', () => {
         station: null,
         error: 'Update failed',
       });
-    });
-
-    it('sends a new feature image as multipart FormData', async () => {
-      (global.fetch as any).mockResolvedValue({
-        ok: true,
-        json: async () => ({ station: { id: stationId } }),
-      });
-      const image = new File(['x'], 'hero.png', { type: 'image/png' });
-
-      const result = await updateStation(stationId, fullPayload, { image });
-
-      expect(result.ok).toBe(true);
-      const [url, init] = (global.fetch as any).mock.calls[0];
-      expect(url).toBe(`${baseUrl}/stations/update-station`);
-      expect(init.method).toBe('PATCH');
-      expect(init.body).toBeInstanceOf(FormData);
-      const form = init.body as FormData;
-      expect(form.get('stationId')).toBe(stationId);
-      expect(form.get('featuredImage')).toBe(image);
-    });
-
-    it('sends the removeFeaturedImage flag as multipart FormData', async () => {
-      (global.fetch as any).mockResolvedValue({
-        ok: true,
-        json: async () => ({ station: { id: stationId } }),
-      });
-
-      const result = await updateStation(stationId, fullPayload, {
-        removeFeaturedImage: true,
-      });
-
-      expect(result.ok).toBe(true);
-      const [, init] = (global.fetch as any).mock.calls[0];
-      expect(init.body).toBeInstanceOf(FormData);
-      const form = init.body as FormData;
-      expect(form.get('removeFeaturedImage')).toBe('true');
-      expect(form.get('stationId')).toBe(stationId);
     });
   });
 

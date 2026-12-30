@@ -50,8 +50,13 @@ This frontend talks to the backend over HTTP (cookie-based sessions) and over a 
 
 **Admin**
 - Admin dashboard for station and user management plus stats, gated by both authentication and the `admin` role.
+- Up to five photos for every station, a sample or a real one, on the page of the station itself. The browser makes them small, in two sizes, and leaves out where they were taken.
+
+**Pictures of stations**
+- Every station has something to look at: its photos, or else illustrations of a place like it, its charger and its plug. `src/utils/stationPictures.ts` chooses them by the name, the power and the connectors. They are never mixed with photos, and say that they are illustrations.
+- The illustrations in `src/assets/stations` were rendered for this app. There is nothing in them that belongs to somebody else.
 - A list of stations with something that is probably wrong (reported broken, closed with people coming, odd prices or ports, not on the map), what harms drivers most first.
-- Add/edit sample stations (with a map location picker) and create users. A real station can only be closed and opened again, on its own page; the rest is corrected at Open Charge Map.
+- Add/edit sample stations (with a map location picker) and create users. A real station can only be closed and opened again, and given photos, on its own page; the rest is corrected at Open Charge Map.
 
 **Cross-cutting**
 - Forms built on react-hook-form + zod with a single validation source of truth (`src/forms/schemas.ts`).

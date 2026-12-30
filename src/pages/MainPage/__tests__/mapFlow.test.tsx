@@ -21,7 +21,6 @@ const station = (id: string, lat: number, lng: number, patch = {}) => ({
     status: 'AVAILABLE',
     connectors: [{ type: 'CCS2', powerKW: 100, ports: 2, availablePorts: 1 }],
     lastUpdatedISO: new Date().toISOString(),
-    photos: [],
     pricing: { currency: 'IDR', perKwh: 2500 },
     amenities: [],
     ...patch,

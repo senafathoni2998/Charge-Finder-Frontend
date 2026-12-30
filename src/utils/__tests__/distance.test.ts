@@ -175,7 +175,6 @@ describe('distance utils', () => {
             { type, powerKW, ports: 2, availablePorts: 1 },
         ];
         const base = {
-            photos: [],
             pricing: { currency: 'IDR', perKwh: 2500 },
             amenities: [],
             lastUpdatedISO: '2026-12-01T00:00:00Z',

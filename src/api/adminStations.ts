@@ -1,4 +1,4 @@
-import type { Station } from "../models/model";
+import type { Station, StationPicture } from "../models/model";
 import i18n from "../i18n";
 import { apiRequest } from "./client";
 import {
@@ -8,30 +8,25 @@ import {
 } from "../pages/AddStation/stationFormUtils";
 import { isAllowedImageType, MAX_IMAGE_UPLOAD_BYTES } from "../utils/assets";
 
-// Feature-image upload options shared by create/update. When `image` is set (or
-// `removeFeaturedImage` on update), the request is sent as multipart FormData;
-// otherwise the classic JSON path is used.
-type StationImageOptions = {
-  image?: File | null;
-  removeFeaturedImage?: boolean;
-  signal?: AbortSignal;
-};
-
 type StationMutationResult = {
   ok: boolean;
   station: Station | null;
   error?: string;
 };
 
-// Validates a to-be-uploaded feature image against the same MIME/size rules the
-// backend enforces, so the user gets an instant, localized error. Returns an error
-// message, or null when the file is acceptable.
-const validateFeatureImage = (image: File): string | null => {
-  if (!isAllowedImageType(image)) {
-    return i18n.t("stations.imageInvalidType", { ns: "api" });
-  }
-  if (image.size > MAX_IMAGE_UPLOAD_BYTES) {
-    return i18n.t("stations.imageTooLarge", { ns: "api" });
+/** A photo in the two sizes that the server keeps: for the page and for lists. */
+export type NewPicture = { picture: File; thumb: File };
+
+// The same rules as at the server, so that a file it would refuse is not sent at all.
+// Answers what is wrong, or null.
+const problemWith = ({ picture, thumb }: NewPicture): string | null => {
+  for (const image of [picture, thumb]) {
+    if (!isAllowedImageType(image)) {
+      return i18n.t("stations.imageInvalidType", { ns: "api" });
+    }
+    if (image.size > MAX_IMAGE_UPLOAD_BYTES) {
+      return i18n.t("stations.imageTooLarge", { ns: "api" });
+    }
   }
   return null;
 };
@@ -43,30 +38,27 @@ type StationDeleteResult = {
 
 type StationResponse = { station?: Station; data?: Station };
 
-// Creates a new station using admin credentials. When `options.image` is provided
-// the request is multipart (feature image + JSON-encoded fields); otherwise JSON.
+// Creates a new station using admin credentials. With a photo the request is multipart,
+// and its fields are JSON-encoded.
 export const createStation = async (
   payload: StationFormPayload,
-  options: StationImageOptions = {}
+  picture?: NewPicture | null
 ): Promise<StationMutationResult> => {
-  const { image, signal } = options;
   const fallbackError = i18n.t("stations.createFailed", { ns: "api" });
 
   let body: unknown = payload;
-  if (image) {
-    const imageError = validateFeatureImage(image);
-    if (imageError) {
-      return { ok: false, station: null, error: imageError };
-    }
+  if (picture) {
+    const problem = problemWith(picture);
+    if (problem) return { ok: false, station: null, error: problem };
     const form = buildStationFormData(payload);
-    form.append("featuredImage", image);
+    form.append("picture", picture.picture);
+    form.append("thumb", picture.thumb);
     body = form;
   }
 
   const res = await apiRequest<StationResponse>("/stations/add-station", {
     method: "POST",
     body,
-    signal,
     fallbackError,
   });
   if (!res.ok) {
@@ -77,13 +69,10 @@ export const createStation = async (
 };
 
 // Changes the given fields of a station using admin credentials. The server keeps the
-// others. A new `options.image` replaces the feature image; `options.removeFeaturedImage`
-// clears it. Either triggers a multipart request; without them the classic JSON path is
-// used.
+// others.
 export const updateStation = async (
   stationId: string,
-  changes: StationChanges,
-  options: StationImageOptions = {}
+  changes: StationChanges
 ): Promise<StationMutationResult> => {
   if (!stationId) {
     return {
@@ -93,33 +82,10 @@ export const updateStation = async (
     };
   }
 
-  const { image, removeFeaturedImage, signal } = options;
-  const fallbackError = i18n.t("stations.updateFailed", { ns: "api" });
-
-  let body: unknown = { ...changes, stationId };
-  if (image || removeFeaturedImage) {
-    if (image) {
-      const imageError = validateFeatureImage(image);
-      if (imageError) {
-        return { ok: false, station: null, error: imageError };
-      }
-    }
-    const form = buildStationFormData(changes);
-    form.append("stationId", stationId);
-    if (image) {
-      form.append("featuredImage", image);
-    }
-    if (removeFeaturedImage) {
-      form.append("removeFeaturedImage", "true");
-    }
-    body = form;
-  }
-
   const res = await apiRequest<StationResponse>("/stations/update-station", {
     method: "PATCH",
-    body,
-    signal,
-    fallbackError,
+    body: { ...changes, stationId },
+    fallbackError: i18n.t("stations.updateFailed", { ns: "api" }),
   });
   if (!res.ok) {
     return { ok: false, station: null, error: res.error };
@@ -145,6 +111,57 @@ export const setStationClosed = async (
     ? { ok: true, station: res.data?.station ?? null }
     : { ok: false, station: null, error: res.error };
 };
+
+/** With all photos that the station has afterwards. */
+export type PicturesResult =
+  | { ok: true; pictures: StationPicture[] }
+  | { ok: false; error?: string };
+
+const requestPictures = async (
+  method: "POST" | "PATCH" | "DELETE",
+  [stationId, pictureId]: [string, string?],
+  body?: FormData | object
+): Promise<PicturesResult> => {
+  const address = ["stations", stationId, "pictures", pictureId]
+    .flatMap((part) => (part ? [encodeURIComponent(part)] : []))
+    .join("/");
+  const res = await apiRequest<{ pictures: StationPicture[] }>(`/${address}`, {
+    method,
+    body,
+    fallbackError: i18n.t("stations.photosFailed", { ns: "api" }),
+  });
+  return res.ok
+    ? { ok: true, pictures: res.data.pictures }
+    : { ok: false, error: res.error };
+};
+
+/** Adds a photo to a station, a sample or a real one, after those it has. */
+export const addStationPicture = async (
+  stationId: string,
+  picture: NewPicture,
+  label = ""
+): Promise<PicturesResult> => {
+  const problem = problemWith(picture);
+  if (problem) return { ok: false, error: problem };
+  const form = new FormData();
+  form.append("picture", picture.picture);
+  form.append("thumb", picture.thumb);
+  if (label.trim()) form.append("label", label.trim());
+  return requestPictures("POST", [stationId], form);
+};
+
+/** Makes a photo the first one, or gives it another caption. An empty one takes it away. */
+export const changeStationPicture = (
+  stationId: string,
+  pictureId: string,
+  change: { first: true } | { label: string }
+): Promise<PicturesResult> =>
+  requestPictures("PATCH", [stationId, pictureId], change);
+
+export const removeStationPicture = (
+  stationId: string,
+  pictureId: string
+): Promise<PicturesResult> => requestPictures("DELETE", [stationId, pictureId]);
 
 // Deletes a station using admin credentials.
 export const deleteStation = async (

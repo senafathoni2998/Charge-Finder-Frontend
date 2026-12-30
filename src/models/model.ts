@@ -11,9 +11,14 @@ export type Connector = {
   availablePorts?: number;
 };
 
-export type StationPhoto = {
-  label: string;
-  gradient: string;
+/** A photo of the station itself, that an admin uploaded. */
+export type StationPicture = {
+  id: string;
+  path: string;
+  /** The same one for lists, 240 px. */
+  thumb: string;
+  /** What it shows, such as "Basement B1". */
+  label?: string;
 };
 
 export type StationPricing = {
@@ -53,12 +58,11 @@ export type Station = {
   connectors: Connector[];
   status: Availability;
   lastUpdatedISO: string;
-  photos: StationPhoto[];
   /**
-   * Public path of the station's uploaded feature (hero) image, resolved to a
-   * full URL for display via resolveAssetUrl. Absent/null when none was uploaded.
+   * Its photos. Lists only have the first one, and most stations none at all: see
+   * utils/stationPictures.ts for what to show then.
    */
-  featuredImage?: string | null;
+  pictures?: StationPicture[];
   pricing: StationPricing;
   amenities: string[];
   notes?: string;

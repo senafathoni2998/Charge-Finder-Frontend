@@ -18,13 +18,13 @@ import { useTranslation } from "react-i18next";
 import { StarRating, TrustBadge } from "../../../components";
 import type { UserCar } from "../../../features/auth/authSlice";
 import { UI } from "../../../theme/theme";
-import { resolveAssetUrl } from "../../../utils/assets";
 import { carFits } from "../../../utils/cars";
 import StationFacts from "../../MainPage/components/StationFacts";
 import StationFootnote from "../../MainPage/components/StationFootnote";
 import StatusChip from "../../MainPage/components/StatusChip";
 import type { Station } from "../types";
 import CopyCoordinates from "./CopyCoordinates";
+import StationPictures from "./StationPictures";
 
 type OverviewProps = {
   station: Station;
@@ -45,8 +45,6 @@ export default function StationOverviewSection(
   props: OverviewProps | { /** Still loading. */ station: null },
 ) {
   const { station } = props;
-  const { t } = useTranslation("stationDetail");
-  const photoUrl = resolveAssetUrl(station?.featuredImage);
 
   return (
     <Card
@@ -58,21 +56,7 @@ export default function StationOverviewSection(
         boxShadow: "0 10px 22px rgba(10,10,16,0.06)",
       }}
     >
-      {station && photoUrl ? (
-        <Box
-          component="img"
-          src={photoUrl}
-          alt={t("overview.featuredAlt", { name: station.name })}
-          sx={{
-            display: "block",
-            width: "100%",
-            height: { xs: 180, sm: 260 },
-            objectFit: "cover",
-          }}
-        />
-      ) : (
-        <Box sx={{ height: 6, background: UI.brandGradStrong }} />
-      )}
+      <StationPictures station={station} />
       <Box sx={{ p: 2.25 }}>
         {station ? (
           <Overview {...(props as OverviewProps)} />

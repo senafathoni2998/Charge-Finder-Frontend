@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,7 +140,7 @@ const Elsewhere = () => {
     const { pathname, search } = useLocation();
     return <p>Went to {pathname + search}</p>;
 };
-const openPage = async (signedIn = true) => {
+const openPage = async (signedIn = true, role: 'user' | 'admin' = 'user') => {
     const store = configureStore({
         reducer: { auth: authReducer },
         preloadedState: {
@@ -150,7 +150,7 @@ const openPage = async (signedIn = true) => {
                 userId: signedIn ? 'u1' : null,
                 name: null,
                 region: null,
-                role: signedIn ? ('user' as const) : null,
+                role: signedIn ? role : null,
                 cars: [],
                 activeCarId: null,
                 notice: null,
@@ -686,6 +686,14 @@ describe('StationDetailPage', () => {
                 await screen.findByRole('heading', { name: 'Central Plaza' })
             ).toBeInTheDocument();
         });
+    });
+
+    it('lets only an admin look after its photos', async () => {
+        await openPage(true, 'admin');
+        expect(screen.getByRole('region', { name: 'Photos of the station' })).toBeInTheDocument();
+        cleanup();
+        await openPage(true, 'user');
+        expect(screen.queryByRole('region', { name: 'Photos of the station' })).not.toBeInTheDocument();
     });
 
     it('keeps the main button in reach on a phone', async () => {

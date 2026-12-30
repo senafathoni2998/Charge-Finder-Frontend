@@ -54,7 +54,7 @@
   },
   "photo": {
     "title": "Photo",
-    "hint": "Shown at the top of the station page.",
+    "hint": "Shown at the top of the station page, instead of the illustrations. You can add more there.",
     "choose": "Choose photo",
     "change": "Change photo",
     "remove": "Remove photo",

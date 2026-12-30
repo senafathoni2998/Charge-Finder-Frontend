@@ -12,8 +12,7 @@ import ConnectorChip from "./ConnectorChip";
 import StationFacts from "./StationFacts";
 import StationFootnote from "./StationFootnote";
 import StatusChip from "./StatusChip";
-import { resolveAssetUrl } from "../../../utils/assets";
-import { StarRating, TrustBadge } from "../../../components";
+import { StarRating, StationThumb, TrustBadge } from "../../../components";
 import type { Connector } from "../../../models/model";
 import type { StationWithDistance } from "../types";
 
@@ -25,7 +24,6 @@ type StationCardProps = {
 
 const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
   const { t } = useTranslation("mainPage");
-  const thumbnailUrl = resolveAssetUrl(s.featuredImage);
   return (
     <Card
       variant="outlined"
@@ -64,22 +62,7 @@ const StationCard = ({ s, selectedId, focusStation }: StationCardProps) => {
             spacing={1}
           >
             <Stack direction="row" spacing={1.25} sx={{ minWidth: 0 }}>
-              {thumbnailUrl ? (
-                <Box
-                  component="img"
-                  loading="lazy"
-                  src={thumbnailUrl}
-                  alt=""
-                  sx={{
-                    width: 52,
-                    height: 52,
-                    flexShrink: 0,
-                    objectFit: "cover",
-                    borderRadius: 2,
-                    border: `1px solid ${UI.border2}`,
-                  }}
-                />
-              ) : null}
+              <StationThumb station={s} />
               <Box sx={{ minWidth: 0 }}>
                 <Typography
                   sx={{ fontWeight: 850, lineHeight: 1.1, color: UI.text }}

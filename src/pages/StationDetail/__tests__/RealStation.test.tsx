@@ -14,6 +14,9 @@ const api = vi.hoisted(() => ({
     fetchStationReviews: vi.fn(),
     fetchMyStationReview: vi.fn(),
     setStationClosed: vi.fn(),
+    addStationPicture: vi.fn(),
+    changeStationPicture: vi.fn(),
+    removeStationPicture: vi.fn(),
 }));
 vi.mock('../../../api/stations', () => api);
 vi.mock('../../../api/tickets', () => api);
@@ -302,9 +305,26 @@ describe('the page of a station that is really there', () => {
             expect(screen.queryByRole('button', { name: /Open again|Close this/ })).not.toBeInTheDocument();
         });
 
-        it('is only for an admin', async () => {
-            await open({}, 'user');
+        it('shows a photo as soon as it is uploaded', async () => {
+            const picture = { id: 'p1', path: 'uploads/a.jpeg', thumb: 'uploads/b.jpeg', label: 'Gate 2' };
+            await open({ pictures: [picture, { ...picture, id: 'p2', label: 'Cafe' }] }, 'admin');
+            const shown = () => section('Photos of the station').getAllByRole('listitem').length;
+            expect(shown()).toBe(2);
+            api.removeStationPicture.mockResolvedValue({ ok: true, pictures: [picture] });
+            // Without asking for the whole station again.
+            api.fetchStationById.mockResolvedValue({ ok: false, station: null, error: 'No connection.' });
+            fireEvent.click(section('Photos of the station').getByRole('button', { name: 'Remove: Cafe' }));
+            fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+            // The page is hidden from assistive technology until the dialog is gone.
+            await waitFor(() => expect(shown()).toBe(1));
+            expect(screen.queryByAltText('Cafe')).not.toBeInTheDocument();
+            expect(screen.getByAltText('Gate 2')).toBeInTheDocument();
+        });
+
+        it.each([null, 'user'] as const)('is only for an admin, not for %s', async (role) => {
+            await open({}, role);
             expect(screen.queryByRole('button', { name: 'Close this station' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('region', { name: 'Photos of the station' })).not.toBeInTheDocument();
         });
     });
 
